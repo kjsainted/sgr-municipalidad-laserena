@@ -46,7 +46,7 @@ flowchart LR
     S --> C[Casos sociales<br/>con plazos]
     T --> R[Resultados SGR<br/>individual, equipo y delegación]
     S --> R
-    R --> SEM{{Semáforo<br/>verde · naranjo · rojo}}
+    R --> SEM{Semáforo<br/>verde · naranjo · rojo}
 
     classDef muni fill:#FBEDED,stroke:#C41230,color:#302526;
     classDef persona fill:#C41230,stroke:#8B1D19,color:#ffffff;

@@ -26,7 +26,7 @@ Mostrar el indicador y explicar la fórmula. Diferenciar avance de una actividad
 
 ## Claudio · 8:10–8:50 · Pruebas y evidencia
 
-Dar el resultado real de la ejecución sin convertir pruebas omitidas en exitosas. Mostrar una evidencia de la bitácora, no leer todos los casos.
+Las 446 pruebas corresponden a la ejecución local con MySQL y Redis reales. GitHub Actions no inició por una restricción administrativa de la cuenta; no se declara CI remoto aprobado. Mostrar una evidencia de la bitácora, no leer todos los casos.
 
 ## Keoni · 8:50–9:20 · Estado real de la entrega
 

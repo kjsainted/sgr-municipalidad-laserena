@@ -7,5 +7,3 @@ notAfter=Mar 13 13:51:27 2027 GMT
 subject=CN = sgr-32-202-143-19.sslip.io
 System check identified no issues (0 silenced).
 active
-
-

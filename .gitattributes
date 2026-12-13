@@ -1,0 +1,4 @@
+
+# Generated delivery documents are binary artifacts.
+*.pdf binary
+*.pptx binary

@@ -18,6 +18,7 @@ Los resultados pertenecen a esta sesión de revisión; no se atribuyen ensayos n
 | ACME / certificado | Primera validación HTTP 403; repetición satisfactoria | Se habilitó lectura solo del directorio público ACME. Let's Encrypt emitió certificado para el dominio actual. |
 | Activación AWS | 502 mientras Nginx conservaba upstream/configuración anterior | Se recreó Nginx y se repitió la comprobación. `deploy_ec2.sh` incorpora recreación del proxy y reintento ante conexión rechazada; `bash -n` aprobado. |
 | AWS definitivo | **HTTPS 200, commit esperado y 7 comprobaciones aprobadas** | `pruebas/aws-health.json`, `pruebas/aws-verificacion.txt`, `aws/resultado-navegador.json` y `aws/capturas/`. |
+| GitHub Actions #93 | No iniciado por restricción administrativa de la cuenta | No produjo pasos ni logs. No se declara CI remoto aprobado; la ejecución local y AWS están documentadas aparte. |
 | Dispositivo físico, carga, CVE y pentest externo | **No ejecutados** | La emulación no sustituye instalación/cámara reales ni acredita capacidad para uso municipal. |
 
 El navegador automatizado del entorno necesita confiar en su proxy TLS. Para este recorrido se fijó la clave

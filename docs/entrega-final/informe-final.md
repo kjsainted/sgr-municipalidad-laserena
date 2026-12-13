@@ -351,7 +351,7 @@ Rechazo sin motivo: validación en servidor y error visible.
 
 Resultado local de la actividad de demostración tras aprobación.
 
-![Resultado local de la actividad de demostración tras aprobación.](capturas/05-resultados.png)
+![Resultado local de la actividad de demostración tras aprobación.](capturas/05-resumen.png)
 
 
 # 8.2. Operador / Funcionario
@@ -402,7 +402,7 @@ Captura de la versión actual en entorno local; datos y cuentas sintéticos.
 
 Captura de la versión actual en entorno local; datos y cuentas sintéticos.
 
-![Captura de la versión actual en entorno local; datos y cuentas sintéticos.](capturas/07-delegado.png)
+![Captura de la versión actual en entorno local; datos y cuentas sintéticos.](capturas/07-resumen-delegado.png)
 
 
 # 8.5. Consultor
@@ -505,7 +505,7 @@ AWS: aprobación por Daniela Soto de una evidencia sintética.
 
 AWS: resultado de Camila Rojas, 1 actividad sobre meta 80.
 
-![AWS: resultado de Camila Rojas, 1 actividad sobre meta 80.](aws/capturas/05-resultados.png)
+![AWS: resultado de Camila Rojas, 1 actividad sobre meta 80.](aws/capturas/05-resumen.png)
 
 La instancia es t3.small (2 vCPU y 2 GiB de RAM), con disco de 20 GiB. Es un ambiente académico; no se ha dimensionado para carga municipal. Las cuentas de demostración están activas; las contraseñas se conservan en /opt/sgr/.private/presentacion.json y no forman parte de esta entrega pública. Si la IP cambia al reiniciar el laboratorio, hay que actualizar dominio permitido, origen CSRF y certificado.
 
@@ -525,6 +525,7 @@ Resultado final de pytest: 446 aprobadas, 0 fallidas, 0 errores y 0 omitidas, de
 | Responsive / conexión | Sin desbordamiento y sin caché privada. | 375/768/1280 px y aviso sin conexión comprobados. |
 | Esquema y configuración | Sin migraciones pendientes ni advertencias de producción. | makemigrations --check y check --deploy aprobados con configuración apropiada. |
 | AWS | HTTP 200 y commit correcto. | Aprobado: HTTPS 200, commit 8ab66e5 y 7 comprobaciones del recorrido en AWS. |
+| GitHub Actions | Ejecutar pipeline remoto. | No inició por restricción administrativa de la cuenta; sin pasos ni resultados. |
 | Pruebas heredadas | Validadores Python y JavaScript. | 2 unittest y 2 pruebas Node aprobadas. |
 | Teléfono físico | Instalar y capturar desde cámara real. | No ejecutada; emulación no sustituye dispositivo físico. |
 

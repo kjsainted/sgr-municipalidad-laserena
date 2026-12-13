@@ -182,7 +182,7 @@ p('Para cambiar la contraseña, utilizar la pantalla de cuenta y la contraseña 
 
 title('8.1. Ejemplo visual del recorrido')
 pic(Path('capturas/03-validacion.png'),'Rechazo sin motivo: validación en servidor y error visible.',105*mm)
-pic(Path('capturas/05-resultados.png'),'Resultado local de la actividad de demostración tras aprobación.',105*mm)
+pic(Path('capturas/05-resumen.png'),'Resultado local de la actividad de demostración tras aprobación.',105*mm)
 
 
 manuals=[
@@ -198,7 +198,7 @@ manuals=[
 '3. Seleccionar Aprobar o Rechazar. Para rechazar, indicar qué debe corregir el funcionario; guardar la revisión.',
 '4. Consultar Resultados SGR, seleccionar funcionario y trimestre, y pulsar Consultar. Revisar meta, avance y observaciones.',
 '5. No revisar un envío propio. Una decisión final permanece en el historial y un nuevo respaldo requiere un reenvío.']),
-('8.4. Delegado Municipal','07-delegado.png',[
+('8.4. Delegado Municipal','07-resumen-delegado.png',[
 '1. Iniciar sesión; confirmar que la cabecera muestra la delegación asignada.',
 '2. Abrir Tubo de trabajo o el módulo requerido y filtrar los registros de su ámbito. Abrir un detalle para consultar responsable, fechas y seguimiento.',
 '3. Administrar las cuentas y metas para las que tenga permiso, manteniendo las relaciones dentro de su delegación.',
@@ -250,7 +250,7 @@ title('9.2. Evidencia del despliegue en AWS')
 p('Las siguientes capturas corresponden a la URL HTTPS vigente y a la delegación Centro (demostración). La funcionaria envía el respaldo y la coordinadora lo decide desde otra sesión. Se verificaron rechazo con motivo, reenvío, aprobación de actividad y compromiso, indicador, WebSocket y aviso sin conexión.')
 pic(Path('aws/capturas/04-aprobacion-web.png'),'AWS: aprobación por Daniela Soto de una evidencia sintética.',150*mm)
 title('9.3. Resultados del caso desplegado')
-pic(Path('aws/capturas/05-resultados.png'),'AWS: resultado de Camila Rojas, 1 actividad sobre meta 80.',150*mm)
+pic(Path('aws/capturas/05-resumen.png'),'AWS: resultado de Camila Rojas, 1 actividad sobre meta 80.',150*mm)
 p('La instancia es t3.small (2 vCPU y 2 GiB de RAM), con disco de 20 GiB. Es un ambiente académico; no se ha dimensionado para carga municipal. Las cuentas de demostración están activas; las contraseñas se conservan en /opt/sgr/.private/presentacion.json y no forman parte de esta entrega pública. Si la IP cambia al reiniciar el laboratorio, hay que actualizar dominio permitido, origen CSRF y certificado.')
 
 title('10. Plan y resultados de pruebas')
@@ -264,6 +264,7 @@ table(['Prueba / grupo','Esperado','Resultado registrado'],[
 ('Responsive / conexión','Sin desbordamiento y sin caché privada.','375/768/1280 px y aviso sin conexión comprobados.'),
 ('Esquema y configuración','Sin migraciones pendientes ni advertencias de producción.','makemigrations --check y check --deploy aprobados con configuración apropiada.'),
 ('AWS','HTTP 200 y commit correcto.','Aprobado: HTTPS 200, commit 8ab66e5 y 7 comprobaciones del recorrido en AWS.'),
+('GitHub Actions','Ejecutar pipeline remoto.','No inició por restricción administrativa de la cuenta; sin pasos ni resultados.'),
 ('Pruebas heredadas','Validadores Python y JavaScript.','2 unittest y 2 pruebas Node aprobadas.'),
 ('Teléfono físico','Instalar y capturar desde cámara real.','No ejecutada; emulación no sustituye dispositivo físico.')],[45*mm,65*mm,64*mm])
 p('Evidencias: pruebas/suite-final.xml, resultado-navegador.json, aws/resultado-navegador.json, capturas y bitácora. Las pruebas que se omitan o fallen en el XML mantienen ese estado; no se presentan como aprobadas.')
@@ -335,10 +336,10 @@ slides=[
 'Presentar únicamente este caso. Tener listas las sesiones de funcionaria y coordinadora, la foto sintética y el registro para evitar tiempos muertos.'),
 ('Demostración en vivo','Harold · 2:10–6:40',['1. Abrir actividad y seguimiento.','2. Cargar evidencia desde el teléfono.','3. Revisar como coordinadora y aprobar.','4. Volver a resultados.'],DOC/'aws/capturas/04-aprobacion-web.png',
 'Cambiar al sistema AWS verificado antes de exponer. Mostrar actor, compromiso, carga y aprobación. La captura corresponde al ensayo en AWS; realizar el recorrido en vivo durante la exposición. Si hay tiempo, mostrar rechazo con motivo y reenvío.'),
-('Qué significa el resultado','Claudio · 6:40–8:10',['1 actividad aprobada / meta 80 = 1,25%.','La interfaz redondea a 1,3%.','El semáforo compara avance con el objetivo al día.','Permite priorizar atrasos y revisar carga del equipo.'],DOC/'aws/capturas/05-resultados.png',
+('Qué significa el resultado','Claudio · 6:40–8:10',['1 actividad aprobada / meta 80 = 1,25%.','La interfaz redondea a 1,3%.','El semáforo compara avance con el objetivo al día.','Permite priorizar atrasos y revisar carga del equipo.'],DOC/'aws/capturas/05-resumen.png',
 'Mostrar el indicador y explicar la fórmula. Diferenciar avance de una actividad, estado del compromiso y resultado ponderado de la delegación. Aclarar que son datos sintéticos.'),
 ('Pruebas y evidencia','Claudio · 8:10–8:50',[result+'.','MySQL y Redis reales; navegador con sesiones separadas.','Acceso ajeno, archivos falsos, CSRF y autorrevisión.','Capturas y resultados disponibles en el informe.'],None,
-'Dar el resultado real de la ejecución sin convertir pruebas omitidas en exitosas. Mostrar una evidencia de la bitácora, no leer todos los casos.'),
+'Las 446 pruebas corresponden a la ejecución local con MySQL y Redis reales. GitHub Actions no inició por una restricción administrativa de la cuenta; no se declara CI remoto aprobado. Mostrar una evidencia de la bitácora, no leer todos los casos.'),
 ('Estado real de la entrega','Keoni · 8:50–9:20',['Implementado: PWA, carga privada y revisión por coordinador.','Verificado en AWS: evidencia, aprobación, métricas y WebSocket.','Pendiente: cámara e instalación en teléfono físico.','Confirmar formato PWA.'],None,
 'Indicar lo que se verificó en AWS y diferenciarlo de la instalación y cámara física pendientes. La solución móvil es PWA; no hay APK ni IPA.'),
 ('Decisiones con trazabilidad','Claudio · 9:20–10:00',['Qué se hizo, quién lo hizo y con qué respaldo.','Qué compromisos requieren atención.','Cómo avanza cada equipo respecto de sus metas.','Siguiente paso: ensayo en teléfono físico y validación con usuarios.'],None,

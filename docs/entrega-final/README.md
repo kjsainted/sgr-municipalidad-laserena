@@ -57,6 +57,7 @@ El último script utiliza Chromium local en `/usr/bin/chromium`; `CHROMIUM_PATH`
 `SGR_BASE_URL` admite únicamente localhost/127.0.0.1 para impedir cambios accidentales en producción.
 La suite ampliada se ejecutó con `SGR_RUN_FULL_QA=1 SGR_RUN_REALTIME_QA=1 SGR_RUN_FORM_HELP_QA=1`
 y Chromium de Playwright instalado: **446 aprobadas, 0 fallos, 0 errores y 0 omitidas**.
+GitHub Actions no pudo iniciar por una restricción administrativa de la cuenta; no se declara CI remoto aprobado.
 La evidencia detallada se adjunta en el informe, archivos XML/JSON y bitácora.
 
 ## Despliegue verificado

@@ -255,7 +255,7 @@ class ActividadSGR(models.Model):
         related_name='gestiones')
     # Columnas IMAGEN VERIF y «verificador válido» (1 válida, 0 no válida): la foto se archiva con el código.
     imagen_verificacion = models.BooleanField('Tiene foto de respaldo', default=False)
-    VERIFICACION = [('valida', 'Válida'), ('no_valida', 'No válida')]
+    VERIFICACION = [('pendiente', 'Pendiente de evidencia o revisión'), ('valida', 'Válida'), ('no_valida', 'No válida')]
     verificacion = models.CharField('Verificación', max_length=12, choices=VERIFICACION, default='valida', editable=False)
     verificacion_motivo = models.CharField('Motivo de la verificación', max_length=200, blank=True, editable=False)
     verificado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, editable=False,
@@ -276,6 +276,8 @@ class ActividadSGR(models.Model):
 
     @property
     def motivo_puntaje(self):
+        if self.verificacion == 'pendiente':
+            return 'Sin puntaje: pendiente de evidencia o revisión del coordinador.'
         if self.verificacion == 'no_valida':
             motivo = f': {self.verificacion_motivo}' if self.verificacion_motivo else ''
             return f'Sin puntaje: el verificador la marcó no válida{motivo}.'

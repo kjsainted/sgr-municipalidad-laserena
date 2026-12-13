@@ -15,7 +15,7 @@ from urllib.parse import urlsplit,urlunsplit
 import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client
+from django.test import Client, override_settings
 from django.utils import timezone
 from PIL import Image
 
@@ -58,7 +58,13 @@ def isolated_asgi():
                 except OSError:
                     if time.monotonic()>deadline:raise
                     time.sleep(.1)
-            yield base
+            # The in-process writer and the ASGI reader must share the isolated Redis layer.
+            # Otherwise the socket connects but never receives the writer's events.
+            with override_settings(CHANNEL_LAYERS={'default': {
+                'BACKEND': 'channels_redis.core.RedisChannelLayer',
+                'CONFIG': {'hosts': [env['REDIS_URL']]},
+            }}):
+                yield base
         finally:
             process.terminate()
             try:process.wait(timeout=5)
@@ -139,12 +145,13 @@ def page_for(browser,base,cookie,width=1280):
 
 def native_drag(page,card,column):
     # Keep the native drag active while scrolling to a column in another grid row.
-    card.locator('.tubo-codigos').scroll_into_view_if_needed()
+    # Center the handle and destination below the fixed municipal header.
+    card.locator('.tubo-codigos').evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
     source=card.locator('.tubo-codigos').bounding_box()
     x,y=source['x']+10,source['y']+8
     page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+12,y+8,steps=3)
     heading=column.locator('h2').first
-    heading.scroll_into_view_if_needed()
+    heading.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
     target=heading.bounding_box()
     page.mouse.move(target['x']+20,target['y']+10,steps=12)
     page.mouse.up()
@@ -181,7 +188,8 @@ def test_flujos_escritura_tubo_y_cartas(mundo):
         card=page.locator('.tubo-tarjeta').filter(has_text=code)
         expect(card).to_contain_text('Funcionario · Delegado')
         for destination in ['Pendiente','En proceso','Realizado']:
-            card.drag_to(page.locator(f'.tubo-columna[data-estado="{destination}"]'),source_position={'x':10,'y':10})
+            expect(page.locator('[data-realtime-status]')).to_have_attribute('data-state','connected')
+            native_drag(page,card,page.locator(f'.tubo-columna[data-estado="{destination}"]'))
             dialog=page.get_by_role('dialog')
             expect(dialog).to_be_visible()
             dialog.get_by_role('textbox').fill('Seguimiento QA')
@@ -211,6 +219,7 @@ def test_flujos_escritura_tubo_y_cartas(mundo):
         page.goto(base+'/cartas/tablero/')
         card=page.locator('.tubo-tarjeta').filter(has_text=letter)
         for destination in ['Aprobada','Finalizada']:
+            expect(page.locator('[data-realtime-status]')).to_have_attribute('data-state','connected')
             native_drag(page,card,page.locator(f'.tubo-columna[data-estado="{destination}"]'))
             expect(page.get_by_role('dialog')).to_be_visible()
             page.get_by_role('dialog').get_by_role('button',name='Mover tarjeta',exact=True).click()

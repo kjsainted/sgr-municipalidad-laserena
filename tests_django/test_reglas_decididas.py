@@ -136,7 +136,7 @@ def test_tubo_nuevo_respeta_el_cierre_semanal_y_lo_antiguo_se_puede_editar(clien
         assert 'fecha_solicitud' not in response.context['form'].errors
 
 
-def test_gestion_registrada_desde_el_caso_alimenta_sus_plazos(client, mundo):
+def test_gestion_registrada_desde_el_caso_alimenta_sus_plazos(client, mundo, settings, tmp_path):
     editor = mundo['users']['editor_a']
     editor.perfil.cargo_sgr = 'social'
     editor.perfil.save()
@@ -156,6 +156,23 @@ def test_gestion_registrada_desde_el_caso_alimenta_sus_plazos(client, mundo):
                            descripcion='Visita domiciliaria'), follow=True)
     assert response.status_code == 200 and response.request['PATH_INFO'] == reverse('gestion:detalle', args=['casos', caso.pk])
     caso = CasoSocial.objects.get(pk=caso.pk)
+    # New web submissions require their coordinator's evidence approval before counting a milestone.
+    assert caso.fecha_visita is None
+    from io import BytesIO
+    from PIL import Image
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from gestion.models import Evidencia
+    settings.MEDIA_ROOT = tmp_path
+    stream = BytesIO()
+    Image.new('RGB', (20, 20), 'white').save(stream, 'PNG')
+    actividad = ActividadSGR.objects.get(caso=caso)
+    assert client.post(reverse('gestion:evidencia_enviar', args=['actividad', actividad.pk]), {
+        'archivo': SimpleUploadedFile('visita.png', stream.getvalue(), 'image/png'),
+        'descripcion': 'Visita efectuada'}).status_code == 302
+    client.force_login(mundo['users']['coordinador'])
+    assert client.post(reverse('gestion:evidencia_detalle', args=[Evidencia.objects.get().pk]), {
+        'estado': 'aprobada'}).status_code == 302
+    caso.refresh_from_db()
     assert caso.fecha_visita == hoy
     assert next(p for p in caso.plazos() if p['clave'] == 'programada_visita')['cumple'] is True
 

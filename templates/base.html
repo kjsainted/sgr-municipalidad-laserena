@@ -3,6 +3,9 @@
 <html lang="es-CL">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#8b1d19">
+  <link rel="manifest" href="{% url 'gestion:manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'sgr/pwa-192.png' %}">
   <title>{% block title %}{{ titulo|default:'SGR La Serena' }}{% endblock %} · SGR La Serena</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'municipal/logo-la-serena.svg' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.3.min.css' %}">
@@ -64,6 +67,7 @@
   <script src="{% static 'sgr/app.js' %}" defer></script>
   <script src="{% static 'sgr/formularios.js' %}" defer></script>
   <script src="{% static 'sgr/interface.js' %}" defer></script>
+  <script src="{% static 'sgr/pwa.js' %}" defer></script>
   {% if user.is_authenticated and not public_layout %}<script src="{% static 'sgr/realtime-panel.js' %}" defer></script>{% endif %}
   {% block extra_js %}{% endblock %}
 </body>

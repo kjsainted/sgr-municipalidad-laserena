@@ -4,9 +4,17 @@ from . import public_views
 from . import views_integrado
 from . import views_tablero
 from . import views_funcionarios
+from . import views_evidencias
+from . import pwa
 
 app_name = 'gestion'
 urlpatterns = [
+    path('manifest.webmanifest', pwa.manifest, name='manifest'),
+    path('service-worker.js', pwa.service_worker, name='service_worker'),
+    path('movil/', views_evidencias.movil, name='movil'),
+    path('evidencias/<str:tipo>/<int:pk>/enviar/', views_evidencias.enviar_evidencia, name='evidencia_enviar'),
+    path('evidencias/<int:pk>/', views_evidencias.detalle, name='evidencia_detalle'),
+    path('evidencias/<int:pk>/archivo/', views_evidencias.archivo, name='evidencia_archivo'),
     path('cartas/tablero/', views_tablero.cartas_tablero, name='cartas_tablero'),
     path('cartas/<int:pk>/avanzar/', views_tablero.cartas_mover, name='cartas_mover'),
     path('tubo/', views_integrado.tablero, name='tablero'),

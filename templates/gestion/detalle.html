@@ -12,6 +12,10 @@
   <dl class="record-details content-panel">{% for detail in details %}<div><dt>{{ detail.label }}</dt><dd>{{ detail.value|default:'Sin dato'|linebreaksbr }}</dd></div>{% endfor %}</dl>
   {% if modulo == 'casos' %}{% include 'gestion/_caso_social.html' %}</div>{% endif %}
   {% if modulo == 'tubo' or modulo == 'cartas' %}{% include 'gestion/_historial_estados.html' %}{% endif %}
+  {% if modulo == 'tubo' %}<section class="content-panel mt-4"><h2>Evidencias del compromiso</h2>
+    {% if obj.responsable_id == user.pk and can_change %}<a class="btn btn-primary" href="{% url 'gestion:evidencia_enviar' 'tubo' obj.pk %}">Adjuntar evidencia</a>{% endif %}
+    <ul>{% for evidencia in obj.evidencias.all %}<li><a href="{% url 'gestion:evidencia_detalle' evidencia.pk %}">{{ evidencia.descripcion }}</a> · {{ evidencia.get_estado_display }} · {{ evidencia.created_at|date:'d/m/Y H:i' }}</li>{% empty %}<li>Sin evidencias adjuntas.</li>{% endfor %}</ul>
+  </section>{% endif %}
   {% if modulo == 'atenciones' and can_change %}
   <section class="content-panel mt-4" aria-labelledby="consulta-access-title">
     <h2 id="consulta-access-title">Consulta ciudadana por correo</h2>

@@ -1,0 +1,8 @@
+digraph G {graph [bgcolor="white",pad="0.2"];node [shape=box,style="rounded,filled",fillcolor="#fbefef",color="#8b1d19",fontname="DejaVu Sans",fontsize=11];edge [color="#806565",fontname="DejaVu Sans",fontsize=9];rankdir=TB; Registro[label="Registro (abstracto)
+código · nombre · estado
+created / updated / deleted"]; Ambito[label="RegistroDelegacion (abstracto)
+delegación · descripción"]; Registro->Ambito[label="hereda",dir=back,arrowtail=empty]; Ambito->{TipoAtencion SubAtencion ItemMeta GestionTubo CasoSocial Organizacion Carta}[dir=back,arrowtail=empty]; Registro->Delegacion[dir=back,arrowtail=empty]; ActividadSGR[label="ActividadSGR
+responsable · ítem · verificación
+motivo_puntaje / puntuable"]; Evidencia[label="Evidencia
+archivo · autor · fecha
+estado · revisor · motivo"]; ActividadSGR->ItemMeta[label="clasifica"]; Evidencia->ActividadSGR[label="0..1"]; Evidencia->GestionTubo[label="0..1 (XOR)"]; HistorialEstado->GestionTubo[label="registra transición"]; Perfil->Delegacion[label="ámbito"]; Perfil->User[label="Perfil: 1 User\nUser: 0..1 Perfil"]; }

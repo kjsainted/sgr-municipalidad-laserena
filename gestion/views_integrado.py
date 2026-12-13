@@ -118,6 +118,9 @@ def registrar(request, ausencia=False, reclamo=False):
                       initial=initial_formulario(request))
     if request.method == 'POST' and form.is_valid():
         obj = form.save(commit=False)
+        if model is ActividadSGR:
+            obj.verificacion = 'pendiente'
+            obj.imagen_verificacion = False
         if model is ActividadSGR and obj.felicitacion and obj.respaldo_formal and request.user.has_perm('gestion.validar_delegado'):
             obj.informado_por = request.user
         try:
@@ -250,12 +253,15 @@ def configurar_meta(request, pk):
 
 @login_required
 @require_POST
+@transaction.atomic
 def verificar_actividad(request, pk):
     """Columna «verificador válido» de la matriz: el delegado marca una actividad como válida (1) o no válida (0)."""
     authorize(request.user, ActividadSGR)
     if not request.user.has_perm('gestion.validar_delegado'):
         raise PermissionDenied('La verificación corresponde al delegado.')
-    actividad = get_object_or_404(scoped(request.user, ActividadSGR), pk=pk)
+    actividad = get_object_or_404(scoped(request.user, ActividadSGR).select_for_update(), pk=pk)
+    if actividad.verificacion == 'pendiente' or actividad.evidencias.exists():
+        raise PermissionDenied('Esta actividad requiere revisión de su evidencia por el coordinador.')
     estado = request.POST.get('verificacion')
     motivo = ' '.join(request.POST.get('motivo', '').split())[:200]
     if estado not in dict(ActividadSGR.VERIFICACION):

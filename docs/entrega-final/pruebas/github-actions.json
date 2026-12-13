@@ -1,0 +1,9 @@
+{
+  "run_id": 49123704336,
+  "commit": "8ab66e52c0e43d5781b312fe1c08534f336a1715",
+  "url": "https://github.com/kjsainted/sgr-municipalidad-laserena/actions/runs/49123704336",
+  "estado_api": "failure",
+  "ejecucion": "no iniciada",
+  "pasos": 0,
+  "causa": "Restricción administrativa de la cuenta; no hay resultado de pruebas del pipeline."
+}

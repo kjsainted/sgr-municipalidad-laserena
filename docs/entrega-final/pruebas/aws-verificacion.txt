@@ -1,0 +1,9 @@
+Command abb05571-7d7c-4723-89e1-3701d8a2409a
+Status Success
+{"status": "ok", "service": "SGR Django", "commit": "8ab66e52c0e43d5781b312fe1c08534f336a1715"}
+issuer=C = US, O = Let's Encrypt, CN = YE2
+notBefore=Dec 13 13:51:28 2026 GMT
+notAfter=Mar 13 13:51:27 2027 GMT
+subject=CN = sgr-32-202-143-19.sslip.io
+System check identified no issues (0 silenced).
+active

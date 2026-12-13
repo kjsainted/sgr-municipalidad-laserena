@@ -1,0 +1,13 @@
+{
+  "estado": "aprobado",
+  "entorno": "Chromium local; teléfono emulado, sin dispositivo físico",
+  "pruebas": [
+    "Rechazo exige motivo y conserva decisión",
+    "Carga móvil, reenvío y aprobación por coordinadora en sesión independiente",
+    "Evidencia vinculada al compromiso y revisada",
+    "Una actividad aprobada / meta 80 = 1,25%; interfaz redondeada a 1,3%",
+    "Sin desbordamiento horizontal a 375, 768 y 1280 px",
+    "PWA con manifest, service worker y aviso sin conexión; sin caché privada"
+  ],
+  "errores_javascript": []
+}

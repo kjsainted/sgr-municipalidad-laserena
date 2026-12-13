@@ -209,7 +209,7 @@ class ActividadSGRForm(RelacionesForm):
     class Meta:
         model = ActividadSGR
         fields = ['item', 'cargo', 'fecha', 'caso', 'descripcion', 'accion', 'derivado_a', 'tipo_gestion', 'solicitante_nombre',
-                  'solicitante_telefono', 'solicitante_delegado', 'es_accion', 'imagen_verificacion', 'felicitacion',
+                  'solicitante_telefono', 'solicitante_delegado', 'es_accion', 'felicitacion',
                   'respaldo_formal']
         labels = {'item': 'Ítem', 'descripcion': 'Descripción', 'solicitante_nombre': 'Nombre del solicitante',
                   'solicitante_telefono': 'Teléfono del solicitante'}

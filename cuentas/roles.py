@@ -27,6 +27,8 @@ def configure_groups():
         group, _ = Group.objects.get_or_create(name=name)
         codenames = [f'{action}_{model}' for model, actions in rules.items() for action in actions]
         selected = list(Permission.objects.filter(content_type__app_label='gestion', codename__in=codenames))
+        if name == 'Coordinador':
+            selected.extend(Permission.objects.filter(content_type__app_label='gestion', codename='revisar_evidencia'))
         if name == 'Delegado Municipal':
             selected.extend(Permission.objects.filter(content_type__app_label='cuentas',
                 codename__in=['view_cuentas', 'add_cuentas', 'change_cuentas']))

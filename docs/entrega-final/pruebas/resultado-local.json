@@ -1,0 +1,24 @@
+{
+  "fecha": "2026-12-13",
+  "commit_codigo": "8ab66e5",
+  "django": {
+    "aprobadas": 446,
+    "fallidas": 0,
+    "errores": 0,
+    "omitidas": 0,
+    "segundos": 344.51
+  },
+  "navegador_evidencias": {
+    "comprobaciones": 6,
+    "resultado": "aprobado"
+  },
+  "unittest": 2,
+  "node": 2,
+  "dependencias": "MySQL y Redis reales; base test_ aislada",
+  "no_ejecutado": [
+    "Instalación y cámara en teléfono físico",
+    "Auditoría CVE",
+    "Prueba de carga",
+    "Pentest externo exhaustivo"
+  ]
+}

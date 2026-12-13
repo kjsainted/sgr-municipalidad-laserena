@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/evidencias.css' %}">{% endblock %}
+{% block content %}<a class="back-link" href="{% url 'gestion:movil' %}">Volver a trabajo en terreno</a>
+<h1>Evidencia {{ evidencia.pk }}</h1><p>{{ evidencia.destino.codigo }} · {{ evidencia.get_estado_display }}</p>
+{% if not current %}<p class="alert alert-info">Existe un envío posterior. Este registro se conserva como antecedente.</p>{% endif %}
+<div class="evidence-grid"><section class="content-panel"><h2>{{ evidencia.descripcion }}</h2><img class="evidence-photo" src="{% url 'gestion:evidencia_archivo' evidencia.pk %}" alt="{{ evidencia.descripcion }}"><p>Enviada por {{ evidencia.autor.get_full_name|default:evidencia.autor.username }} el {{ evidencia.created_at|date:'d/m/Y H:i' }}.</p></section>
+<section class="content-panel"><h2>Revisión</h2>{% if evidencia.revisado_en %}<p>{{ evidencia.get_estado_display }} por {{ evidencia.revisado_por.get_full_name|default:evidencia.revisado_por.username }} el {{ evidencia.revisado_en|date:'d/m/Y H:i' }}.</p><p>{{ evidencia.motivo|default:'Sin observaciones adicionales.' }}</p>{% else %}<p>Pendiente de revisión por el coordinador.</p>{% endif %}
+{% if can_review %}<form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}<button class="btn btn-primary" type="submit">Guardar revisión</button></form>{% endif %}
+{% if evidencia.destino.responsable_id == user.pk %}<a class="btn btn-outline-secondary" href="{% url 'gestion:evidencia_enviar' tipo evidencia.destino.pk %}">Enviar nueva evidencia</a>{% endif %}
+<p class="field-help mt-3">Una aprobación de actividad permite evaluar su puntaje según las reglas SGR. En un compromiso, la aprobación del respaldo no cambia automáticamente su estado.</p></section></div>{% endblock %}

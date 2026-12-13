@@ -34,8 +34,10 @@ backup_file=".private/backups/mysql-$(date -u +%Y%m%dT%H%M%SZ).sql"
 "${compose[@]}" run --rm --user "$(id -u):$(id -g)" -v "$PWD/.private:/private" web python manage.py provision_superadmin --credentials-file /private/superadmin.json
 "${compose[@]}" run --rm web python manage.py verify_environment --demo --production
 "${compose[@]}" run --rm web python manage.py collectstatic --noinput
-"${compose[@]}" up -d web nginx
-curl --fail --silent --show-error --retry 5 --retry-delay 2 "$public_origin/api/health/"
+"${compose[@]}" up -d web
+# Recreate the proxy so Docker refreshes its web upstream and configuration mount.
+"${compose[@]}" up -d --force-recreate nginx
+curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused "$public_origin/api/health/"
 echo
 echo "Commit desplegado: $APP_COMMIT"
 echo "Acceso público: $public_origin"

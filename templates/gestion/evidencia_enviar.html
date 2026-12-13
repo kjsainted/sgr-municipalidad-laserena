@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/evidencias.css' %}">{% endblock %}
+{% block content %}<a class="back-link" href="{% url 'gestion:movil' %}">Volver a trabajo en terreno</a>
+<h1>Adjuntar evidencia</h1><p>{{ destino.codigo }} · {{ destino.descripcion }}</p>
+<section class="content-panel evidence-form"><p>El último envío queda pendiente hasta que el coordinador lo revise. Los envíos anteriores conservan su historial.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+{% if form.errors %}<div role="alert" class="alert alert-danger">Revisa los campos indicados. {{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}<div class="form-field">{{ field.label_tag }}{{ field }}<p class="field-help">{{ field.help_text }}</p>{{ field.errors }}</div>{% endfor %}
+<button class="btn btn-primary" type="submit">Enviar evidencia</button></form></section>
+<h2>Historial de envíos</h2><ul>{% for e in evidencias %}<li><a href="{% url 'gestion:evidencia_detalle' e.pk %}">{{ e.descripcion }}</a> · {{ e.get_estado_display }} · {{ e.created_at|date:'d/m/Y H:i' }}</li>{% empty %}<li>Sin evidencias enviadas.</li>{% endfor %}</ul>{% endblock %}

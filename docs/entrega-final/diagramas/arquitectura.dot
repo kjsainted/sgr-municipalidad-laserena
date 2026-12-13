@@ -1,0 +1,7 @@
+digraph G {graph [bgcolor="white",pad="0.2"];node [shape=box,style="rounded,filled",fillcolor="#fbefef",color="#8b1d19",fontname="DejaVu Sans",fontsize=11];edge [color="#806565",fontname="DejaVu Sans",fontsize=9];rankdir=LR; Web[label="Web / PWA móvil"]; Nginx[label="Nginx · HTTPS
+Estáticos / proxy WS"]; Django[label="Daphne + Django
+Permisos · formularios · vistas"]; MySQL[label="MySQL 8.4
+Datos e historial"]; Redis[label="Redis + Channels
+Avisos tras commit"]; Media[label="Media privado
+Evidencias y fotos"]; SMTP[label="SMTP
+Recuperación y consulta"]; Web->Nginx->Django; Django->{MySQL Redis Media SMTP}; Redis->Web[label="WebSocket",style=dashed];}

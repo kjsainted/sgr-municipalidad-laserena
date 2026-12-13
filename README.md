@@ -207,6 +207,12 @@ No ejecutes dos suites de pruebas al mismo tiempo: comparten la base de pruebas.
 
 ---
 
+## Evidencias y aplicación móvil instalable
+
+La versión candidata incorpora `/movil/`: el responsable carga fotografías privadas y el coordinador las aprueba o rechaza con historial. Las actividades nuevas registradas desde la web esperan aprobación antes de sumar puntaje. Los estados históricos se conservan. La aplicación es una PWA de uso en línea; no almacena fotos ni páginas privadas en caché.
+
+El [paquete de entrega final](docs/entrega-final/README.md) documenta pruebas, manuales, limitaciones y la preparación del caso sintético. La versión se verificó en [AWS](https://sgr-32-202-143-19.sslip.io); la instalación y cámara deben probarse también en el teléfono físico antes de exponer.
+
 ## Documentación
 
 | Documento | Contenido |

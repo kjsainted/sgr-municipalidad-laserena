@@ -1,0 +1,13 @@
+digraph G {
+ graph [bgcolor="white",pad="0.2",rankdir=TB];
+ node [shape=box,style="rounded,filled",fillcolor="#fbefef",color="#8b1d19",fontname="DejaVu Sans",fontsize=11];
+ edge [color="#806565",fontname="DejaVu Sans",fontsize=9];
+ S [label="SGR · Requerimientos de entrega"];
+ S -> {A B C D E};
+ A [label="R01–R02 · Acceso y ámbito\nSesión, roles y delegación"];
+ B [label="R03 · Registro y seguimiento\nActividades, compromisos e historial"];
+ C [label="R04–R05 · Evidencia móvil\nPWA privada y revisión del coordinador"];
+ D [label="R06–R07 · Consulta\nResultados y portal ciudadano"];
+ E [label="R08–R10 · Entrega\nAWS, dispositivo y documentación"];
+ E -> F; F [label="Teléfono físico: comprobación pendiente",fillcolor="#fff2d6"];
+}

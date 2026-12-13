@@ -1,0 +1,10 @@
+✔ RUT válido: normaliza puntos, guion y k y lo presenta con formato chileno (1.249691ms)
+✔ RUT inválido: rechaza errores de dígito, separadores, letras y cero (0.533078ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 128.796685

@@ -22,7 +22,7 @@ Antes, la matriz SGR vivía en una planilla de 24 hojas por trimestre que cada d
 
 La revisión de cierre del 14 de diciembre de 2026 incorpora formularios por secciones, recuperación de contraseña por código, mantenedores de usuarios y roles, y las correcciones del semáforo, los plazos y la revisión de evidencias. La [matriz de trazabilidad](docs/trazabilidad/matriz.md) reúne 161 filas, con 69 completas y verificadas, 81 parciales y 11 pendientes.
 
-La [instancia en AWS](https://sgr-32-202-143-19.sslip.io) se verificó el 13 de diciembre con el commit `8ab66e5`. Queda pendiente verificar allí la revisión de cierre, junto con la instalación y el uso de la cámara en un teléfono físico. El [registro del despliegue](docs/entrega-final/README.md#despliegue-verificado-el-13-de-diciembre) conserva la evidencia de esa comprobación.
+La [instancia en AWS](https://sgr-184-193-118-61.sslip.io) sirve la revisión `ed38d09`, desplegada y verificada el 14 de diciembre de 2026. Se comprobaron el acceso por HTTPS, el ingreso con cuenta de demostración, el panel móvil y Resultados SGR. Queda pendiente probar la instalación y la cámara en un teléfono físico. El [registro del despliegue](docs/entrega-final/README.md#despliegue-verificado-el-14-de-diciembre) reúne las comprobaciones.
 
 ---
 

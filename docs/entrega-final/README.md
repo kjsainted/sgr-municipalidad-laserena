@@ -66,10 +66,16 @@ El [XML del 14 de diciembre](pruebas/suite-final.xml) registra **495 aprobadas, 
 la regresión, OWASP y los nueve casos manuales por ejecutar. La ejecución de GitHub Actions registrada
 el 13 de diciembre no se inició por una restricción administrativa de la cuenta.
 
+## Despliegue verificado el 14 de diciembre
+
+URL operativa: **https://sgr-184-193-118-61.sslip.io**. Instancia EC2 `i-04f043e3b409d0e45` en `us-east-1`. El endpoint `/api/health/` respondió HTTP 200 con la revisión `ed38d091bd02ebc134d4082cd5bf9a6c2ef8152d`.
+
+Se respaldaron MySQL y el volumen de evidencias antes de aplicar las migraciones. Se verificaron MySQL, Redis, la conexión SMTP local a Mailpit y la configuración de producción. Con una cuenta de demostración se comprobó el ingreso, el panel móvil autenticado y Resultados SGR. También se verificaron el manifiesto, el service worker y la protección de `/media/`. Queda pendiente probar la instalación y la cámara desde un teléfono físico.
+
 ## Despliegue verificado el 13 de diciembre
 
 URL comprobada: **https://sgr-32-202-143-19.sslip.io**. Ruta móvil: `/movil/`.
-Código verificado: `8ab66e52c0e43d5781b312fe1c08534f336a1715`. La verificación del despliegue de la revisión de cierre está pendiente.
+Código verificado en esa ejecución: `8ab66e52c0e43d5781b312fe1c08534f336a1715`.
 
 El 13 de diciembre se respaldaron MySQL, `media/`, configuración y certificado de la instancia existente.
 Se desplegó esta revisión, se aplicaron las migraciones hasta 0017, se recopilaron estáticos y se emitió

@@ -2,7 +2,7 @@
 
 Equipo: Keoni Vergara, Harold Concha y Claudio Romo. Docente: Jorge Cortes. Sección: TIHI43-P2-C1.
 
-Antes del ensayo, preparar sesiones independientes, una foto sintética y una actividad. Si ya fue aprobada en un ensayo, enviar otra evidencia para que vuelva a pendiente y recupere el puntaje al aprobarse. Confirmar que la PWA cumple el formato móvil esperado. La URL de AWS comprobada el 13 de diciembre fue https://sgr-32-202-143-19.sslip.io con el commit 8ab66e5. [COMPLETAR: confirmación de despliegue]
+Antes del ensayo, preparar sesiones independientes, una foto sintética y una actividad. Si ya fue aprobada en un ensayo, enviar otra evidencia para que vuelva a pendiente y recupere el puntaje al aprobarse. Confirmar que la PWA cumple el formato móvil esperado. La URL de AWS comprobada el 13 de diciembre fue https://sgr-32-202-143-19.sslip.io con el commit 8ab66e5. Antes del ensayo, confirmar el commit disponible en esa URL.
 
 ## Keoni · 0:00–0:50 · Un registro común para seguir resultados
 

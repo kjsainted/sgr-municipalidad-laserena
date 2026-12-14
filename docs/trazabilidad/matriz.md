@@ -11,7 +11,7 @@ Aplicación revisada en `2477692` el 14 de diciembre de 2026. El inventario sigu
 | Fuera de alcance | 0 |
 | **Total** | **161** |
 
-«Ejecución» corresponde a las pruebas o al caso citados en la fila. En una fila Parcial, una prueba aprobada respalda solo la parte descrita. Los casos con ejecución humana pendiente se identifican en la bitácora. La configuración del despliegue requiere [COMPLETAR: confirmación de despliegue].
+«Ejecución» corresponde a las pruebas o al caso citados en la fila. En una fila Parcial, una prueba aprobada respalda solo la parte descrita. Los casos con ejecución humana pendiente se identifican en la bitácora. La verificación del despliegue de la revisión de cierre está pendiente.
 
 [Matriz CSV](matriz.csv) · [Decisiones](decisiones.md) · [Bitácora y OWASP](../entrega-final/bitacora-pruebas.md)
 

@@ -172,7 +172,7 @@ def render_markdown(rows):
         '',
         '«Ejecución» corresponde a las pruebas o al caso citados en la fila. En una fila Parcial, '
         'una prueba aprobada respalda solo la parte descrita. Los casos con ejecución humana pendiente '
-        'se identifican en la bitácora. La configuración del despliegue requiere [COMPLETAR: confirmación de despliegue].',
+        'se identifican en la bitácora. La verificación del despliegue de la revisión de cierre está pendiente.',
         '',
         '[Matriz CSV](matriz.csv) · [Decisiones](decisiones.md) · [Bitácora y OWASP](../entrega-final/bitacora-pruebas.md)',
     ]

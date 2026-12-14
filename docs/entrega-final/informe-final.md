@@ -3,7 +3,7 @@ Sistema de Gestión de Resultados
 
 Delegaciones municipales de La Serena
 
-Informe final · versión candidata del 14 de diciembre de 2026
+Informe final · validación local del 14 de diciembre de 2026
 
 | Dato | Identificación |
 |---|---|
@@ -12,8 +12,8 @@ Informe final · versión candidata del 14 de diciembre de 2026
 | Docente | Jorge Cortes |
 | Sección | TIHI43-P2-C1 |
 | Repositorio | github.com/kjsainted/sgr-municipalidad-laserena |
-| Código desplegado | 8ab66e52c0e43d5781b312fe1c08534f336a1715 (verificado el 13 de diciembre). [COMPLETAR: commit desplegado tras el merge final] |
-| Estado de la entrega | Versión candidata validada localmente el 14 de diciembre. PWA web instalable probada en teléfono emulado. |
+| Código desplegado | 8ab66e52c0e43d5781b312fe1c08534f336a1715 (verificado el 13 de diciembre). La verificación del despliegue de la revisión de cierre está pendiente. |
+| Estado de la entrega | Revisión de cierre validada localmente el 14 de diciembre. PWA web instalable probada en teléfono emulado. |
 
 Las capturas y datos de demostración son sintéticos. El informe distingue implementación, pruebas locales y comprobaciones pendientes. La PWA es una aplicación web instalable de uso en línea; no se presenta como aplicación nativa.
 
@@ -42,7 +42,7 @@ Las capturas y datos de demostración son sintéticos. El informe distingue impl
 
 12. Anexos y matriz de trazabilidad
 
-Esta versión documental incorpora la regresión local y la trazabilidad del 14 de diciembre. Las referencias a AWS y sus capturas corresponden a la revisión 8ab66e5 verificada el 13 de diciembre. [COMPLETAR: confirmación de despliegue]
+Esta versión documental incorpora la regresión local y la trazabilidad del 14 de diciembre. Las referencias a AWS y sus capturas corresponden a la revisión 8ab66e5 verificada el 13 de diciembre.
 
 La matriz cita el código y la ejecución que respaldan cada estado. Una fila parcial conserva la brecha indicada, incluso cuando su prueba de cobertura aprobó. Los antecedentes de noviembre se conservan como referencia histórica.
 
@@ -66,10 +66,10 @@ La versión fue desplegada y verificada en https://sgr-32-202-143-19.sslip.io. S
 
 | Estado | Filas |
 |---|---|
-| Completo, ejecutado | 72 |
+| Completo, ejecutado | 69 |
 | Completo, pendiente de ejecución | 0 |
-| Parcial | 79 |
-| Pendiente | 10 |
+| Parcial | 81 |
+| Pendiente | 11 |
 | Fuera de alcance | 0 |
 | Total | 161 |
 
@@ -108,7 +108,7 @@ Captura local en teléfono emulado: envío pendiente de revisión, con archivo p
 
 ![Captura local en teléfono emulado: envío pendiente de revisión, con archivo privado.](capturas/02-envio-movil.png)
 
-La PWA web instalable prepara la foto en el navegador del teléfono antes de enviarla. Reduce a JPEG si supera 2 MiB o si su lado mayor pasa de 1600 px. Si no logra preparar una foto grande, avisa y permite elegir otra. La carga admite JPEG y PNG. [PENDIENTE: admitir documentos PDF (RF-012)]
+La PWA web instalable prepara la foto en el navegador del teléfono antes de enviarla. Reduce a JPEG si supera 2 MiB o si su lado mayor pasa de 1600 px. Si no logra preparar una foto grande, avisa y permite elegir otra. La carga admite JPEG y PNG. La admisión de documentos PDF sigue pendiente (RF-012).
 
 Las actividades conservan su código único al editarse. En los compromisos nuevos del tubo registrados desde la web, el estado Realizado y una evidencia aprobada habilitan un aporte, sujeto a las demás reglas SGR. Los compromisos anteriores conservan su regla de cálculo.
 
@@ -221,15 +221,15 @@ Postcondición: Resultado autorizado; registros archivados fuera de listados hab
 
 CU07 · Configurar metas y cuentas
 
-Actor: Delegado / Soporte
+Actor: Coordinador / Delegado / Soporte
 
-Precondición: Permisos específicos y ámbito válido.
+Precondición: Permiso para la acción y ámbito válido.
 
-Flujo principal: Elegir ítem o cuenta; validar relación; guardar cambios permitidos.
+Flujo principal: Elegir ítem o cuenta, validar relación y guardar.
 
-Alternativa/error: Delegación o privilegios no autorizados: rechazar.
+Alternativa/error: Rechazar operaciones fuera del ámbito autorizado.
 
-Postcondición: Configuración válida; contraseñas conservadas como hashes.
+Postcondición: Configuración válida y contraseñas conservadas como hashes.
 
 CU08 · Consultar atención
 
@@ -326,7 +326,7 @@ Se aplicó la clasificación OWASP Top 10 (2021) a la comprobación local del 14
 
 # 7. Trabajo colaborativo
 
-Integrantes informados por el equipo: Keoni Vergara, Claudio Romo y Harold Concha. La evidencia se toma del historial Git existente y conserva la autoría registrada. La identidad de Keoni se vincula al autor kj del repositorio; se conservan los demás alias históricos en las referencias. No se fabrican aportes ni revisiones académicas.
+Integrantes: Keoni Vergara, Claudio Romo y Harold Concha. Las referencias conservan los autores y alias del historial Git. Keoni figura como kj en el repositorio.
 
 | Autor registrado | Commit | Aporte documentado |
 |---|---|---|
@@ -339,17 +339,19 @@ Integrantes informados por el equipo: Keoni Vergara, Claudio Romo y Harold Conch
 | zoroikami | a4891b0 | Filtro de fechas del portal ciudadano. |
 | zoroikami | 65248ad | Interfaz y precarga de roles/permisos. |
 
-El historial registra los PR #25, #27 y #29. El PR #29 se integró el 13 de diciembre en c4a4004. El corte de trabajo del 14 de diciembre parte de 5c7e0e0 en main y registra los siguientes commits locales.
+El historial registra los PR #25, #27 y #29. El PR #29 se integró el 13 de diciembre en c4a4004. El trabajo local del 14 de diciembre parte de 5c7e0e0 en main.
 
 | Rama | Commits | Cambios del 14 de diciembre |
 |---|---|---|
 | feature/evidencias-cierre | 0b6841c · 57019e1 · 62f1d77 | Reducción de fotos, evidencia en compromisos web y código inmutable de actividades. |
 | docs/trazabilidad-final | 16b4eaf · dc94554 · fabd7e8 | Bitácora con regresión y comprobaciones OWASP, matriz canónica y entrega regenerada. |
 | feature/recuperacion-roles-usuarios | f1e1c07 · 49bbcca · 5273767 · 7f068ee · 06c6372 | Listado de Usuarios, mantenedor de Roles, recuperación por código y lectura de catálogos para el Delegado. |
+| feature/formularios-comodos | fb962c4 · 3d7b29f · 983b545 | Formularios por secciones, ajustes de arrastre y galería de fotos de una gestión. |
+| feature/cierre-auditoria | 2477692 · 94db7bb | Correcciones de la demostración y actualización de la matriz de trazabilidad. |
 
-La rama documental parte de feature/evidencias-cierre. El encargo de Roles, Usuarios y recuperación parte de docs/trazabilidad-final en fabd7e8. Las ramas están pendientes de integración a main. El trabajo contó con asistencia de Codex y de Claude (commits 7f068ee, 06c6372 y los de sincronización y cierre).
+La rama documental parte de feature/evidencias-cierre. La de Roles y Usuarios parte de fabd7e8. Los cambios, realizados con asistencia de Codex y Claude, quedan pendientes de integración a main.
 
-Procedimiento para completar evidencia individual: mostrar el commit o PR, describir el problema, explicar el cambio y su prueba. Adjuntar el registro de tareas real si el equipo dispone de uno; no se inventó una bitácora histórica de asignaciones.
+Para acreditar cada aporte, presentar el commit o PR, el problema resuelto y la prueba correspondiente. Adjuntar el registro de tareas si está disponible.
 
 
 # 8. Manual de usuario por perfil
@@ -357,7 +359,7 @@ Procedimiento para completar evidencia individual: mostrar el commit o PR, descr
 | Perfil | Recorrido habitual |
 |---|---|
 | Operador / Funcionario | Iniciar sesión → Trabajo en terreno → Registrar actividad → completar ítem/cargo/fecha → guardar → abrir evidencias → seleccionar foto y describir → enviar → consultar decisión. |
-| Coordinador | Iniciar sesión → elegir ámbito → Trabajo en terreno → Evidencias por revisar → abrir fotografía → aprobar o rechazar → escribir motivo si rechaza → guardar → consultar Resultados SGR. |
+| Coordinador | Iniciar sesión → elegir ámbito → Trabajo en terreno → Evidencias por revisar → abrir fotografía → aprobar o rechazar → escribir motivo si rechaza → guardar → consultar Resultados SGR y configurar metas según el ámbito. |
 | Delegado Municipal | Consultar registros de su delegación → gestionar cuentas y metas con permisos → seguir compromisos → registrar ausencias/reclamos autorizados → consultar resultados. No sustituye al coordinador en la revisión del nuevo flujo. |
 | Consultor | Iniciar sesión → módulo permitido → buscar/filtrar → abrir detalle → exportar. No dispone de creación ni revisión de evidencias. |
 | Cliente | Iniciar sesión → Mis atenciones → filtrar fechas → abrir atención propia. La consulta pública alternativa requiere folio/código. |
@@ -404,7 +406,7 @@ Captura local con datos y cuentas sintéticos.
 
 2. En Evidencias por revisar, abrir el envío más reciente. Revisar foto, descripción, autor y destino. El nombre de descarga incluye el código del destino y el número de envío.
 
-3. Seleccionar Aprobar o Rechazar. Para rechazar, registrar el motivo y guardar. El funcionario puede reenviar la foto corregida. [PENDIENTE: decisión independiente «Solicitar corrección» (RF-013)]
+3. Seleccionar Aprobar o Rechazar. Para rechazar, registrar el motivo y guardar. El funcionario puede reenviar la foto corregida. La decisión independiente «Solicitar corrección» sigue pendiente (RF-013).
 
 4. Consultar Resultados SGR para comprobar el avance. En el tubo, el funcionario cambia el estado y la aprobación habilita el cómputo del compromiso nuevo cuando ya está Realizado y cumple las demás reglas.
 
@@ -582,7 +584,7 @@ La instancia es t3.small (2 vCPU y 2 GiB de RAM), con disco de 20 GiB. Es un amb
 
 Objetivo: comprobar acceso, integridad del registro, revisión de evidencia, efecto en resultados y experiencia móvil. Se usa MySQL y Redis reales con una base de pruebas aislada; los recorridos de navegador emplean datos ficticios.
 
-El XML de la regresión de cierre del 14 de diciembre en feature/recuperacion-roles-usuarios registra 470 aprobadas, 0 fallidas, 0 errores y 8 omitidas, de 478 pruebas recogidas. Duró 254,86 s. Las omisiones corresponden a recorridos optativos.
+El XML de la regresión local de cierre registra 495 aprobadas, 0 fallidas, 0 errores y 8 omitidas, de 503 pruebas recogidas. Duró 244,75 s. Los recorridos optativos se ejecutaron en corridas aparte, registradas en la bitácora.
 
 | Prueba / grupo | Esperado | Resultado registrado |
 |---|---|---|
@@ -596,7 +598,7 @@ El XML de la regresión de cierre del 14 de diciembre en feature/recuperacion-ro
 | Pruebas heredadas | Validadores Python y JavaScript. | 2 unittest y 2 pruebas Node aprobadas. |
 | DEMO-09 · Daphne local | Salud, acceso móvil, manifiesto, service worker y acceso a /media/. | 5 de 5 comprobaciones HTTP aprobadas el 14-12. |
 
-[PENDIENTE: ejecutar DEMO-01 a DEMO-08 y DEMO-10]. Incluyen PWA y cámara en teléfono físico, revisión y reenvío, compromiso con evidencia, cierre tardío, caso social, permisos y exportación, cuentas sintéticas, coordinación y catálogos.
+Las comprobaciones manuales DEMO-01 a DEMO-08 y DEMO-10 siguen pendientes. Incluyen PWA y cámara en teléfono físico, revisión y reenvío, compromiso con evidencia, cierre tardío, caso social, permisos y exportación, cuentas sintéticas, coordinación y catálogos.
 
 [Casos de demostración en la bitácora](https://github.com/kjsainted/sgr-municipalidad-laserena/blob/main/docs/entrega-final/bitacora-pruebas.md#casos-manuales-de-la-demo)
 
@@ -622,7 +624,7 @@ Durante la preparación se resolvieron dependencias del entorno y espacio tempor
 
 # 11. Conclusiones y recomendaciones
 
-La versión candidata permite un recorrido trazable desde la actividad o compromiso hasta su evidencia y revisión. La autorización se aplica en el servidor; la decisión queda asociada a una persona y fecha; los indicadores usan actividades válidas, evitando contar los nuevos registros pendientes.
+La revisión probada localmente permite un recorrido trazable desde la actividad o compromiso hasta su evidencia y revisión. La autorización se aplica en el servidor; la decisión queda asociada a una persona y fecha; los indicadores usan actividades válidas, evitando contar los nuevos registros pendientes.
 
 El sistema facilita priorizar compromisos vencidos, revisar carga de trabajo y comparar avance con metas. Los resultados de la demostración son sintéticos: no se cuantifica ahorro de tiempo ni mejora de servicio sin medición en operación municipal.
 
@@ -635,10 +637,10 @@ Recomendaciones: comprobar la URL antes de la exposición y ensayar con cuentas 
 
 | Estado | Filas |
 |---|---|
-| Completo, ejecutado | 72 |
+| Completo, ejecutado | 69 |
 | Completo, pendiente de ejecución | 0 |
-| Parcial | 79 |
-| Pendiente | 10 |
+| Parcial | 81 |
+| Pendiente | 11 |
 | Fuera de alcance | 0 |
 | Total | 161 |
 

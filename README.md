@@ -200,7 +200,7 @@ python manage.py check --deploy                     # revisión de seguridad de 
 ```
 
 - Las pruebas recorren permisos por rol, aislamiento entre delegaciones, reglas de la matriz, cálculos del semáforo, tiempo real y arrastre en el navegador.
-- El [registro del 14 de diciembre](docs/entrega-final/bitacora-pruebas.md#ejecucion-local-del-14-de-diciembre-de-2026) reúne 456 pruebas, con 448 aprobadas, 0 fallidas, 0 errores y 8 omitidas optativas.
+- La [regresión de cierre](docs/entrega-final/bitacora-pruebas.md#regresion-de-cierre) registró 495 pruebas aprobadas, 0 fallidas, 0 errores y 8 omitidas optativas, de 503 recolectadas.
 - Las páginas se revisaron en navegador a 375, 768, 1280 y 1600 px de ancho, sin errores de JavaScript ni elementos desbordados.
 - Los colores de texto cumplen el contraste mínimo de legibilidad (4,5:1).
 
@@ -210,7 +210,7 @@ No ejecutes dos suites de pruebas al mismo tiempo: comparten la base de pruebas.
 
 ## Evidencias y aplicación móvil instalable
 
-La versión candidata incorpora `/movil/`: el responsable carga fotografías privadas y el coordinador las aprueba o rechaza con historial. Las actividades nuevas registradas desde la web esperan aprobación antes de sumar puntaje. Los estados históricos se conservan. La aplicación es una PWA de uso en línea; no almacena fotos ni páginas privadas en caché.
+La aplicación incorpora `/movil/`: el responsable carga fotografías privadas y el coordinador las aprueba o rechaza con historial. Las actividades nuevas registradas desde la web esperan aprobación antes de sumar puntaje. Los estados históricos se conservan. La aplicación es una PWA de uso en línea; no almacena fotos ni páginas privadas en caché.
 
 El [paquete de entrega final](docs/entrega-final/README.md) documenta pruebas, manuales, limitaciones y la preparación del caso sintético. La versión se verificó en [AWS](https://sgr-32-202-143-19.sslip.io); la instalación y cámara deben probarse también en el teléfono físico antes de exponer.
 

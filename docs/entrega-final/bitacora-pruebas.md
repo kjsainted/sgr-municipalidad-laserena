@@ -55,14 +55,14 @@ Rama `docs/trazabilidad-final`. Código probado `62f1d77ec8164d89b86249d17551b54
 | `git merge-base --is-ancestor 5c7e0e0 HEAD && test -f gestion/migrations/0017_evidencias_privadas.py` | Código 0. |
 | `nc -z 127.0.0.1 3307 && nc -z 127.0.0.1 6380` | Ambos puertos disponibles. |
 | `.venv/bin/python -m pytest -p no:cacheprovider --collect-only -q` | 456 pruebas recolectadas. |
-| `.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=docs/entrega-final/pruebas/suite-final.xml` | **448 aprobadas, 0 fallidas, 0 errores, 8 omitidas en 208,20 s.** Fue la única ejecución completa. [XML](pruebas/suite-final.xml) · [Resumen](pruebas/suite-final.txt). |
+| `.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=docs/entrega-final/pruebas/suite-final.xml` | **448 aprobadas, 0 fallidas, 0 errores, 8 omitidas en 208,20 s.** La evidencia de esta corrida histórica se conserva en el commit documental `fabd7e8`. |
 | `.venv/bin/python -m unittest discover -s tests -p 'test_*.py'` | 2 de 2 aprobadas en validación de RUT. |
 | `node --test tests/test_*.cjs` | 2 de 2 aprobadas en validación de RUT. |
 | `.venv/bin/python manage.py check` | 0 problemas. |
 | `DJANGO_DEBUG=false COOKIE_SECURE=true SECURE_SSL_REDIRECT=true .venv/bin/python manage.py check --deploy --fail-level WARNING` | 0 advertencias y 0 errores. |
 | `DJANGO_ALLOWED_HOSTS=127.0.0.1 DJANGO_DEBUG=false COOKIE_SECURE=true SECURE_SSL_REDIRECT=false .venv/bin/daphne -b 127.0.0.1 -p 49518 config.asgi:application` | 5 comprobaciones HTTP aprobadas en loopback. Véase [DEMO-09](#demo-09). |
 
-Las ocho omisiones fueron optativas por configuración: seis de QA de navegador (`SGR_RUN_FULL_QA`), una de tiempo real ASGI (`SGR_RUN_REALTIME_QA`) y una de ayuda visual (`SGR_RUN_FORM_HELP_QA`). Sí corrieron las pruebas de evidencia en Chromium a 375 px, incluido el envío de una foto grande redimensionada. Las comprobaciones de concurrencia de la suite ejercitan operaciones puntuales. Estrés, latencia bajo carga, prueba en teléfono físico y verificación actual de AWS quedaron **no ejecutados**. El respaldo del 13 de diciembre identifica el commit `8ab66e5`. [COMPLETAR: confirmación de despliegue]. [Verificación AWS del 13-12](pruebas/aws-verificacion.txt).
+Las ocho omisiones fueron optativas por configuración: seis de QA de navegador (`SGR_RUN_FULL_QA`), una de tiempo real ASGI (`SGR_RUN_REALTIME_QA`) y una de ayuda visual (`SGR_RUN_FORM_HELP_QA`). Sí corrieron las pruebas de evidencia en Chromium a 375 px, incluido el envío de una foto grande redimensionada. Las comprobaciones de concurrencia de la suite ejercitan operaciones puntuales. Estrés, latencia bajo carga, prueba en teléfono físico y verificación actual de AWS quedaron **no ejecutados**. El respaldo del 13 de diciembre identifica el commit `8ab66e5`. La verificación del despliegue de la revisión de cierre está pendiente. [Verificación AWS del 13-12](pruebas/aws-verificacion.txt).
 
 ### Regresión por archivo y requisito de la base documental
 
@@ -295,10 +295,25 @@ Rama `feature/recuperacion-roles-usuarios`. Código probado `06c6372` (Usuarios,
 | Comando | Resultado observado |
 | --- | --- |
 | `.venv/bin/python -m pytest -p no:cacheprovider --collect-only -q` | 478 pruebas recolectadas. |
-| `.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=docs/entrega-final/pruebas/suite-final.xml` | **470 aprobadas, 0 fallidas, 0 errores, 8 omitidas en 254,86 s.** [XML](pruebas/suite-final.xml) · [resumen](pruebas/suite-final.txt) |
+| `.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=docs/entrega-final/pruebas/suite-final.xml` | **470 aprobadas, 0 fallidas, 0 errores, 8 omitidas en 254,86 s.** Evidencia histórica conservada en el commit documental `9b6a5ba`. |
 | `.venv/bin/python -m unittest discover -s tests -p 'test_*.py'` | 2 de 2 aprobadas. |
 | `node --test tests/test_*.cjs` | 2 de 2 aprobadas. |
 | `.venv/bin/python manage.py makemigrations --check --dry-run` | Sin cambios pendientes. |
 | `DJANGO_DEBUG=false COOKIE_SECURE=true SECURE_SSL_REDIRECT=true .venv/bin/python manage.py check --deploy --fail-level WARNING` | 0 problemas. |
 
 Las ocho omisiones son las mismas optativas de la ejecución anterior. Una corrida intermedia de esta rama registró 8 fallos en `test_client_readonly.py` y `test_qa_hallazgos.py`: apuntaban al antiguo editor de permisos y a la columna de cargo del listado. Se corrigieron en `7f068ee` conservando sus comprobaciones de seguridad. `test_authorization.py`, `test_delegation_roles.py` y `test_evidencias.py` pasaron sin modificaciones.
+
+<a id="regresion-de-cierre"></a>
+## Cierre de la auditoría local · 14 de diciembre de 2026
+
+Rama `feature/cierre-auditoria`. Código de aplicación probado `2477692`. La matriz actualizada en `94db7bb` describe el estado de los requisitos al cierre.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| `.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=docs/entrega-final/pruebas/suite-final.xml` | **495 aprobadas, 0 fallidas, 0 errores y 8 omitidas, de 503 recolectadas (244,75 s).** [XML](pruebas/suite-final.xml) · [resumen](pruebas/suite-final.txt). |
+| Pruebas adicionales de QA, ayuda y tiempo real | Nueve aprobadas inicialmente. Los dos casos restantes pasaron al repetirlos después de incorporar la fecha comprometida a sus datos de prueba. |
+| Verificación independiente del formulario en Chromium | El campo de fecha aparece cuando se marca el ingreso al tubo y se exige para guardar. El navegador bloquea un segundo envío y vuelve a habilitar el botón al regresar a la página. |
+
+La regresión acredita el semáforo, la configuración de metas por el Coordinador, la fecha de compromiso, el folio de confirmación, el acceso a evidencia desde Resultados y la visibilidad de los datos del equipo según permisos. Las pruebas optativas se registran aparte de la corrida general.
+
+La verificación de AWS corresponde al commit `8ab66e5` del 13 de diciembre. Siguen pendientes la verificación del despliegue de la revisión de cierre y la prueba de instalación y cámara en un teléfono físico.

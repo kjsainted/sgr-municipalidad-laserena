@@ -1,4 +1,4 @@
-# Entrega final · versión candidata
+# Entrega final · validación local
 
 Versión documental del 14 de diciembre de 2026. Equipo: Keoni Vergara, Claudio Romo y Harold Concha.
 Docente: Jorge Cortes. Asignatura: Proyecto Integrado. Sección: TIHI43-P2-C1.
@@ -60,16 +60,16 @@ python tests_browser/check_evidencias.py
 
 El último script utiliza Chromium local en `/usr/bin/chromium`; `CHROMIUM_PATH` permite elegir otra ruta.
 `SGR_BASE_URL` admite únicamente localhost/127.0.0.1 para impedir cambios accidentales en producción.
-El [XML del 14 de diciembre](pruebas/suite-final.xml) registra **448 aprobadas, 0 fallidas, 0 errores y
-8 omitidas de 456 recolectadas** y cubre la preparación de una foto grande en Chromium. La
-[bitácora](bitacora-pruebas.md#ejecucion-local-del-14-de-diciembre-de-2026) detalla las omisiones optativas,
+El [XML del 14 de diciembre](pruebas/suite-final.xml) registra **495 aprobadas, 0 fallidas, 0 errores y
+8 omitidas de 503 recolectadas** y cubre la preparación de una foto grande en Chromium. La
+[bitácora](bitacora-pruebas.md#regresion-de-cierre) detalla las omisiones optativas,
 la regresión, OWASP y los nueve casos manuales por ejecutar. La ejecución de GitHub Actions registrada
 el 13 de diciembre no se inició por una restricción administrativa de la cuenta.
 
 ## Despliegue verificado el 13 de diciembre
 
 URL comprobada: **https://sgr-32-202-143-19.sslip.io**. Ruta móvil: `/movil/`.
-Código verificado: `8ab66e52c0e43d5781b312fe1c08534f336a1715`. [COMPLETAR: confirmación de despliegue]
+Código verificado: `8ab66e52c0e43d5781b312fe1c08534f336a1715`. La verificación del despliegue de la revisión de cierre está pendiente.
 
 El 13 de diciembre se respaldaron MySQL, `media/`, configuración y certificado de la instancia existente.
 Se desplegó esta revisión, se aplicaron las migraciones hasta 0017, se recopilaron estáticos y se emitió

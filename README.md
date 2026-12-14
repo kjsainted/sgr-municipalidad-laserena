@@ -16,7 +16,13 @@
 
 Antes, la matriz SGR vivía en una planilla de 24 hojas por trimestre que cada delegación llenaba a mano, y el tubo de trabajo se seguía con colores y texto tachado. Las reglas de la coordinación (máximo siete ingresos diarios, cierre semanal, sin teléfono no hay puntaje…) no se podían hacer cumplir. El SGR reúne todo en un solo sistema web: cada cuenta trabaja sobre su delegación, cada cambio queda registrado y **las reglas las valida el servidor, no la buena voluntad**.
 
-> Proyecto Integrado de INACAP La Serena, construido sobre los requerimientos de la Coordinación de Delegaciones de la Ilustre Municipalidad de La Serena.
+> Proyecto Integrado de INACAP La Serena, construido sobre los requerimientos de la Coordinación de Delegaciones de la Ilustre Municipalidad de La Serena. Equipo de desarrollo: Keoni Vergara, Claudio Romo y Harold Concha.
+
+## Estado de la entrega
+
+La revisión de cierre del 14 de diciembre de 2026 incorpora formularios por secciones, recuperación de contraseña por código, mantenedores de usuarios y roles, y las correcciones del semáforo, los plazos y la revisión de evidencias. La [matriz de trazabilidad](docs/trazabilidad/matriz.md) reúne 161 filas, con 69 completas y verificadas, 81 parciales y 11 pendientes.
+
+La [instancia en AWS](https://sgr-32-202-143-19.sslip.io) se verificó el 13 de diciembre con el commit `8ab66e5`. Queda pendiente verificar allí la revisión de cierre, junto con la instalación y el uso de la cámara en un teléfono físico. El [registro del despliegue](docs/entrega-final/README.md#despliegue-verificado-el-13-de-diciembre) conserva la evidencia de esa comprobación.
 
 ---
 
@@ -30,6 +36,7 @@ Antes, la matriz SGR vivía en una planilla de 24 hojas por trimestre que cada d
 - [Ponerlo en marcha](#ponerlo-en-marcha)
 - [Seguridad y privacidad](#seguridad-y-privacidad)
 - [Calidad](#calidad)
+- [Evidencias y aplicación móvil instalable](#evidencias-y-aplicación-móvil-instalable)
 - [Documentación](#documentación)
 
 ---
@@ -68,13 +75,13 @@ Todo se actualiza **en tiempo real**: si alguien mueve una gestión o registra u
 | Rol | En pocas palabras |
 | --- | --- |
 | **Superadministrador** | Administración técnica: todas las delegaciones, cuentas, roles y consola. |
-| **Coordinador** | Mira la comuna completa: delegaciones, metas, catálogos y atenciones. |
+| **Coordinador** | Trabaja con alcance comunal. Configura metas y ponderaciones y revisa evidencias. |
 | **Delegado Municipal** | Dirige su delegación: equipo, metas, verificación de actividades, ausencias, reclamos y felicitaciones. |
 | **Operador / Funcionario** | Atiende, registra actividades y avanza las gestiones de su delegación. |
 | **Consultor** | Consulta y exporta la información de su delegación, sin modificarla. |
 | **Cliente** | El vecino con cuenta: ve solo sus propias atenciones. |
 
-Cada cuenta ve únicamente su delegación. Un registro ajeno no se puede abrir, editar ni exportar, aunque se conozca su dirección.
+El servidor limita cada consulta, edición y exportación al ámbito autorizado de la cuenta. Los roles comunales pueden seleccionar la delegación activa según sus permisos.
 
 ---
 
@@ -84,13 +91,13 @@ Cada cuenta ve únicamente su delegación. Un registro ajeno no se puede abrir, 
 | --- | --- |
 | **Atenciones ciudadanas** | Registro de cada atención con tipo, subatención, RUT y folio. Exportación a Excel con los filtros aplicados. |
 | **Consulta del vecino** | El vecino ve el estado de su atención con su folio y un código enviado por correo. |
-| **Tubo de trabajo** | Tablero de seguimiento con arrastrar y soltar, plazos, vencidos y avance por colaborador. Al escribir un RUT avisa si el solicitante es funcionario y cuál es su cargo. Un compromiso nuevo de la web puede sumar al quedar Realizado y contar con evidencia aprobada. Los anteriores conservan su cálculo. |
+| **Tubo de trabajo** | Tablero de seguimiento con arrastrar y soltar, fecha de compromiso, vencimientos y avance por colaborador. Las actividades y los casos sociales piden un plazo al derivar al tubo. Las gestiones nuevas registradas en la web pueden sumar al quedar Realizadas y contar con evidencia aprobada. |
 | **Cartas de oficina de partes** | Tablero propio para las cartas recibidas: pronunciamiento, derivación y estado. |
 | **Casos sociales** | Seguimiento de cada caso del gestor social: visita, informe y beneficio, con sus plazos. |
 | **Actividades SGR** | Registro diario por cargo, con código único e inmutable y motivo de puntaje visible. Las altas web requieren evidencia aprobada para sumar. |
-| **Resultados SGR** | Cumplimiento por ítem, semáforo del equipo, resultado de la delegación (hoja SALON) y metas individuales. |
+| **Resultados SGR** | Cumplimiento por ítem con la misma escala del semáforo individual, resumen del equipo, resultado de la delegación (hoja SALON) y acceso autorizado al detalle del funcionario y sus evidencias. |
 | **Organizaciones comunitarias** | Juntas de vecinos y organizaciones funcionales por delegación y subfamilia; la base entregada suma 2.687. |
-| **Usuarios** | Cuentas de la delegación con su ficha completa, cargo municipal y foto. |
+| **Usuarios y roles** | Administración de cuentas y roles según el alcance autorizado. El listado de usuarios admite búsqueda, filtros y exportación a Excel. |
 | **Mi perfil** | Datos de contacto, foto y la lista de funciones del cargo según el descriptor 2026. |
 
 ---
@@ -212,12 +219,15 @@ No ejecutes dos suites de pruebas al mismo tiempo: comparten la base de pruebas.
 
 La aplicación incorpora `/movil/`: el responsable carga fotografías privadas y el coordinador las aprueba o rechaza con historial. Las actividades nuevas registradas desde la web esperan aprobación antes de sumar puntaje. Los estados históricos se conservan. La aplicación es una PWA de uso en línea; no almacena fotos ni páginas privadas en caché.
 
-El [paquete de entrega final](docs/entrega-final/README.md) documenta pruebas, manuales, limitaciones y la preparación del caso sintético. La versión se verificó en [AWS](https://sgr-32-202-143-19.sslip.io); la instalación y cámara deben probarse también en el teléfono físico antes de exponer.
+El [paquete de entrega final](docs/entrega-final/README.md) documenta el recorrido de evidencia, la preparación del caso sintético, los resultados de pruebas y las comprobaciones pendientes.
 
 ## Documentación
 
 | Documento | Contenido |
 | --- | --- |
+| [Informe final (PDF)](docs/entrega-final/informe-final.pdf) | Alcance, arquitectura, manuales por perfil, instalación y resultados de pruebas. |
+| [Presentación (PDF)](docs/entrega-final/presentacion.pdf) y [guion](docs/entrega-final/guion-10-minutos.md) | Demostración y exposición de diez minutos. |
+| [Matriz de trazabilidad](docs/trazabilidad/matriz.md) y [bitácora](docs/entrega-final/bitacora-pruebas.md#regresion-de-cierre) | Estado de los requisitos, pruebas y evidencias del cierre. |
 | [docs/proyecto-integrado-3.md](docs/proyecto-integrado-3.md) | Tubo, matriz SGR, organizaciones, reglas decididas y su respaldo en la planilla. |
 | [docs/guia-tecnica.md](docs/guia-tecnica.md) | Instalación detallada, roles, consulta ciudadana, tiempo real, verificación y AWS. |
 | [docs/tablero-canvas.md](docs/tablero-canvas.md) | Tableros de seguimiento y arrastrar y soltar. |

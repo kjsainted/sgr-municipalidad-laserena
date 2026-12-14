@@ -347,7 +347,7 @@ El historial registra los PR #25, #27 y #29. El PR #29 se integró el 13 de dici
 | docs/trazabilidad-final | 16b4eaf · dc94554 · fabd7e8 | Bitácora con regresión y comprobaciones OWASP, matriz canónica y entrega regenerada. |
 | feature/recuperacion-roles-usuarios | f1e1c07 · 49bbcca · 5273767 · 7f068ee · 06c6372 | Listado de Usuarios, mantenedor de Roles, recuperación por código y lectura de catálogos para el Delegado. |
 
-La rama documental parte de feature/evidencias-cierre. El encargo de Roles, Usuarios y recuperación parte de docs/trazabilidad-final en fabd7e8. Las ramas están pendientes de integración a main. El trabajo contó con asistencia de Codex.
+La rama documental parte de feature/evidencias-cierre. El encargo de Roles, Usuarios y recuperación parte de docs/trazabilidad-final en fabd7e8. Las ramas están pendientes de integración a main. El trabajo contó con asistencia de Codex y de Claude (commits 7f068ee, 06c6372 y los de sincronización y cierre).
 
 Procedimiento para completar evidencia individual: mostrar el commit o PR, describir el problema, explicar el cambio y su prueba. Adjuntar el registro de tareas real si el equipo dispone de uno; no se inventó una bitácora histórica de asignaciones.
 

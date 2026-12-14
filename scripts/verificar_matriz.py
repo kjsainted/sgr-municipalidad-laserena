@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX_DIR = ROOT / 'docs/trazabilidad'
 LOG_PATH = 'docs/entrega-final/bitacora-pruebas.md'
-INVENTORY = ROOT / '.private/claude-sync/codex-2-filas-base.csv'
+INVENTORY = MATRIX_DIR / 'filas-base.csv'
 SUPPLEMENT = MATRIX_DIR / 'inventario-encargo-4.csv'
 SOURCE_FIELDS = ('ID', 'Grupo', 'Fuente', 'Requisito o criterio')
 FIELDS = (*SOURCE_FIELDS, 'Estado', 'Código', 'Prueba pytest', 'Ejecución', 'Alcance o brecha', 'Referencias')

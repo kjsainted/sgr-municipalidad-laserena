@@ -189,7 +189,7 @@ table(['Rama','Commits','Cambios del 14 de diciembre'],[
 ('feature/evidencias-cierre','0b6841c · 57019e1 · 62f1d77','Reducción de fotos, evidencia en compromisos web y código inmutable de actividades.'),
 ('docs/trazabilidad-final','16b4eaf · dc94554 · fabd7e8','Bitácora con regresión y comprobaciones OWASP, matriz canónica y entrega regenerada.'),
 ('feature/recuperacion-roles-usuarios','f1e1c07 · 49bbcca · 5273767 · 7f068ee · 06c6372','Listado de Usuarios, mantenedor de Roles, recuperación por código y lectura de catálogos para el Delegado.')],[53*mm,43*mm,78*mm])
-p('La rama documental parte de feature/evidencias-cierre. El encargo de Roles, Usuarios y recuperación parte de docs/trazabilidad-final en fabd7e8. Las ramas están pendientes de integración a main. El trabajo contó con asistencia de Codex.')
+p('La rama documental parte de feature/evidencias-cierre. El encargo de Roles, Usuarios y recuperación parte de docs/trazabilidad-final en fabd7e8. Las ramas están pendientes de integración a main. El trabajo contó con asistencia de Codex y de Claude (commits 7f068ee, 06c6372 y los de sincronización y cierre).')
 p('Procedimiento para completar evidencia individual: mostrar el commit o PR, describir el problema, explicar el cambio y su prueba. Adjuntar el registro de tareas real si el equipo dispone de uno; no se inventó una bitácora histórica de asignaciones.')
 
 title('8. Manual de usuario por perfil')

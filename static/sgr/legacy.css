@@ -280,3 +280,10 @@ a { color: var(--brand-wine); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Selector de delegación centrado en la barra superior: logo y sesión reparten el espacio por igual. */
+@media (min-width: 601px) {
+  .municipal-header.sgr-topbar > .municipal-brand.topbar-left { flex: 1 1 0; }
+  .municipal-header.sgr-topbar > .topbar-delegacion-pill { flex: 0 1 20rem; }
+  .municipal-header.sgr-topbar > .session-actions.topbar-right { flex: 1 1 0; justify-content: flex-end; }
+}

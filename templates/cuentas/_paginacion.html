@@ -1,0 +1,13 @@
+{% if page_obj.has_other_pages %}
+<nav class="results-pagination" aria-label="Páginas de {{ titulo }}">
+  <ul class="pagination flex-wrap">
+    {% if prev_url %}<li class="page-item"><a class="page-link" href="{{ prev_url }}">Anterior</a></li>{% endif %}
+    {% for item in pagination %}
+    <li class="page-item{% if item.current %} active{% elif not item.url %} disabled{% endif %}">
+      {% if item.url %}<a class="page-link" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %} aria-label="Página {{ item.number }}">{{ item.number }}</a>{% else %}<span class="page-link">{{ item.number }}</span>{% endif %}
+    </li>
+    {% endfor %}
+    {% if next_url %}<li class="page-item"><a class="page-link" href="{{ next_url }}">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}

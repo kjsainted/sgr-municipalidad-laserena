@@ -22,5 +22,6 @@ urlpatterns = [
     path('usuarios/nuevo/', views.usuario_form, name='usuario_crear'),
     path('usuarios/<int:pk>/', views.usuario_detalle, name='usuario_detalle'),
     path('usuarios/<int:pk>/editar/', views.usuario_form, name='usuario_editar'),
+    path('usuarios/<int:pk>/estado/', views.usuario_estado, name='usuario_estado'),
     path('roles/', views.roles, name='roles'),
 ]

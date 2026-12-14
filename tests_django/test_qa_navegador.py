@@ -119,8 +119,8 @@ def test_usuarios_cargo_municipal_375(client,mundo):
         context=browser.new_context(viewport={'width':375,'height':900},locale='es-CL')
         context.add_cookies([{'name':'sessionid','value':cookie,'url':base}])
         page=context.new_page();page.goto(base+'/cuentas/usuarios/')
-        expect(page.get_by_role('columnheader',name='Cargo municipal')).to_be_visible()
-        expect(page.get_by_role('cell',name='Coordinador de servicios comunitarios')).to_be_visible()
+        expect(page.get_by_role('columnheader',name='Correo')).to_be_visible()
+        expect(page.get_by_role('cell',name='editor_a@example.test')).to_be_visible()
         table=page.locator('.table-responsive')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert table.evaluate('(e)=>e.scrollWidth>e.clientWidth')
@@ -129,6 +129,8 @@ def test_usuarios_cargo_municipal_375(client,mundo):
         page.screenshot(path=str(OUTPUT/'usuarios-cargo-375-derecha.png'),full_page=True)
         table.evaluate('(e)=>e.scrollLeft=0')
         page.screenshot(path=str(OUTPUT/'usuarios-cargo-375-inicio.png'),full_page=True)
+        page.get_by_role('link',name='Ver ficha de editor_a').click()
+        expect(page.get_by_text('Coordinador de servicios comunitarios · Centro',exact=True)).to_be_visible()
         browser.close()
 
 

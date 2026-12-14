@@ -1,0 +1,11 @@
+<form class="filter-form table-toolbar" method="get" role="search" aria-label="Filtrar {{ titulo }}">
+  <div class="filter-search">
+    <label for="filter-q">Buscar</label>
+    <div class="search-input-wrapper">{% include 'shared/icon.html' with name='search' %}<input class="form-control" id="filter-q" type="search" name="q" value="{{ state.q }}" maxlength="140" placeholder="{{ busca_por }}"></div>
+  </div>
+  <div><label for="filter-estado">Estado</label><select class="form-select" id="filter-estado" name="estado"><option value="">Todos los estados</option>{% for estado in estados %}<option value="{{ estado }}"{% if state.estado == estado %} selected{% endif %}>{{ estado }}</option>{% endfor %}</select></div>
+  <div class="filter-size"><label for="filter-tamano">Por página</label><select class="form-select" id="filter-tamano" name="tamano">{% for size in tamanos %}<option value="{{ size }}"{% if state.tamano == size %} selected{% endif %}>{{ size }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary" type="submit">Aplicar filtros</button>
+  <a class="filter-reset" href="{{ request.path }}">Limpiar filtros</a>
+</form>
+<div class="results-summary"><p>{{ page_obj.paginator.count }} registro{{ page_obj.paginator.count|pluralize:'s' }}{% if page_obj.paginator.count %} · Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }}{% endif %}</p><span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span></div>

@@ -11,6 +11,8 @@ from django.core.exceptions import NON_FIELD_ERRORS
 from django.core.exceptions import BadRequest, PermissionDenied
 from django.core.mail import send_mail
 from django.db import transaction
+from django.db.models import Q, Value
+from django.db.models.functions import Concat
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -22,6 +24,7 @@ from gestion.delegation import SESSION_KEY, active_delegation, has_global_scope
 from gestion.funcionarios import FUNCIONES, cargo_de, nombre_cargo
 
 from .forms import GroupPermissionsForm, ManagedUserForm, MunicipalAuthenticationForm, ProfileForm
+from .listados import filtros, libro_cuentas, pagina_listado
 from .models import Perfil
 from .roles import can_manage_users
 from . import intentos
@@ -203,8 +206,52 @@ def managed_users(actor):
 
 
 @login_required
+@never_cache
+@require_http_methods(['GET'])
 def usuarios(request):
-    return render(request, 'cuentas/usuarios.html', {'usuarios': managed_users(request.user), 'titulo': 'Usuarios'})
+    accounts = managed_users(request.user)
+    state = filtros(request)
+    if state['q']:
+        accounts = accounts.alias(nombre_completo=Concat('first_name', Value(' '), 'last_name')).filter(
+            Q(nombre_completo__icontains=state['q']) | Q(username__icontains=state['q'])
+            | Q(email__icontains=state['q']) | Q(perfil__delegacion__nombre__icontains=state['q']))
+    if state['estado']:
+        accounts = accounts.filter(is_active=state['estado'] == 'Activo')
+    if request.GET.get('exportar') == 'excel':
+        return libro_cuentas('Usuarios', ('Nombre', 'Correo', 'Rol', 'Delegación', 'Estado'), (
+            (account.get_full_name() or account.username, account.email, roles_de_cuenta(account),
+             account.perfil.delegacion.nombre if account.perfil.delegacion else 'Todas las delegaciones', 'Activo' if account.is_active else 'Inactivo')
+            for account in accounts
+        ), state)
+    context = pagina_listado(request, accounts, state)
+    return render(request, 'cuentas/usuarios.html', {
+        **context, 'usuarios': context['page_obj'].object_list, 'filas_usuarios': [
+            {'account': account, 'rol': roles_de_cuenta(account)} for account in context['page_obj']
+        ], 'titulo': 'Usuarios',
+        'can_add': request.user.has_perm('cuentas.add_cuentas'),
+        'can_change': request.user.has_perm('cuentas.change_cuentas'),
+    })
+
+
+def roles_de_cuenta(account):
+    return 'Superadministrador' if account.is_superuser else (
+        ', '.join(group.name for group in account.groups.all()) or 'Sin rol'
+    )
+
+
+@login_required
+@require_POST
+def usuario_estado(request, pk):
+    user = get_object_or_404(managed_users(request.user), pk=pk)
+    if not request.user.has_perm('cuentas.change_cuentas') or user.pk == request.user.pk:
+        raise PermissionDenied
+    estado = request.POST.get('estado')
+    if estado not in ('Activo', 'Inactivo'):
+        raise BadRequest('Selecciona un estado válido.')
+    user.is_active = estado == 'Activo'
+    user.save(update_fields=['is_active'])
+    messages.success(request, 'El estado de la cuenta se actualizó.')
+    return redirect('cuentas:usuarios')
 
 
 @login_required
@@ -215,9 +262,8 @@ def usuario_detalle(request, pk):
     account = get_object_or_404(managed_users(request.user), pk=pk)
     perfil = account.perfil
     cargo = cargo_de(account)
-    rol = 'Superadministrador' if account.is_superuser else ', '.join(g.name for g in account.groups.all()) or 'Sin rol'
     return render(request, 'cuentas/usuario_detalle.html', {
-        'account': account, 'perfil': perfil, 'rol': rol, 'titulo': account.get_full_name() or account.username,
+        'account': account, 'perfil': perfil, 'rol': roles_de_cuenta(account), 'titulo': account.get_full_name() or account.username,
         'cargo_nombre': nombre_cargo(cargo) if cargo else 'Sin cargo asignado', 'cargo_resumen': DESCRIPTOR.get(cargo, ''),
         'atribucion_delegado': account.has_perm('gestion.validar_delegado'),
         'puede_editar': request.user.has_perm('cuentas.change_cuentas'),

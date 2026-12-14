@@ -55,11 +55,12 @@ def test_client_reads_only_owned_records_even_with_extra_group_permissions(clien
 def test_roles_editor_offers_only_reading_atenciones_for_client(client, support, mundo):
     client.force_login(support)
     group = Group.objects.get(name='Cliente')
-    response = client.get(reverse('cuentas:roles'), {'grupo': group.pk})
+    response = client.get(reverse('cuentas:rol_detalle', args=[group.pk]))
     assert response.status_code == 200
     form = response.context['form']
     assert list(form.fields['permissions'].queryset.values_list('codename', flat=True)) == ['view_atencion']
-    assert list(form.initial['permissions'].values_list('codename', flat=True)) == ['view_atencion']
+    assert form.initial['permissions'] == [Permission.objects.get(codename='view_atencion').pk]
+    assert form.fields['permissions'].disabled
     assert len(response.context['permission_sections']) == 1
     assert response.context['permission_sections'][0]['items'][0]['label'] == 'Consultar'
 
@@ -69,16 +70,14 @@ def test_roles_editor_rejects_forged_permissions_for_client(client, support, mun
     client.force_login(support)
     group = Group.objects.get(name='Cliente')
     forbidden = Permission.objects.get(codename=codename)
-    response = client.post(reverse('cuentas:roles'), {'group': group.pk, 'permissions': [forbidden.pk]})
-    assert response.status_code == 200
-    assert response.context['form'].errors.get('permissions')
+    response = client.post(reverse('cuentas:rol_editar', args=[group.pk]), {'permissions': [forbidden.pk]})
+    assert response.status_code == 403
     assert list(group.permissions.values_list('codename', flat=True)) == ['view_atencion']
 
 
-def test_removing_client_read_permission_revokes_portal_access(client, support, mundo):
-    client.force_login(support)
+def test_removing_client_read_permission_revokes_portal_access(client, mundo):
     group = Group.objects.get(name='Cliente')
-    assert client.post(reverse('cuentas:roles'), {'group': group.pk, 'permissions': []}).status_code == 302
+    group.permissions.clear()
     client.force_login(mundo['users']['cliente_1'])
     assert client.get(reverse('gestion:portal')).status_code == 403
     assert client.get(reverse('gestion:portal_detalle', args=[mundo['atn_a'].pk])).status_code == 403

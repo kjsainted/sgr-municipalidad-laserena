@@ -23,7 +23,8 @@
               <a class="record-key" href="{% url 'cuentas:usuario_detalle' account.pk %}">{{ account.get_full_name|default:account.username }}</a>
               {% if account.perfil.rut %}<small class="record-date d-block">{{ account.perfil.rut|rut_formateado }}</small>{% endif %}
             </td>
-            <td>{{ account.email }}</td><td>{{ fila.rol }}</td>
+            <td>{{ account.email }}</td>
+            <td>{{ fila.rol }}<small class="record-date d-block"><span class="visually-hidden">Cargo municipal </span>{{ account.perfil.cargo_nombre }}</small></td>
             <td>{{ account.perfil.delegacion.nombre|default:'Todas las delegaciones' }}</td>
             <td><span class="badge-status {% if account.is_active %}activo{% else %}inactivo{% endif %}">{% if account.is_active %}Activo{% else %}Inactivo{% endif %}</span></td>
             <td><div class="row-actions">

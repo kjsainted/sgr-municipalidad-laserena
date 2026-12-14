@@ -18,7 +18,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from cuentas.rut import RUT_INPUT_HELP, RutError, normalize_rut
 from . import intentos
 from .models import Perfil
-from .roles import LOCAL_ROLE_NAMES, ROLE_NAMES
+from .roles import SYSTEM_ROLES, grupos_asignables, permisos_fuera_de
 from gestion.delegation import active_delegation
 
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
@@ -204,7 +204,7 @@ class ManagedUserForm(forms.ModelForm):
         validators=[RegexValidator(r'^\+?[0-9 ()-]{7,25}$', 'Ingresa un teléfono válido, por ejemplo +56 9 1234 5678.')],
         widget=forms.TextInput(attrs={'type': 'tel', 'placeholder': '+56 9 1234 5678', 'autocomplete': 'off'}),
         help_text='Opcional. Número de contacto de la persona, por ejemplo +56 9 1234 5678.')
-    role = forms.ChoiceField(label='Rol', choices=[(name, name) for name in ROLE_NAMES],
+    role = forms.ModelChoiceField(label='Rol', queryset=Group.objects.none(), to_field_name='name',
         help_text='Selecciona el nivel de acceso y las acciones que podrá realizar la cuenta.')
     new_password = forms.CharField(label='Contraseña inicial', required=False,
         widget=forms.PasswordInput, help_text='Obligatoria para una cuenta nueva. Al editar, déjala vacía para conservar la contraseña.')
@@ -228,7 +228,7 @@ class ManagedUserForm(forms.ModelForm):
         self.fields['new_password'].required = self.creating
         if self.creating:
             self.initial['role'] = 'Operador / Funcionario'
-        self.fields['role'].choices = [(name, name) for name in (ROLE_NAMES if actor.is_superuser else LOCAL_ROLE_NAMES)]
+        self.fields['role'].queryset = grupos_asignables(actor).order_by('name')
         if actor.is_superuser:
             selected = active_delegation(actor)
             self.fields['delegacion'] = forms.ModelChoiceField(label='Delegación',
@@ -240,8 +240,9 @@ class ManagedUserForm(forms.ModelForm):
             self.initial['cargo_sgr'] = self.instance.perfil.cargo_sgr
             self.initial['rut'] = self.instance.perfil.rut
             self.initial['telefono'] = self.instance.perfil.telefono
-            self.initial['role'] = ('Superadministrador' if self.instance.is_superuser else
-                self.instance.groups.filter(name__in=ROLE_NAMES).values_list('name', flat=True).first())
+            names = list(self.instance.groups.order_by('name').values_list('name', flat=True))
+            self.initial['role'] = 'Superadministrador' if self.instance.is_superuser else next(
+                (name for name in SYSTEM_ROLES if name in names), names[0] if names else None)
             if actor.is_superuser:
                 self.initial['delegacion'] = self.instance.perfil.delegacion_id
 
@@ -264,13 +265,17 @@ class ManagedUserForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
-        if self.actor.is_superuser and not data.get('rut') and data.get('role') != 'Superadministrador':
+        es_rol_tecnico = getattr(data.get('role'), 'name', None) == 'Superadministrador'
+        if self.actor.is_superuser and not data.get('rut') and not es_rol_tecnico:
             self.add_error('rut', 'Ingresa el RUT de la cuenta municipal.')
-        if self.actor.is_superuser and not data.get('delegacion') and data.get('role') != 'Superadministrador':
+        if self.actor.is_superuser and not data.get('delegacion') and not es_rol_tecnico:
             self.add_error('delegacion', 'Selecciona una delegación para la cuenta municipal.')
         if self.instance.pk == self.actor.pk and self.actor.is_superuser:
-            if not data.get('is_active') or data.get('role') != 'Superadministrador':
+            if not data.get('is_active') or not es_rol_tecnico:
                 raise ValidationError('Conserva tu acceso de superadministrador activo al editar tu propia cuenta.')
+        if not self.actor.is_superuser and not self.creating:
+            if self.instance.user_permissions.filter(pk__in=permisos_fuera_de(self.actor)).exists():
+                raise ValidationError('Esta cuenta tiene permisos individuales que solo puede administrar un superadministrador.')
         password = data.get('new_password')
         if password:
             candidate = User(username=data.get('username', ''), email=data.get('email', ''),
@@ -285,34 +290,21 @@ class ManagedUserForm(forms.ModelForm):
         if not commit:
             raise ValueError('Las cuentas y su ámbito deben guardarse juntos.')
         user = super().save(commit=False)
+        group = self.cleaned_data['role']
         if self.actor.is_superuser:
-            user.is_superuser = user.is_staff = self.cleaned_data['role'] == 'Superadministrador'
+            user.is_superuser = user.is_staff = group.name == 'Superadministrador'
         if self.cleaned_data.get('new_password'):
             user.set_password(self.cleaned_data['new_password'])
         user.save()
         delegation = self.cleaned_data['delegacion'] if self.actor.is_superuser else self.actor.perfil.delegacion
         Perfil.objects.update_or_create(user=user, defaults={'delegacion': delegation, 'rut': self.cleaned_data['rut'],
             'cargo_sgr': self.cleaned_data.get('cargo_sgr', ''), 'telefono': self.cleaned_data.get('telefono', '').strip()})
-        user.groups.set([Group.objects.get_or_create(name=self.cleaned_data['role'])[0]])
+        user.groups.set([group])
         return user
 
 
 class GroupPermissionsForm(forms.Form):
-    group = forms.ModelChoiceField(label='Grupo', queryset=Group.objects.order_by('name'),
-        help_text='Selecciona el rol cuyos permisos quieres administrar.')
     permissions = forms.ModelMultipleChoiceField(label='Permisos', required=False,
         queryset=Permission.objects.select_related('content_type').order_by('content_type__app_label', 'codename'),
         help_text='Marca las acciones que podrán realizar todas las cuentas de este rol.',
         widget=forms.CheckboxSelectMultiple(attrs={'aria-describedby': 'id_permissions_helptext'}))
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        selected = self.data.get(self.add_prefix('group')) if self.is_bound else self.initial.get('group')
-        try:
-            group = self.fields['group'].clean(selected)
-        except ValidationError:
-            group = None
-        if group is not None and group.name == 'Cliente':
-            # Limit both the displayed options and forged POST values at validation time.
-            self.fields['permissions'].queryset = self.fields['permissions'].queryset.filter(
-                content_type__app_label='gestion', content_type__model='atencion', codename='view_atencion')

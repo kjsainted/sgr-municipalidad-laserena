@@ -1,12 +1,12 @@
 """Resolve the municipal workspace without changing account ownership or privileges."""
-from cuentas.roles import is_cliente
+from cuentas.roles import grupos_comunales, is_cliente
 
 SESSION_KEY = 'active_delegation_id'
 
 
 def has_global_scope(user):
     return user.is_authenticated and user.is_active and (
-        user.is_superuser or (not is_cliente(user) and user.groups.filter(name='Coordinador').exists())
+        user.is_superuser or (not is_cliente(user) and user.groups.filter(pk__in=grupos_comunales()).exists())
     )
 
 

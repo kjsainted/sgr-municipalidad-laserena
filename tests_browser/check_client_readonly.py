@@ -30,10 +30,11 @@ def run():
         admin, one, two = [context.new_page() for context in contexts]
         login(admin, support, '/')
         admin.goto(BASE + '/cuentas/roles/')
-        admin.locator('.role-card').filter(has=admin.get_by_text('Cliente', exact=True)).click()
+        admin.get_by_role('link', name='Ver rol Cliente', exact=True).click()
         options = admin.locator('.permission-options input[type=checkbox]')
         expect(options).to_have_count(1)
         expect(options).to_be_checked()
+        expect(options).to_be_disabled()
         expect(admin.locator('.permission-options')).to_have_text('Consultar')
         expect(admin.locator('.roles-editor-heading')).to_contain_text('atenciones asociadas a su cuenta')
         admin.screenshot(path=str(OUTPUT / 'rol-cliente.png'), full_page=True)

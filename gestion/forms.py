@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.urls import reverse
+from cuentas.roles import grupos_comunales
 from cuentas.rut import RUT_INPUT_HELP
 
 from .access import delegation_id
@@ -34,7 +35,7 @@ class AtencionFilterForm(forms.Form):
         if not has_global_scope(user) or active_delegation(user) is not None:
             org = active_delegation(user) if has_global_scope(user) else delegation_id(user)
             assigned = assigned.filter(delegacion_id=org)
-            accounts = accounts.filter(Q(perfil__delegacion_id=org) | Q(is_superuser=True) | Q(groups__name='Coordinador'))
+            accounts = accounts.filter(Q(perfil__delegacion_id=org) | Q(is_superuser=True) | Q(groups__in=grupos_comunales()))
         self.fields['responsable'].queryset = accounts.filter(
             pk__in=assigned.order_by().values('responsable_id'),
         ).distinct().order_by('first_name', 'last_name', 'username')

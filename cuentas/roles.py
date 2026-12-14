@@ -1,7 +1,18 @@
-from django.contrib.auth.models import Group, Permission
+from itertools import count
 
-ROLE_NAMES = ('Superadministrador', 'Coordinador', 'Delegado Municipal', 'Operador / Funcionario', 'Consultor', 'Cliente')
-LOCAL_ROLE_NAMES = ('Delegado Municipal', 'Operador / Funcionario', 'Consultor', 'Cliente')
+from django.contrib.auth.models import Group, Permission
+from django.db.models import Q
+
+from .models import Rol
+
+SYSTEM_ROLES = {
+    'Superadministrador': ('ROL01', Rol.Alcance.COMUNA, 'Administración técnica. Requiere el privilegio de superusuario.'),
+    'Coordinador': ('ROL02', Rol.Alcance.COMUNA, 'Gestión comunal y revisión de evidencias.'),
+    'Delegado Municipal': ('ROL03', Rol.Alcance.DELEGACION, 'Gestión de registros y cuentas de su delegación.'),
+    'Operador / Funcionario': ('ROL04', Rol.Alcance.DELEGACION, 'Registro operativo de su delegación.'),
+    'Consultor': ('ROL05', Rol.Alcance.LECTURA, 'Consulta de registros de su delegación.'),
+    'Cliente': ('ROL06', Rol.Alcance.LECTURA, 'Solo puede consultar las atenciones asociadas a su cuenta.'),
+}
 INTEGRATED_MODELS = ('organizacion', 'gestiontubo', 'actividadsgr', 'ausenciasgr', 'reclamosgr', 'carta', 'casosocial')
 BUSINESS_MODELS = ('delegacion', 'itemmeta', 'tipoatencion', 'subatencion', 'atencion') + INTEGRATED_MODELS
 ROLE_RULES = {
@@ -23,16 +34,46 @@ ROLE_RULES = {
 
 def configure_groups():
     """Install the original municipal roles plus the isolated citizen portal."""
-    for name, rules in ROLE_RULES.items():
+    for name in ROLE_RULES:
         group, _ = Group.objects.get_or_create(name=name)
-        codenames = [f'{action}_{model}' for model, actions in rules.items() for action in actions]
-        selected = list(Permission.objects.filter(content_type__app_label='gestion', codename__in=codenames))
-        if name == 'Coordinador':
-            selected.extend(Permission.objects.filter(content_type__app_label='gestion', codename='revisar_evidencia'))
-        if name == 'Delegado Municipal':
-            selected.extend(Permission.objects.filter(content_type__app_label='cuentas',
-                codename__in=['view_cuentas', 'add_cuentas', 'change_cuentas']))
-        group.permissions.set(selected)
+        group.permissions.set(system_permissions(name))
+
+
+def system_permissions(name):
+    codenames = [f'{action}_{model}' for model, actions in ROLE_RULES[name].items() for action in actions]
+    if name == 'Coordinador':
+        codenames.append('revisar_evidencia')
+    condition = Q(content_type__app_label='gestion', codename__in=codenames)
+    if name == 'Delegado Municipal':
+        condition |= Q(content_type__app_label='cuentas', codename__in=['view_cuentas', 'add_cuentas', 'change_cuentas'])
+    return Permission.objects.filter(condition)
+
+
+def grupos_comunales():
+    # La etiqueta Superadministrador por sí sola nunca concede privilegios técnicos.
+    return Group.objects.filter(
+        Q(name='Coordinador') | (Q(rol_sgr__alcance=Rol.Alcance.COMUNA, rol_sgr__activo=True)
+                                & ~Q(name__in=SYSTEM_ROLES))
+    )
+
+
+def permisos_fuera_de(usuario):
+    return Permission.objects.exclude(Q(group__user=usuario) | Q(user=usuario))
+
+
+def grupos_asignables(actor):
+    if actor.is_superuser:
+        return Group.objects.filter(Q(name__in=SYSTEM_ROLES) | Q(rol_sgr__activo=True))
+    locales = [name for name, (_, alcance, _) in SYSTEM_ROLES.items() if alcance != Rol.Alcance.COMUNA]
+    personalizados = (Q(rol_sgr__alcance__in=[Rol.Alcance.DELEGACION, Rol.Alcance.LECTURA], rol_sgr__activo=True)
+                      & ~Q(name__in=SYSTEM_ROLES))
+    return Group.objects.filter(Q(name__in=locales) | personalizados).exclude(
+        permissions__in=permisos_fuera_de(actor))
+
+
+def siguiente_codigo_rol():
+    codigos = set(Rol.objects.values_list('codigo', flat=True))
+    return next(f'ROL{numero:02d}' for numero in count(len(SYSTEM_ROLES) + 1) if f'ROL{numero:02d}' not in codigos)
 
 
 def is_cliente(user):

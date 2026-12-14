@@ -1,4 +1,4 @@
-from .roles import ROLE_NAMES, can_manage_users, is_cliente
+from .roles import SYSTEM_ROLES, can_manage_users, is_cliente
 
 
 def account_context(request):
@@ -6,9 +6,11 @@ def account_context(request):
     user = getattr(request, 'user', None)
     if user is None or not user.is_authenticated:
         return {'is_cliente': False, 'role_label': ''}
-    label = 'Superadministrador' if user.is_superuser else next(
-        (name for name in ROLE_NAMES if user.groups.filter(name=name).exists()), 'Sin rol'
-    )
+    if user.is_superuser:
+        label = 'Superadministrador'
+    else:
+        names = list(user.groups.order_by('name').values_list('name', flat=True))
+        label = next((name for name in SYSTEM_ROLES if name in names), names[0] if names else 'Sin rol')
     from gestion.models import Delegacion
     can_switch = getattr(request, 'can_switch_delegation', False)
     return {'is_cliente': is_cliente(user), 'role_label': label,

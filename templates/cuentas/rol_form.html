@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ titulo }} | SGR{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/roles.css' %}">{% endblock %}
+{% block content %}
+<section class="roles-page" aria-labelledby="account-title">
+  <div class="module-breadcrumb">Administración / <a href="{% url 'cuentas:roles' %}">Roles y permisos</a></div>
+  <div class="page-heading"><h1 id="account-title">{{ titulo }}</h1>
+    {% if consulta and not form.sistema %}<a class="btn btn-primary" href="{% url 'cuentas:rol_editar' grupo.pk %}">Editar rol</a>{% endif %}
+  </div>
+  <div class="roles-editor">
+    {% if consulta %}
+    <dl class="roles-editor-heading">
+      <dt>Código</dt><dd>{{ form.initial.codigo|default:'Sin código' }}</dd>
+      <dt>Alcance</dt><dd>{% for valor, etiqueta in form.alcance.field.choices %}{% if valor == form.initial.alcance %}{{ etiqueta }}{% endif %}{% endfor %}</dd>
+      <dt>Estado</dt><dd>{% if form.initial.activo %}Activo{% else %}Inactivo{% endif %}</dd>
+      {% if form.initial.descripcion %}<dt>Descripción</dt><dd>{{ form.initial.descripcion|linebreaksbr }}</dd>{% endif %}
+    </dl>
+    {% if form.sistema %}<p>Rol del sistema. Sus permisos se definen en el código.</p>{% endif %}
+    {% else %}
+    <form method="post">{% csrf_token %}
+    {% include 'cuentas/_fields.html' with exclude_field='permissions' %}
+    {% endif %}
+    <h2>Permisos</h2>
+    {% if not consulta %}<p class="field-help" id="{{ form.permissions.auto_id }}_helptext">{{ form.permissions.help_text }}</p>{% endif %}
+    {% if form.permissions.errors %}<div class="field-errors" role="alert">{{ form.permissions.errors }}</div>{% endif %}
+    <div class="permission-grid">
+      {% for section in permission_sections %}
+      <fieldset class="permission-module"><legend>{{ section.name }}</legend>
+        <p class="permission-app">{% if section.app == 'gestion' %}Gestión municipal{% elif section.app == 'cuentas' %}Cuentas{% else %}Administración del sistema{% endif %}</p>
+        <div class="permission-options">
+          {% for item in section.items %}<label class="permission-option" for="{{ item.widget.id_for_label }}">{{ item.widget.tag }}<span>{{ item.label }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      {% empty %}<p>Este rol no tiene permisos de grupo asignados.</p>{% endfor %}
+    </div>
+    {% if not consulta %}
+      <div class="roles-save"><a class="btn btn-outline-secondary" href="{% url 'cuentas:roles' %}">Cancelar</a><button class="btn btn-primary" type="submit">Guardar rol</button></div>
+    </form>
+    {% elif not form.sistema %}
+    <form class="roles-save" method="post" action="{% url 'cuentas:rol_retirar' grupo.pk %}">{% csrf_token %}
+      <p>Un rol con cuentas asignadas se desactiva. Un rol sin cuentas se elimina.</p>
+      <button class="btn btn-outline-danger" type="submit">Retirar rol</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import views
+from . import views, vistas_roles
 from .forms import MunicipalPasswordChangeForm, MunicipalPasswordResetForm, MunicipalSetPasswordForm
 
 app_name = 'cuentas'
@@ -23,5 +23,9 @@ urlpatterns = [
     path('usuarios/<int:pk>/', views.usuario_detalle, name='usuario_detalle'),
     path('usuarios/<int:pk>/editar/', views.usuario_form, name='usuario_editar'),
     path('usuarios/<int:pk>/estado/', views.usuario_estado, name='usuario_estado'),
-    path('roles/', views.roles, name='roles'),
+    path('roles/', vistas_roles.roles, name='roles'),
+    path('roles/nuevo/', vistas_roles.rol_form, name='rol_crear'),
+    path('roles/<int:pk>/', vistas_roles.rol_detalle, name='rol_detalle'),
+    path('roles/<int:pk>/editar/', vistas_roles.rol_form, name='rol_editar'),
+    path('roles/<int:pk>/retirar/', vistas_roles.rol_retirar, name='rol_retirar'),
 ]

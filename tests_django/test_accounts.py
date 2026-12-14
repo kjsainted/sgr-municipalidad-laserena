@@ -200,7 +200,7 @@ def test_admin_valid_edit_ignores_forged_scope_and_privileges(client, accounts):
     client.force_login(accounts['admin'])
     response = client.post(reverse('cuentas:usuario_editar', args=[accounts['editor'].pk]), {
         'username': 'editor', 'first_name': 'Camila', 'last_name': '', 'email': 'editor@example.test',
-        'rut': '11.111.111-1', 'role': 'Consultor', 'is_active': 'on',
+        'rut': '11.111.111-1', 'role': 'Cliente', 'is_active': 'on',
         'delegacion': accounts['b'].pk, 'is_superuser': '1', 'is_staff': '1',
     })
     assert response.status_code == 302
@@ -208,7 +208,7 @@ def test_admin_valid_edit_ignores_forged_scope_and_privileges(client, accounts):
     assert not user.is_superuser and not user.is_staff
     assert user.perfil.delegacion_id == accounts['a'].pk
     assert user.perfil.rut == '11111111-1'
-    assert list(user.groups.values_list('name', flat=True)) == ['Consultor']
+    assert list(user.groups.values_list('name', flat=True)) == ['Cliente']
 
 
 @pytest.mark.django_db
@@ -261,7 +261,7 @@ def test_admin_creation_validates_password_and_forces_own_delegation(client, acc
 def test_ordinary_admin_cannot_change_global_role_permissions(client, accounts):
     client.force_login(accounts['admin'])
     group = accounts['editor'].groups.first()
-    assert client.post(reverse('cuentas:roles'), {'group': group.pk, 'permissions': []}).status_code == 403
+    assert client.post(reverse('cuentas:rol_editar', args=[group.pk]), {'permissions': []}).status_code == 403
 
 
 @pytest.mark.django_db
@@ -278,20 +278,16 @@ def test_private_photo_is_not_publicly_addressable(client, accounts):
 
 
 @pytest.mark.django_db
-def test_role_editor_preloads_and_preserves_selected_group(client, accounts):
+def test_role_detail_displays_code_defined_permissions_without_editing(client, accounts):
     superuser = User.objects.create_superuser('roles_support', 'support@example.test', 'Valid-test-key-927!')
     client.force_login(superuser)
     group = Group.objects.get(name='Operador / Funcionario')
     permissions = list(group.permissions.values_list('pk', flat=True))
-    url = reverse('cuentas:roles')
-    response = client.get(url, {'grupo': group.pk})
+    url = reverse('cuentas:rol_detalle', args=[group.pk])
+    response = client.get(url)
     assert response.status_code == 200
-    assert response.context['active_group'] == group
+    assert response.context['grupo'] == group
     assert set(response.context['form']['permissions'].value()) == set(permissions)
-    response = client.post(url, {'group': group.pk, 'permissions': permissions})
-    assert response.status_code == 302
-    assert response['Location'] == f'{url}?grupo={group.pk}'
+    assert response.context['form'].fields['permissions'].disabled
+    assert client.post(reverse('cuentas:rol_editar', args=[group.pk]), {'permissions': []}).status_code == 403
     assert set(group.permissions.values_list('pk', flat=True)) == set(permissions)
-    response = client.post(url, {'group': group.pk, 'permissions': []})
-    assert response.status_code == 302
-    assert not group.permissions.exists()

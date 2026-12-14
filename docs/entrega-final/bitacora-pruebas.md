@@ -44,3 +44,246 @@ python tests_browser/check_evidencias.py
 
 Las variables de conexión de pruebas deben apuntar a MySQL/Redis locales o dedicados a QA.
 El script de evidencias del repositorio rechaza hosts de producción para evitar escrituras accidentales.
+
+<a id="ejecucion-local-del-14-de-diciembre-de-2026"></a>
+## Ejecución local del 14 de diciembre de 2026
+
+Rama `docs/trazabilidad-final`. Código probado `62f1d77ec8164d89b86249d17551b546669058f1` de `feature/evidencias-cierre`. MySQL local en 3307, Redis local en 6380, Python 3.14.7 y Django 5.2.19. La suite usó el esquema desechable configurado para pytest. La ejecución ampliada histórica de 446 aprobadas se conserva en Git, revisión documental `b0dafe3`. Los archivos de resultado en esta rama corresponden al 14 de diciembre.
+
+| Comando | Resultado observado |
+| --- | --- |
+| `git merge-base --is-ancestor 5c7e0e0 HEAD && test -f gestion/migrations/0017_evidencias_privadas.py` | Código 0. |
+| `nc -z 127.0.0.1 3307 && nc -z 127.0.0.1 6380` | Ambos puertos disponibles. |
+| `.venv/bin/python -m pytest -p no:cacheprovider --collect-only -q` | 456 pruebas recolectadas. |
+| `.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=docs/entrega-final/pruebas/suite-final.xml` | **448 aprobadas, 0 fallidas, 0 errores, 8 omitidas en 208,20 s.** Fue la única ejecución completa. [XML](pruebas/suite-final.xml) · [Resumen](pruebas/suite-final.txt). |
+| `.venv/bin/python -m unittest discover -s tests -p 'test_*.py'` | 2 de 2 aprobadas en validación de RUT. |
+| `node --test tests/test_*.cjs` | 2 de 2 aprobadas en validación de RUT. |
+| `.venv/bin/python manage.py check` | 0 problemas. |
+| `DJANGO_DEBUG=false COOKIE_SECURE=true SECURE_SSL_REDIRECT=true .venv/bin/python manage.py check --deploy --fail-level WARNING` | 0 advertencias y 0 errores. |
+| `DJANGO_ALLOWED_HOSTS=127.0.0.1 DJANGO_DEBUG=false COOKIE_SECURE=true SECURE_SSL_REDIRECT=false .venv/bin/daphne -b 127.0.0.1 -p 49518 config.asgi:application` | 5 comprobaciones HTTP aprobadas en loopback. Véase [DEMO-09](#demo-09). |
+
+Las ocho omisiones fueron optativas por configuración: seis de QA de navegador (`SGR_RUN_FULL_QA`), una de tiempo real ASGI (`SGR_RUN_REALTIME_QA`) y una de ayuda visual (`SGR_RUN_FORM_HELP_QA`). Sí corrieron las pruebas de evidencia en Chromium a 375 px, incluido el envío de una foto grande redimensionada. Las comprobaciones de concurrencia de la suite ejercitan operaciones puntuales. Estrés, latencia bajo carga, prueba en teléfono físico y verificación actual de AWS quedaron **no ejecutados**. El respaldo del 13 de diciembre identifica el commit `8ab66e5`. [COMPLETAR: confirmación de despliegue]. [Verificación AWS del 13-12](pruebas/aws-verificacion.txt).
+
+### Regresión por archivo y requisito
+
+Los IDs identifican el área que cada archivo ayuda a verificar. Los nodos que respaldan un estado concreto figuran en la [matriz](../trazabilidad/matriz.md). Las cifras se obtuvieron por archivo del XML de esta ejecución.
+
+| Archivo | Aprobadas | Fallidas / errores | Omitidas | Requisitos relacionados |
+| --- | ---: | ---: | ---: | --- |
+| [test_accounts.py](../../tests_django/test_accounts.py) | 18 | 0 / 0 | 0 | HU-26, RF-002, RNF-004, RNF-009, RNF-014, SIN-ID-3-10, SIN-ID-3-11, SIN-ID-3-5, SIN-ID-3-6, SIN-ID-3-7, SIN-ID-3-79, SIN-ID-3-8, SIN-ID-3-80, SIN-ID-3-87 |
+| [test_authorization.py](../../tests_django/test_authorization.py) | 3 | 0 / 0 | 0 | RNF-004 |
+| [test_ayudas_formularios.py](../../tests_django/test_ayudas_formularios.py) | 3 | 0 / 0 | 1 | RNF-011, RNF-012 |
+| [test_browser_scripts_integrados.py](../../tests_django/test_browser_scripts_integrados.py) | 3 | 0 / 0 | 0 | RNF-011, RNF-013, SIN-ID-UE6-5 |
+| [test_cambio_correo.py](../../tests_django/test_cambio_correo.py) | 14 | 0 / 0 | 0 | RNF-004, RNF-009, SIN-ID-3-11 |
+| [test_cartas.py](../../tests_django/test_cartas.py) | 16 | 0 / 0 | 0 | RF-018, RF-019, RF-032, RF-033 |
+| [test_casos_sociales.py](../../tests_django/test_casos_sociales.py) | 16 | 0 / 0 | 0 | CA-04, HU-03, RF-015, RF-032, RN-012 |
+| [test_client_readonly.py](../../tests_django/test_client_readonly.py) | 11 | 0 / 0 | 0 | RNF-004, RNF-005, CA-07 |
+| [test_codes.py](../../tests_django/test_codes.py) | 5 | 0 / 0 | 0 | CA-08, HU-23, RF-034, RNF-003, SIN-ID-3-86 |
+| [test_concurrency.py](../../tests_django/test_concurrency.py) | 2 | 0 / 0 | 0 | CA-08, RF-034, RNF-003 |
+| [test_configuration.py](../../tests_django/test_configuration.py) | 3 | 0 / 0 | 0 | RNF-006, SIN-ID-UE5-3 |
+| [test_crud.py](../../tests_django/test_crud.py) | 21 | 0 / 0 | 0 | CA-07, HU-20, HU-26, HU-27, HU-29, RF-004, RF-032, RF-033, RNF-005, RNF-007, RNF-011, SIN-ID-3-12, SIN-ID-3-15, SIN-ID-3-80, SIN-ID-3-81, SIN-ID-3-82, SIN-ID-3-84, SIN-ID-UE5-3 |
+| [test_delegation_roles.py](../../tests_django/test_delegation_roles.py) | 18 | 0 / 0 | 0 | CA-07, RF-001, RF-002, SIN-ID-3-11, SIN-ID-3-83, SIN-ID-3-9 |
+| [test_descriptions.py](../../tests_django/test_descriptions.py) | 12 | 0 / 0 | 0 | SIN-ID-3-13, SIN-ID-3-14 |
+| [test_domain.py](../../tests_django/test_domain.py) | 5 | 0 / 0 | 0 | HU-27, RF-004, RN-002, RNF-007, SIN-ID-3-13, SIN-ID-3-14 |
+| [test_errors.py](../../tests_django/test_errors.py) | 4 | 0 / 0 | 0 | RNF-011, SIN-ID-3-84, SIN-ID-UE5-3 |
+| [test_evidencias.py](../../tests_django/test_evidencias.py) | 21 | 0 / 0 | 0 | CA-01, CA-02, CA-09, HU-01, HU-06, HU-07, HU-09, HU-11, HU-30, RF-012, RF-013, RF-014, RF-022, RF-028, RF-036, RN-003, RN-009, RN-010, RNF-005, RNF-006, RNF-008, RNF-009, RNF-013, RNF-017, SIN-ID-3-86, SIN-ID-3-87, SIN-ID-UE1-12, SIN-ID-UE1-13, SIN-ID-UE5-3, SIN-ID-UE6-5 |
+| [test_evidencias_cierre.py](../../tests_django/test_evidencias_cierre.py) | 9 | 0 / 0 | 0 | HU-09, HU-10, RF-009, RF-011, RF-014, RF-020, RF-022, RN-003, RN-009, RN-010, RNF-013, RNF-017, SIN-ID-4-5, SIN-ID-UE1-12, SIN-ID-UE1-13, SIN-ID-UE6-5 |
+| [test_exportacion_excel.py](../../tests_django/test_exportacion_excel.py) | 2 | 0 / 0 | 0 | HU-20, RF-033, RNF-016 |
+| [test_historial_estados.py](../../tests_django/test_historial_estados.py) | 10 | 0 / 0 | 0 | CA-09, HU-13, HU-15, HU-24, HU-30, RF-018, RF-035, RF-036, RNF-008 |
+| [test_host_no_permitido.py](../../tests_django/test_host_no_permitido.py) | 2 | 0 / 0 | 0 | RNF-006, SIN-ID-UE5-3 |
+| [test_integrado.py](../../tests_django/test_integrado.py) | 15 | 0 / 0 | 0 | CA-08, HU-12, HU-23, RF-010, RF-016, RF-017, RF-018, RF-023, RF-024, RN-005, RNF-003, RNF-007, SIN-ID-4-2, SIN-ID-4-3, SIN-ID-4-4, SIN-ID-4-5, SIN-ID-4-7, SIN-ID-4-8, SIN-ID-4-9 |
+| [test_limite_intentos.py](../../tests_django/test_limite_intentos.py) | 15 | 0 / 0 | 0 | RNF-004, SIN-ID-3-5, SIN-ID-3-6, SIN-ID-3-7, SIN-ID-3-8 |
+| [test_login_destinations.py](../../tests_django/test_login_destinations.py) | 6 | 0 / 0 | 0 | SIN-ID-3-5 |
+| [test_migracion_0018.py](../../tests_django/test_migracion_0018.py) | 1 | 0 / 0 | 0 | RF-014, RF-020, RN-009 |
+| [test_nuevos_requisitos_browser.py](../../tests_django/test_nuevos_requisitos_browser.py) | 9 | 0 / 0 | 0 | RNF-011 |
+| [test_perfil_funciones.py](../../tests_django/test_perfil_funciones.py) | 5 | 0 / 0 | 0 | RF-003 |
+| [test_periodo_opciones.py](../../tests_django/test_periodo_opciones.py) | 7 | 0 / 0 | 0 | HU-04, RF-003, RF-005 |
+| [test_plazos_tableros.py](../../tests_django/test_plazos_tableros.py) | 23 | 0 / 0 | 0 | CA-03, HU-02, HU-12, HU-13, HU-14, RF-019 |
+| [test_portal_dates.py](../../tests_django/test_portal_dates.py) | 7 | 0 / 0 | 0 | RF-032, RNF-005, HU-29 |
+| [test_provision_superadmin.py](../../tests_django/test_provision_superadmin.py) | 2 | 0 / 0 | 0 | RF-002, RNF-004 |
+| [test_public_consultation.py](../../tests_django/test_public_consultation.py) | 17 | 0 / 0 | 0 | RNF-004, RNF-009, SIN-ID-UE5-3 |
+| [test_qa_hallazgos.py](../../tests_django/test_qa_hallazgos.py) | 5 | 0 / 0 | 0 | HU-02, RF-017 |
+| [test_qa_navegador.py](../../tests_django/test_qa_navegador.py) | 0 | 0 / 0 | 6 | RF-016, RF-018, RF-033, RNF-013, SIN-ID-3-15 |
+| [test_realtime.py](../../tests_django/test_realtime.py) | 5 | 0 / 0 | 0 | RF-034, RNF-005, HU-23 |
+| [test_realtime_modulos.py](../../tests_django/test_realtime_modulos.py) | 17 | 0 / 0 | 0 | CA-01, HU-18, HU-23 |
+| [test_realtime_navegador.py](../../tests_django/test_realtime_navegador.py) | 0 | 0 / 0 | 1 | CA-01, HU-18, RNF-013 |
+| [test_reglas_decididas.py](../../tests_django/test_reglas_decididas.py) | 9 | 0 / 0 | 0 | HU-01, HU-03, HU-04, HU-05, HU-07, RF-006, RF-007, RF-008, RF-009, RF-010, RF-015, RF-023, RF-024, RN-004, RN-005, RN-011, RN-012, RNF-015, SIN-ID-4-1, SIN-ID-4-2, SIN-ID-4-4 |
+| [test_resumenes_compactos.py](../../tests_django/test_resumenes_compactos.py) | 2 | 0 / 0 | 0 | RF-019, RF-021, RNF-011 |
+| [test_resumenes_visual.py](../../tests_django/test_resumenes_visual.py) | 1 | 0 / 0 | 0 | RNF-013 |
+| [test_rut_funcionario.py](../../tests_django/test_rut_funcionario.py) | 7 | 0 / 0 | 0 | RF-002, RF-010, SIN-ID-4-1 |
+| [test_salon_delegacion.py](../../tests_django/test_salon_delegacion.py) | 14 | 0 / 0 | 0 | CA-06, HU-06, HU-08, HU-18, RF-008, RF-028, RF-029, RF-030, RF-031, SIN-ID-4-10 |
+| [test_seed.py](../../tests_django/test_seed.py) | 2 | 0 / 0 | 0 | SIN-ID-UE2-3, SIN-ID-UE2-4, SIN-ID-UE6-3 |
+| [test_sgr_completo.py](../../tests_django/test_sgr_completo.py) | 8 | 0 / 0 | 0 | CA-05, HU-16, HU-17, HU-21, RF-007, RF-023, RF-025, RF-026, RF-027, RN-002, RN-003, RN-004, RN-005, RN-006, RN-007, RN-008, RN-011, RNF-014, SIN-ID-4-7, SIN-ID-4-8, SIN-ID-4-9 |
+| [test_tablero_cartas.py](../../tests_django/test_tablero_cartas.py) | 17 | 0 / 0 | 0 | RF-018, RF-019, RF-021 |
+| [test_tablero_dnd.py](../../tests_django/test_tablero_dnd.py) | 26 | 0 / 0 | 0 | RNF-012, SIN-ID-3-84 |
+| [test_textos_largos.py](../../tests_django/test_textos_largos.py) | 4 | 0 / 0 | 0 | RNF-011, RNF-013 |
+| [test_tiempo_real_integracion.py](../../tests_django/test_tiempo_real_integracion.py) | 9 | 0 / 0 | 0 | CA-01, RF-022, HU-18 |
+| [test_tubo_datos_obligatorios.py](../../tests_django/test_tubo_datos_obligatorios.py) | 6 | 0 / 0 | 0 | SIN-ID-4-1, SIN-ID-4-2 |
+| [test_tubo_matriz.py](../../tests_django/test_tubo_matriz.py) | 2 | 0 / 0 | 0 | RF-021 |
+| [test_usability.py](../../tests_django/test_usability.py) | 5 | 0 / 0 | 0 | RNF-011, RF-010, SIN-ID-3-15 |
+| [test_usuario_detalle.py](../../tests_django/test_usuario_detalle.py) | 4 | 0 / 0 | 0 | RF-002, RF-008, RNF-005 |
+
+### Estado funcional del backend
+
+- **Operativo en la regresión local**. Inicio de sesión, recuperación por enlace, permisos por delegación, altas de atenciones, exportación XLSX, seguimiento de tubo y cartas, revisión privada de evidencias y cálculo de resultados SGR.
+- **Simulación o emulación**. Se usaron casos sintéticos con persistencia en MySQL y Redis locales. La suite simula indisponibilidad del correo y comprueba el envío con un backend de pruebas. La verificación en Chromium emula pantalla angosta y carga de archivo, con instalación y cámara física pendientes.
+- **Pendiente**. Código manual de recuperación sujeto a aceptación del enlace, CRUD integral de roles, cierre y versionado de períodos, auditoría general, umbrales configurables, alertas y prueba de estrés. [Estado y evidencia por requisito](../trazabilidad/matriz.md).
+
+### Casos manuales de la demo
+
+Usar una instancia local con las migraciones de `62f1d77` y datos sintéticos. `.venv/bin/python manage.py seed_presentacion` prepara el caso local de presentación. Las pruebas automáticas relacionadas son referencias de cobertura y cada resultado humano se registra en su propio caso.
+
+<a id="demo-01"></a>
+#### DEMO-01 · Instalar la PWA y adjuntar una foto a una actividad
+
+- **Requisito** RF-009, RF-011, RF-012, RF-014, CA-01, SIN-ID-UE1-12, SIN-ID-UE6-5.
+- **Módulo** Actividades, /movil/, Evidencias y Resultados SGR.
+- **Precondiciones** Funcionario y Coordinador sintéticos, teléfono con cámara, mismo ámbito y meta de 80 para el ítem. Foto sintética superior a 3 MB sin información personal.
+- **Pasos** 1. Instalar la PWA desde /movil/ en el teléfono. 2. Registrar una actividad realizada con contacto sintético, anotar su código y consultar el avance. 3. Capturar la foto y enviarla. 4. Aprobar desde otra sesión como Coordinador. 5. Volver a Resultados y refrescar.
+- **Esperado** Código único. Foto enviada sin HTTP 413. Mientras está pendiente, la actividad aporta cero; al aprobarla, la cantidad aumenta en uno. Con meta efectiva de 80 y avance inicial cero, el resultado del ítem es 1,25 % y se presenta como 1,3 %.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar capturas sintéticas de instalación, envío, revisión y resultado. Cobertura emulada en [test_evidencias_cierre.py](../../tests_django/test_evidencias_cierre.py).
+- **Responsable** Equipo de demo, roles Funcionario y Coordinador.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-02"></a>
+#### DEMO-02 · Rechazar, reenviar y aprobar
+
+- **Requisito** RF-013, RF-014, CA-02, HU-11.
+- **Módulo** Cola de revisión de evidencias.
+- **Precondiciones** Actividad nueva puntuable con evidencia pendiente y dos sesiones del mismo ámbito con roles Funcionario y Coordinador.
+- **Pasos** 1. Intentar rechazar sin motivo. 2. Rechazar con una observación sintética. 3. Revisar motivo y puntaje como Funcionario. 4. Enviar una foto corregida. 5. Aprobar el nuevo envío y abrir el historial.
+- **Esperado** Se exige motivo; el rechazo conserva actor y fecha y el ítem no suma. Cada reenvío conserva su antecedente, la decisión original es inmutable y la nueva aprobación habilita el aporte.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar captura del historial y puntaje. Automatización en [test_evidencias.py](../../tests_django/test_evidencias.py).
+- **Responsable** Equipo de demo, roles Funcionario y Coordinador.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-03"></a>
+#### DEMO-03 · Cerrar y validar un compromiso del tubo
+
+- **Requisito** RF-014, RF-016, RF-018, RF-020, SIN-ID-UE1-12, SIN-ID-UE1-13.
+- **Módulo** Tubo de trabajo, /movil/ y Resultados SGR.
+- **Precondiciones** Migración 0018 aplicada, cuentas sintéticas y meta del tipo Soluciones al ingreso al tubo.
+- **Pasos** 1. Crear en la web un compromiso con nombre y teléfono sintéticos; registrar tasa y numerador. 2. Avanzarlo por los estados permitidos hasta Realizado. 3. Adjuntar evidencia desde /movil/. 4. Aprobar como Coordinador. 5. Consultar el indicador individual y SALON, volver a refrescar.
+- **Esperado** El compromiso ingresa al denominador desde el alta. Realizarlo sin aprobación mantiene el numerador. Una aprobación válida lo aumenta una vez. Se conserva historial con autor, fecha y observación.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar historial y resultados inicial/final. Cobertura automática en [test_evidencias_cierre.py](../../tests_django/test_evidencias_cierre.py).
+- **Responsable** Equipo de demo, roles Funcionario y Coordinador.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-04"></a>
+#### DEMO-04 · Mostrar vencimiento y cierre tardío
+
+- **Requisito** RF-018, RF-019, CA-03, HU-14.
+- **Módulo** Tableros de tubo y cartas.
+- **Precondiciones** Registros sintéticos con fecha comprometida pasada, una próxima y una vigente para el mismo ámbito.
+- **Pasos** 1. Abrir ambos tableros. 2. Comparar tarjetas y resumen de vencidos. 3. Cerrar el registro vencido con una observación. 4. Revisar su historial.
+- **Esperado** El vencido se distingue en tarjeta y resumen. El cierre tardío preserva su condición y la observación. La alerta de CA-03 queda pendiente de implementación.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar tarjetas antes y después y vista de historial. Automatización en [test_plazos_tableros.py](../../tests_django/test_plazos_tableros.py).
+- **Responsable** Equipo de demo, rol Delegado Municipal.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-05"></a>
+#### DEMO-05 · Consultar los tres hitos de un caso social
+
+- **Requisito** RF-015, RN-012, CA-04, HU-03.
+- **Módulo** Casos sociales y Actividades.
+- **Precondiciones** Gestor social, Coordinador y persona usuaria sintéticos. Caso con visita programada.
+- **Pasos** 1. Vincular visita, entrega de informe y entrega de beneficio al caso. 2. Adjuntar y aprobar evidencia por actividad. 3. Abrir el detalle del caso y revisar fechas y plazos.
+- **Esperado** Una sola ficha contiene la identidad y los tres hitos. Cada hito aparece al validar su gestión, con su fecha y resultado de plazo.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar captura de ficha y plazos sintéticos. Automatización en [test_casos_sociales.py](../../tests_django/test_casos_sociales.py) y [test_reglas_decididas.py](../../tests_django/test_reglas_decididas.py).
+- **Responsable** Equipo de demo, roles Gestor Social y Coordinador.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-06"></a>
+#### DEMO-06 · Comprobar roles, delegación y exportación
+
+- **Requisito** RNF-005, RF-032, RF-033, CA-07, SIN-ID-3-82.
+- **Módulo** Atenciones, contexto de delegación y Excel.
+- **Precondiciones** Dos delegaciones y registros sintéticos; Funcionario y Consultor limitados al primer ámbito.
+- **Pasos** 1. Verificar que las cuentas acceden solo al ámbito asignado. 2. Consultar desde la cuenta limitada el detalle sintético del otro ámbito preparado para la prueba. 3. Filtrar atenciones locales por responsable y fecha. 4. Exportar y comparar filas con el listado.
+- **Esperado** El detalle ajeno responde 404 y el Consultor queda en lectura. El Excel mantiene ámbito, fechas, filtros y encabezados. Las filas coinciden con el listado filtrado, incluida la parte que queda en otras páginas.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar captura del 404 y planilla con filas sintéticas. Automatización en [test_crud.py](../../tests_django/test_crud.py) y [test_exportacion_excel.py](../../tests_django/test_exportacion_excel.py).
+- **Responsable** Equipo de demo, roles Funcionario y Consultor.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-07"></a>
+#### DEMO-07 · Validar cuentas y conjunto sintético de presentación
+
+- **Requisito** SIN-ID-UE2-3, SIN-ID-UE2-4, SIN-ID-UE6-3, SIN-ID-UE6-4.
+- **Módulo** Cuentas de demostración y datos de presentación.
+- **Precondiciones** Datos de presentación preparados por la persona responsable; cuenta funcional disponible para cada rol del guion.
+- **Pasos** 1. Ingresar con cada cuenta de la demo local. 2. Cotejar roles, alcance, datos visibles, objetivos, descripciones y archivos. 3. Registrar los recorridos disponibles y la conformidad de los datos sintéticos.
+- **Esperado** Todas las cuentas de presentación entran con su rol y la demo muestra exclusivamente ejemplos sintéticos. El responsable revisa el efecto de `seed_demo --update-names` sobre las cuentas de revisión antes de exponer.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Registrar conformidad por rol sin transcribir credenciales. [Comando de presentación](../../gestion/management/commands/seed_presentacion.py) · [Pruebas de seed](../../tests_django/test_seed.py).
+- **Responsable** Responsable humano de la demo y de las cuentas.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-08"></a>
+#### DEMO-08 · Distinguir coordinación y acción realizada
+
+- **Requisito** SIN-ID-4-5, RF-014, RN-003.
+- **Módulo** Actividades y Resultados SGR.
+- **Precondiciones** Dos actividades sintéticas del mismo ítem y con datos completos, una de coordinación y otra de realización.
+- **Pasos** 1. Desmarcar «La acción fue realizada» en la preparatoria. 2. Marcar tal acción en la realizada. 3. Enviar y aprobar la evidencia de ambas. 4. Revisar el detalle y avance del ítem.
+- **Esperado** La coordinación queda en historial con motivo de exclusión. Solo la actividad realizada agrega una unidad al avance.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar detalle de los dos resultados. Automatización de elegibilidad en [test_integrado.py](../../tests_django/test_integrado.py).
+- **Responsable** Equipo de demo, roles Funcionario y Coordinador.
+- **Fecha** 15-12-2026, prevista.
+
+<a id="demo-09"></a>
+#### DEMO-09 · Comprobación HTTP de la entrada móvil en Daphne local
+
+- **Requisito** RNF-005, SIN-ID-UE5-3, SIN-ID-UE6-5.
+- **Módulo** Salud, inicio móvil y servicio de archivos.
+- **Precondiciones** Daphne ejecutándose en `127.0.0.1:49518` con la configuración indicada arriba. Se desactivó la redirección HTTPS solo para estas consultas de loopback.
+- **Pasos** Consultar por GET `/api/health/`, `/movil/`, `/manifest.webmanifest`, `/service-worker.js` y `/media/sgr-verificacion-local.png`, como visitante anónimo.
+- **Esperado** Salud 200 con cabeceras de protección; móvil redirige a inicio de sesión; manifiesto y service worker responden con configuración instalable; ruta de archivo responde 404.
+- **Obtenido** Salud 200 con estado `ok`, `X-Content-Type-Options: nosniff` y `X-Frame-Options: DENY`. Móvil 302 hacia ingreso. Manifiesto 200 con inicio /movil/ y `standalone`. Service worker 200 con `Cache-Control: no-cache`. Ruta /media/ 404.
+- **Estado** Aprobado, 5 de 5 comprobaciones locales.
+- **Evidencia** Respuestas observadas registradas arriba. [Rutas](../../gestion/urls.py) · [Configuración PWA](../../gestion/pwa.py).
+- **Responsable** Codex, ejecución del encargo 2.
+- **Fecha** 14-12-2026.
+
+<a id="demo-10"></a>
+#### DEMO-10 · Comprobar delegaciones y catálogos
+
+- **Requisito** RF-001, RF-004, SIN-ID-3-9, SIN-ID-3-13, SIN-ID-3-14, SIN-ID-3-80.
+- **Módulo** Delegaciones, Tipo de Atención y Sub Atención.
+- **Precondiciones** Cuenta administrativa sintética con atribución para crear unidades y catálogos. Atención de prueba asociada al catálogo.
+- **Pasos** 1. Crear una delegación sintética y elegirla en el selector. 2. Crear un tipo y subtipo vinculados y usarlos en una atención. 3. Intentar archivar el catálogo aún referenciado. 4. Editar y desactivar la nueva delegación. 5. Comprobar el selector y la relación histórica.
+- **Esperado** Se guardan códigos únicos; los filtros y asignaciones ofrecen la nueva delegación activa; el archivo de catálogo referenciado se bloquea; el selector excluye la delegación inactiva y las relaciones existentes se conservan.
+- **Obtenido** por ejecutar (humano)
+- **Estado** Pendiente.
+- **Evidencia** Adjuntar capturas del selector y de la validación de dependencias. [Vistas de Gestión](../../gestion/views.py) · [Pruebas de CRUD](../../tests_django/test_crud.py).
+- **Responsable** Equipo de demo, administración técnica.
+- **Fecha** 15-12-2026, prevista.
+
+### OWASP Top 10 (2021)
+
+| Categoría | Control observado | Comprobación del 14-12-2026 | Resultado y alcance |
+| --- | --- | --- | --- |
+| A01 · Control de acceso roto | Permisos por operación y ámbito, separación autor/revisor, protección CSRF y descargas privadas. [access.py](../../gestion/access.py#L14) · [views_evidencias.py](../../gestion/views_evidencias.py#L73) | `test_crud.py::test_other_scope_objects_hidden_everywhere` (variantes), `test_crud.py::test_csrf_is_required_for_mutation`, `test_evidencias.py::test_no_autorrevision_incluso_con_permiso` y [DEMO-09](#demo-09). | Aprobadas. Objetos ajenos ocultos, POST sin CSRF rechazado y autorrevisión denegada. /movil/ anónimo redirige a ingreso. |
+| A02 · Fallos criptográficos | Cookies HttpOnly, Secure y SameSite configuradas, HSTS y TLS 1.2/1.3 en Nginx. [settings.py](../../config/settings.py#L126) · [nginx.conf](../../deploy/nginx.conf#L14) | `check --deploy --fail-level WARNING` con DEBUG desactivado, cookies seguras y redirección HTTPS activada. `test_evidencias.py::test_archivo_privado_sesion_y_cabeceras`. | Aprobado el chequeo de configuración y la entrega privada. TLS operativo y cifrado en reposo no evaluados en esta sesión. |
+| A03 · Inyección | Escape en plantillas y escritura de valores de usuario como texto en XLSX. [evidencia_detalle.html](../../templates/gestion/evidencia_detalle.html) · [exportacion.py](../../gestion/exportacion.py#L127) | `test_evidencias.py::test_nombres_aleatorios_y_escape_xss` y `test_crud.py::test_excel_preserves_user_input_as_text_instead_of_executable_formula`. | Aprobadas. Se observó texto escapado y tipo de celda texto. Inyección SQL activa no evaluada. |
+| A04 · Diseño inseguro | Bloqueo de destino y evidencia durante la revisión; decisión única y solo sobre el último envío. [evidencias.py](../../gestion/evidencias.py#L62) | `test_evidencias.py::test_no_autorrevision_incluso_con_permiso`, `test_evidencias.py::test_no_se_puede_aprobar_envio_antiguo` y `test_evidencias.py::test_rechazo_motivo_reenvio_y_decision_inmutable`. | Aprobadas. El sistema deniega autorrevisión, revisión obsoleta y reescritura de decisiones. |
+| A05 · Configuración de seguridad incorrecta | Hosts permitidos, middleware de seguridad, límites de carga, `nosniff`, `DENY` y bloqueo de /media/ en Nginx. [settings.py](../../config/settings.py#L25) · [nginx.conf](../../deploy/nginx.conf#L19) | `check --deploy`, [test_configuration.py](../../tests_django/test_configuration.py), [test_host_no_permitido.py](../../tests_django/test_host_no_permitido.py) y [DEMO-09](#demo-09). | Aprobadas. Daphne local mostró cabeceras esperadas y 404 para /media/. El bloqueo de Nginx se revisó en código. |
+| A06 · Componentes vulnerables y obsoletos | Versiones fijadas de dependencias Python. [requirements.txt](../../requirements.txt) · [Dockerfile](../../Dockerfile#L5) | Revisión de declaraciones y consulta local mediante `importlib.metadata.version` para Django, Channels, Daphne, mysqlclient, redis, Pillow y openpyxl. | Las siete versiones instaladas consultadas coinciden con las fijadas. CVE y vigencia de versiones no evaluadas. |
+| A07 · Fallos de identificación y autenticación | Sesión individual, límites en Redis, token de un solo uso y respuesta neutra de recuperación. [intentos.py](../../cuentas/intentos.py#L63) · [urls.py](../../cuentas/urls.py#L17) | `test_limite_intentos.py::test_cinco_fallos_pausan_la_cuenta_tambien_por_su_correo`, `test_limite_intentos.py::test_recuperacion_responde_igual_y_limita_por_ip` y `test_accounts.py::test_reset_neutral_response_and_token_single_use`. | Aprobadas. El login también mantiene continuidad cuando Redis no responde, comprobado por `test_si_redis_no_responde_el_ingreso_sigue_funcionando`. MFA no evaluada. |
+| A08 · Fallos de integridad de software y datos | Decodificación y recodificación de fotos, verificación de formato y tamaño, validación de permiso en servidor y guardado atómico. [forms.py](../../cuentas/forms.py#L27) · [evidencias.py](../../gestion/evidencias.py#L37) | `test_evidencias.py::test_archivo_falso_o_grande_rechazado`, `test_evidencias.py::test_no_hay_archivo_despues_de_fallar_guardado` y `test_evidencias.py::test_otra_persona_no_adjunta_y_delegado_no_salta_revision`. | Aprobadas. Archivos no válidos rechazados, guardado fallido limpia archivo y se revalida autorización. Cadena de suministro firmada no evaluada. |
+| A09 · Fallos de registro y monitoreo | Persistencia de autor, fecha, observación y estado en revisiones y transiciones. [models_evidencias.py](../../gestion/models_evidencias.py#L16) · [seguimiento.py](../../gestion/seguimiento.py#L44) | `test_historial_estados.py::test_transicion_de_tablero_conserva_historial_visible_sin_duplicar_reintento` (tubo y cartas) y `test_evidencias.py::test_rechazo_motivo_reenvio_y_decision_inmutable`. | Aprobadas. Historial de negocio trazable; auditoría general, alertas y monitoreo centralizado no evaluados. |
+| A10 · Falsificación de solicitudes del lado del servidor (SSRF) | La carga de evidencias recibe archivos multipart, los almacena localmente y sirve mediante una vista privada. [views_evidencias.py](../../gestion/views_evidencias.py#L59) · [evidencias.py](../../gestion/evidencias.py#L13) | Revisión del recorrido de recepción y persistencia. Prueba SSRF activa no ejecutada. | En este recorrido se observó entrada de archivo, sin descarga de una URL indicada por el usuario. SSRF en el conjunto de la aplicación no evaluada. |

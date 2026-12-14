@@ -43,3 +43,48 @@ def test_soltar_abajo_en_la_columna_vecina_de_la_misma_fila(client, mundo, live_
         expect(pendiente.locator('.tubo-tarjeta')).to_have_count(1)
         browser.close()
     assert GestionTubo.objects.get(codigo=codigo).estado == 'Pendiente'
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize('ancho', [390, 1280])
+def test_barra_de_destinos_recibe_la_tarjeta_desde_cualquier_altura(client, mundo, live_server, ancho):
+    """Con la fase siguiente fuera de la pantalla, la barra fija de destinos permite soltar sin desplazarse."""
+    playwright = pytest.importorskip('playwright.sync_api')
+    expect, sync_playwright = playwright.expect, playwright.sync_playwright
+    largo = 'Antecedentes extensos de la solicitud para alargar la tarjeta. ' * 6
+    for n in range(4):
+        GestionTubo.objects.create(delegacion=mundo['a'], nombre=f'Gestión pendiente {n}', descripcion=largo,
+                                   estado='Pendiente', solicitante='Vecina de prueba',
+                                   responsable=mundo['users']['editor_a'])
+    client.force_login(mundo['users']['editor_a'])
+    with sync_playwright() as p:
+        if not Path(p.chromium.executable_path).exists():
+            pytest.skip('Instala Chromium para verificar el arrastre real.')
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={'width': ancho, 'height': 900}, locale='es-CL')
+        context.add_cookies([{'name': settings.SESSION_COOKIE_NAME,
+                              'value': client.cookies[settings.SESSION_COOKIE_NAME].value, 'url': live_server.url}])
+        page = context.new_page()
+        assert page.goto(live_server.url + '/tubo/').status == 200
+        expect(page.locator('[data-tablero-dnd]')).to_have_class(__import__('re').compile('tubo-dnd-listo'))
+        barra = page.locator('.tubo-dnd-barra')
+        expect(barra).to_be_hidden()
+        ultima = page.locator('.tubo-columna[data-estado="Pendiente"] .tubo-tarjeta').last
+        codigo = ultima.locator('.tubo-codigos strong').text_content().strip()
+        ultima.scroll_into_view_if_needed()
+        asa = ultima.locator('.tubo-codigos').bounding_box()
+        page.mouse.move(asa['x'] + 20, asa['y'] + 10)
+        page.mouse.down()
+        page.mouse.move(asa['x'] + 40, asa['y'] + 30, steps=5)
+        zona = barra.locator('[data-estado="En proceso"]')
+        expect(zona).to_be_visible()
+        expect(barra.locator('[data-estado]')).to_have_count(1)
+        caja = zona.bounding_box()
+        page.mouse.move(caja['x'] + caja['width'] / 2, caja['y'] + caja['height'] / 2, steps=8)
+        page.mouse.up()
+        expect(page.get_by_role('dialog')).to_be_visible()
+        page.get_by_role('button', name='Mover tarjeta', exact=True).click()
+        page.wait_for_load_state('networkidle')
+        expect(barra).to_be_hidden()
+        browser.close()
+    assert GestionTubo.objects.get(codigo=codigo).estado == 'En proceso'

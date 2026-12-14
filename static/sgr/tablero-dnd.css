@@ -56,3 +56,11 @@
 /* Cada columna ocupa todo el alto de su fila: una columna vacía o corta sigue recibiendo la tarjeta
    aunque el usuario esté abajo, junto al final de una columna larga. */
 .tubo-columnas.tubo-dnd-listo { align-items: stretch; }
+
+/* Barra fija de destinos durante el arrastre (tablero largo o fase en otra fila). */
+.tubo-dnd-barra { position: fixed; left: 50%; bottom: var(--space-lg); z-index: 1030; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm); max-width: calc(100vw - 2 * var(--space-lg)); padding: var(--space-sm) var(--space-md); transform: translateX(-50%); background: var(--brand-white); border: 1px solid var(--line-strong); border-radius: var(--legacy-radius-panel); box-shadow: 0 var(--space-sm) var(--space-xl) color-mix(in srgb, var(--brand-ink) 18%, transparent); }
+.tubo-dnd-barra[hidden] { display: none; }
+.tubo-dnd-barra-titulo { font-size: var(--type-small); font-weight: 700; color: var(--brand-muted); }
+.tubo-dnd-zona { display: flex; align-items: center; justify-content: center; min-width: 9rem; min-height: 3.5rem; padding: var(--space-sm) var(--space-lg); border: 2px dashed var(--brand-wine); border-radius: var(--radius-ui); background: var(--brand-soft); color: var(--brand-wine); font-weight: 700; }
+.tubo-dnd-zona.tubo-sobre-destino { border-style: solid; background: var(--brand-wine); color: var(--brand-white); }
+@media (max-width: 600px) { .tubo-dnd-barra { left: var(--space-sm); right: var(--space-sm); bottom: var(--space-sm); max-width: none; transform: none; } .tubo-dnd-zona { flex: 1 1 8rem; } }

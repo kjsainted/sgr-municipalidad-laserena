@@ -22,11 +22,57 @@
           .find(form => form.dataset.destino === column.dataset.estado) || null;
       }
 
+      // Barra fija con los destinos válidos: permite soltar aunque la columna destino esté fuera de la pantalla.
+      const barra = document.createElement('div');
+      barra.className = 'tubo-dnd-barra';
+      barra.hidden = true;
+      // Los botones de cada tarjeta siguen siendo la vía accesible por teclado y lector de pantalla.
+      barra.setAttribute('aria-hidden', 'true');
+      document.body.append(barra);
+
+      function mostrarBarra() {
+        const destinos = Array.from(dragged.querySelectorAll('form[data-destino]')).map(form => form.dataset.destino);
+        if (!destinos.length) return;
+        const titulo = document.createElement('span');
+        titulo.className = 'tubo-dnd-barra-titulo';
+        titulo.textContent = 'Soltar en';
+        barra.replaceChildren(titulo, ...destinos.map(estado => {
+          const zona = document.createElement('div');
+          zona.className = 'tubo-dnd-zona';
+          zona.dataset.estado = estado;
+          zona.textContent = estado;
+          return zona;
+        }));
+        barra.hidden = false;
+      }
+
       function clearDrag() {
         dragged?.classList.remove('tubo-arrastrando');
         columns.forEach(column => column.classList.remove('tubo-destino', 'tubo-sobre-destino'));
+        barra.hidden = true;
+        barra.replaceChildren();
         dragged = null;
       }
+
+      barra.addEventListener('dragover', event => {
+        const zona = event.target.closest('.tubo-dnd-zona');
+        if (!destinationForm(zona)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        barra.querySelectorAll('.tubo-dnd-zona').forEach(item => item.classList.toggle('tubo-sobre-destino', item === zona));
+      });
+      barra.addEventListener('dragleave', event => {
+        const zona = event.target.closest('.tubo-dnd-zona');
+        if (zona && !zona.contains(event.relatedTarget)) zona.classList.remove('tubo-sobre-destino');
+      });
+      barra.addEventListener('drop', event => {
+        const form = destinationForm(event.target.closest('.tubo-dnd-zona'));
+        if (!form || busy) return;
+        event.preventDefault();
+        const card = dragged;
+        clearDrag();
+        void confirmMove(form, card);
+      });
 
       async function confirmMove(form, card) {
         busy = true;
@@ -69,6 +115,7 @@
         event.dataTransfer.setData('text/plain', card.querySelector('.tubo-codigos strong').textContent.trim());
         card.classList.add('tubo-arrastrando');
         columns.forEach(column => column.classList.toggle('tubo-destino', Boolean(destinationForm(column))));
+        mostrarBarra();
       });
       board.addEventListener('dragover', event => {
         const column = event.target.closest('.tubo-columna');

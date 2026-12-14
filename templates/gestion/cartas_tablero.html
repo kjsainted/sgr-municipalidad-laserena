@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/integrado.css' %}"><link rel="stylesheet" href="{% static 'sgr/tablero-dnd.css' %}">{% endblock %}
-{% block extra_js %}<script src="{% static 'sgr/tablero-dnd.js' %}" defer></script>{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/integrado.css' %}"><link rel="stylesheet" href="{% static 'sgr/tablero-dnd.css' %}?v=20261214b">{% endblock %}
+{% block extra_js %}<script src="{% static 'sgr/tablero-dnd.js' %}?v=20261214b" defer></script>{% endblock %}
 {% block content %}
 <div class="module-breadcrumb"><a href="{% url 'gestion:inicio' %}">Gestión municipal</a> / Cartas</div>
 <div class="page-heading"><div><h1>Tubo de cartas</h1><p>Revisa las cartas de oficina de partes, ordenadas por fecha de actividad.</p></div><div class="heading-actions">

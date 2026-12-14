@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/integrado.css' %}"><link rel="stylesheet" href="{% static 'sgr/tablero-dnd.css' %}">{% endblock %}
-{% block extra_js %}<script src="{% static 'sgr/tablero-dnd.js' %}" defer></script>{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/integrado.css' %}"><link rel="stylesheet" href="{% static 'sgr/tablero-dnd.css' %}?v=20261214b">{% endblock %}
+{% block extra_js %}<script src="{% static 'sgr/tablero-dnd.js' %}?v=20261214b" defer></script>{% endblock %}
 {% block content %}
 <div class="module-breadcrumb">Gestión municipal / Tubo de trabajo</div>
 <div class="page-heading"><div><h1>Tubo de trabajo</h1><p>Revisa las gestiones y avanza su seguimiento por estado.</p></div><div class="heading-actions"><a class="btn btn-outline-secondary" href="{% url 'gestion:listado' 'tubo' %}">Ver listado</a>{% if perms.gestion.add_gestiontubo %}<a class="btn btn-primary" href="{% url 'gestion:crear' 'tubo' %}">Nueva gestión</a>{% endif %}</div></div>

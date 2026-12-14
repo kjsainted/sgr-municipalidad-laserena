@@ -2,7 +2,7 @@
 {% block title %}Confirmar cambio de correo | SGR{% endblock %}
 {% block content %}
 <section class="account-section content-panel" aria-labelledby="account-title">
-  <a class="back-link" href="{% url 'cuentas:perfil' %}">Volver a Mi perfil</a>
+  <a class="btn btn-outline-secondary back-link" href="{% url 'cuentas:perfil' %}">{% include 'shared/icon.html' with name='back' %}Volver a Mi perfil</a>
   <h1 id="account-title">Confirmar cambio de correo</h1>
   {% if validlink %}
     <p>Revisa el cambio antes de confirmar. Usarás el nuevo correo para ingresar y recuperar tu contraseña.</p>

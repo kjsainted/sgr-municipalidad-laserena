@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/evidencias.css' %}">{% endblock %}
-{% block content %}<a class="back-link" href="{% url 'gestion:movil' %}">Volver a trabajo en terreno</a>
+{% block content %}<a class="btn btn-outline-secondary back-link" href="{% url 'gestion:movil' %}">{% include 'shared/icon.html' with name='back' %}Volver a trabajo en terreno</a>
 <h1>Adjuntar evidencia</h1><p>{{ destino.codigo }} · {{ destino.descripcion }}</p>
 <section class="content-panel evidence-form"><p>El último envío queda pendiente hasta que el coordinador lo revise. Los envíos anteriores conservan su historial.</p>
 <form id="evidence-upload" method="post" enctype="multipart/form-data">{% csrf_token %}

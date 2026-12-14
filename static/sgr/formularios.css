@@ -44,3 +44,19 @@
 .record-modal .modal-close:hover { color: var(--brand-wine); background: var(--brand-soft); }
 .record-modal .modal-close:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
 @media (max-width: 600px) { .record-modal .modal-close { width: 2.75rem; height: 2.75rem; } }
+
+/* Acciones que eran enlaces subrayados: ahora siguen el patrón de botón secundario del sitio. */
+.btn.back-link { display: inline-flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-xl); font-size: var(--type-small); }
+.btn.back-link .ui-icon { width: 1rem; height: 1rem; }
+.btn.filter-reset { display: inline-flex; align-items: center; padding: var(--space-sm) var(--space-md); font-size: var(--type-small); white-space: nowrap; }
+.auth-link-row { margin: var(--space-md) 0 0; }
+.btn.auth-link { display: flex; justify-content: center; width: 100%; font-size: var(--type-small); }
+.citizen-account-access { align-items: center; }
+.evidence-section > .btn-sm, .evidence-section > span { vertical-align: middle; }
+.evidence-section > .btn-sm { margin-right: var(--space-xs); }
+.tubo-codigos a { text-decoration: none; }
+.tubo-codigos a:hover { text-decoration: none; filter: brightness(0.95); }
+.sgr-enlaces a { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-xs) var(--space-md); border: 1px solid var(--line-strong); border-radius: var(--radius-ui); background: var(--brand-white); color: var(--brand-ink); font-size: var(--type-small); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.sgr-enlaces a:hover { background: var(--brand-soft); color: var(--brand-wine); }
+.autocompletar-elegido button { padding: var(--space-xs) var(--space-md); border: 1px solid var(--line-strong); border-radius: var(--radius-ui); background: var(--brand-white); color: var(--brand-ink); font-size: var(--type-small); text-decoration: none; }
+.autocompletar-elegido button:hover { background: var(--brand-soft); color: var(--brand-wine); }

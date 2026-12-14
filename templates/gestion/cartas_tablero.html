@@ -34,7 +34,7 @@
     <footer><a class="tubo-detalle" href="{% url 'gestion:detalle' 'cartas' obj.pk %}">Ver detalle {% include 'shared/icon.html' with name='arrow' %}</a>
     {% if perms.gestion.change_carta %}{% for destino in columna.destinos %}<form method="post" action="{% url 'gestion:cartas_mover' obj.pk %}" data-destino="{{ destino }}">{% csrf_token %}<input type="hidden" name="desde" value="{{ obj.estado }}"><input type="hidden" name="estado" value="{{ destino }}">{% include 'gestion/_observacion_transicion.html' %}<button class="btn btn-outline-secondary" type="submit">{% if destino == 'Aprobada' %}Aprobar{% elif destino == 'Finalizada' %}Finalizar{% else %}No aplica{% endif %}</button></form>{% endfor %}{% endif %}</footer>
   </article>{% empty %}<p class="text-muted">Sin cartas en este estado.</p>{% endfor %}
-  {% if columna.cantidad > 100 %}<a href="{% url 'gestion:listado' 'cartas' %}?estado={{ columna.estado|urlencode }}">Ver las {{ columna.cantidad }} cartas</a>{% endif %}
+  {% if columna.cantidad > 100 %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'gestion:listado' 'cartas' %}?estado={{ columna.estado|urlencode }}">Ver las {{ columna.cantidad }} cartas</a>{% endif %}
 </section>{% endfor %}</section>
 </div>
 {% endblock %}

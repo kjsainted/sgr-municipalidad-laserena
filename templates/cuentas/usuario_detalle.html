@@ -3,7 +3,7 @@
 {% block content %}
 <section aria-labelledby="user-title">
   <div class="module-breadcrumb"><a href="{% url 'gestion:inicio' %}">Gestión municipal</a> / <a href="{% url 'cuentas:usuarios' %}">Usuarios</a> / Ficha</div>
-  <a class="back-link" href="{% url 'cuentas:usuarios' %}">Volver a Usuarios</a>
+  <a class="btn btn-outline-secondary back-link" href="{% url 'cuentas:usuarios' %}">{% include 'shared/icon.html' with name='back' %}Volver a Usuarios</a>
   <div class="page-heading user-heading">
     <div class="user-identity">
       {% if perfil.foto %}<img class="user-photo" src="{% url 'cuentas:foto' account.pk %}" width="112" height="112" alt="Foto de perfil de {{ titulo }}">{% else %}<img class="user-photo" src="{% static 'municipal/avatar-default.svg' %}" width="112" height="112" alt="{{ titulo }} no tiene foto de perfil">{% endif %}

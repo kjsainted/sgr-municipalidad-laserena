@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/evidencias.css' %}">{% endblock %}
-{% block content %}<a class="back-link" href="{% url 'gestion:movil' %}">Volver a trabajo en terreno</a>
+{% block content %}<a class="btn btn-outline-secondary back-link" href="{% url 'gestion:movil' %}">{% include 'shared/icon.html' with name='back' %}Volver a trabajo en terreno</a>
 <h1>Evidencia {{ evidencia.pk }}</h1><p>{{ evidencia.destino.codigo }} · {{ evidencia.get_estado_display }}</p>
 {% if not current %}<p class="alert alert-info">Existe un envío posterior. Este registro se conserva como antecedente.</p>{% endif %}
 <div class="evidence-grid"><section class="content-panel"><h2>{{ evidencia.descripcion }}</h2><img class="evidence-photo" src="{% url 'gestion:evidencia_archivo' evidencia.pk %}" alt="{{ evidencia.descripcion }}"><p>Enviada por {{ evidencia.autor.get_full_name|default:evidencia.autor.username }} el {{ evidencia.created_at|date:'d/m/Y H:i' }}.</p></section>

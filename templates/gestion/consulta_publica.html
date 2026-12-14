@@ -39,7 +39,7 @@
     <p class="citizen-privacy">{% include 'shared/icon.html' with name='lock' %}<span>Tu código es privado. Consérvalo para futuras consultas. Tiene una vigencia de 30 días.</span></p>
     {% endif %}
     <details class="citizen-help"><summary>¿No recibiste el correo o tu código venció?</summary><p>Comunícate con la delegación donde registraste la atención para confirmar tu correo y solicitar un código nuevo.</p></details>
-    <div class="citizen-account-access"><span>¿Ya tienes una cuenta?</span><a href="{% url 'cuentas:login' %}">Iniciar sesión</a></div>
+    <div class="citizen-account-access"><span>¿Ya tienes una cuenta?</span><a class="btn btn-outline-secondary" href="{% url 'cuentas:login' %}">Iniciar sesión</a></div>
   </section>
 </div>
 {% endblock %}

@@ -24,7 +24,7 @@
     <footer><a class="tubo-detalle" href="{% url 'gestion:detalle' 'tubo' obj.pk %}">Ver detalle {% include 'shared/icon.html' with name='arrow' %}</a>
     {% if columna.siguiente and perms.gestion.change_gestiontubo %}<form method="post" action="{% url 'gestion:tubo_mover' obj.pk %}" data-destino="{{ columna.siguiente }}">{% csrf_token %}<input type="hidden" name="desde" value="{{ obj.estado }}">{% include 'gestion/_observacion_transicion.html' with destino=columna.siguiente %}<button class="btn btn-outline-secondary" type="submit">{% if columna.siguiente == 'Realizado' %}Realizar{% else %}A {{ columna.siguiente|lower }}{% endif %}</button></form>{% endif %}</footer>
   </article>{% empty %}<p class="text-muted">Sin gestiones en este estado.</p>{% endfor %}
-  {% if columna.cantidad > 100 %}<a href="{% url 'gestion:listado' 'tubo' %}?estado={{ columna.estado|urlencode }}">Ver las {{ columna.cantidad }} gestiones</a>{% endif %}
+  {% if columna.cantidad > 100 %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'gestion:listado' 'tubo' %}?estado={{ columna.estado|urlencode }}">Ver las {{ columna.cantidad }} gestiones</a>{% endif %}
 </section>{% endfor %}</section>
 {% include 'gestion/_tubo_colaboradores.html' %}
 </div>

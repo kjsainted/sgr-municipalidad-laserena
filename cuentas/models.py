@@ -73,3 +73,16 @@ class Rol(models.Model):
 
     class Meta:
         default_permissions = ()
+
+
+class RecuperacionClave(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='recuperacion_clave')
+    flujo = models.UUIDField(unique=True)
+    codigo_hash = models.CharField(max_length=64, blank=True)
+    credencial = models.CharField(max_length=64)
+    vence = models.DateTimeField()
+    intentos = models.PositiveSmallIntegerField(default=0)
+    verificado = models.BooleanField(default=False)
+
+    class Meta:
+        default_permissions = ()

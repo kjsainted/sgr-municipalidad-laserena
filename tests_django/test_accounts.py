@@ -160,22 +160,20 @@ def test_password_change_requires_current_password(client, accounts):
 
 
 @pytest.mark.django_db
-def test_reset_neutral_response_and_token_single_use(client, accounts):
+def test_reset_neutral_response_and_code_single_use(client, accounts):
     done = reverse('cuentas:password_reset_done')
     assert client.post(reverse('cuentas:password_reset'), {'email': 'unknown@example.test'}).url == done
     assert len(mail.outbox) == 0
     assert client.post(reverse('cuentas:password_reset'), {'email': 'editor@example.test'}).url == done
     assert len(mail.outbox) == 1
-    reset_path = re.search(r'https?://[^/]+(/\S+)', mail.outbox[0].body).group(1)
-    response = client.get(reset_path)
-    assert response.status_code == 302
-    set_path = response.url
+    codigo = re.search(r'\b[0-9]{6}\b', mail.outbox[0].body).group()
+    set_path = reverse('cuentas:password_reset_confirm')
+    assert client.post(done, {'codigo': codigo}).url == set_path
     response = client.post(set_path, {'new_password1': 'New-valid-key-972!', 'new_password2': 'New-valid-key-972!'})
     assert response.url == reverse('cuentas:password_reset_complete')
     assert User.objects.get(pk=accounts['editor'].pk).check_password('New-valid-key-972!')
-    response = client.get(reset_path)
-    assert response.status_code == 200
-    assert not response.context['validlink']
+    assert client.post(done, {'codigo': codigo}).url == reverse('cuentas:password_reset')
+    assert client.get(set_path).url == reverse('cuentas:password_reset')
 
 
 @pytest.mark.django_db

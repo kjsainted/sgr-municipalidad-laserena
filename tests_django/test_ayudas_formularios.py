@@ -6,10 +6,13 @@ from pathlib import Path
 import pytest
 from django.contrib.auth.models import Permission
 from django.template.loader import render_to_string
-from django.urls import resolve, reverse
+from django.urls import reverse
 from django.utils.html import strip_tags
 
-from cuentas.forms import GroupPermissionsForm, ManagedUserForm, MunicipalAuthenticationForm, ProfileForm
+from cuentas.forms import (
+    CodigoRecuperacionForm, GroupPermissionsForm, ManagedUserForm, MunicipalAuthenticationForm,
+    MunicipalPasswordChangeForm, MunicipalPasswordResetForm, MunicipalSetPasswordForm, ProfileForm,
+)
 from gestion.forms import AtencionForm, DelegacionForm, ItemMetaForm, SubAtencionForm, TipoAtencionForm
 from gestion.forms_cartas import CartaForm
 from gestion.forms_integrado import (
@@ -69,12 +72,9 @@ def test_cada_campo_visible_tiene_ayuda_incluso_con_campos_dinamicos(mundo):
 @pytest.mark.django_db
 def test_ayudas_de_contrasena_preservan_los_validadores(mundo):
     user = mundo['users']['editor_a']
-    for route in ('password_change', 'password_reset', 'password_reset_confirm'):
-        kwargs = {'uidb64': 'MQ', 'token': 'set-password'} if route.endswith('confirm') else {}
-        view = resolve(reverse('cuentas:' + route, kwargs=kwargs)).func
-        cls = view.view_initkwargs.get('form_class', view.view_class.form_class)
-        form = cls() if route == 'password_reset' else cls(user)
-        assert all(field.help_text for field in form.visible_fields()), route
+    for form in (MunicipalPasswordChangeForm(user), MunicipalPasswordResetForm(),
+                 CodigoRecuperacionForm(), MunicipalSetPasswordForm(user)):
+        assert all(field.help_text for field in form.visible_fields()), type(form).__name__
         if 'new_password1' in form.fields:
             from django.contrib.auth.password_validation import password_validators_help_text_html
             assert str(password_validators_help_text_html()) in str(form.fields['new_password1'].help_text)

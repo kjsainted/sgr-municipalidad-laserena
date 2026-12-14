@@ -1,4 +1,5 @@
 """Límite de intentos de autenticación (hallazgo de seguridad 1) y recuperación sin oráculo de tiempo (hallazgo 2)."""
+import re
 from unittest.mock import patch
 
 import pytest
@@ -60,26 +61,25 @@ def test_cambiar_clave_limita_la_contrasena_actual(client, mundo):
 
 def test_recuperacion_responde_igual_y_limita_por_ip(client, mundo):
     destino = reverse('cuentas:password_reset_done')
-    for _ in range(intentos.LIMITES['recuperacion-ip']):
-        assert client.post(reverse('cuentas:password_reset'), {'email': 'editor_a@example.test'},
+    cuentas = list(mundo['users'].values())
+    for cuenta in cuentas[:intentos.LIMITES['recuperacion-ip']]:
+        assert client.post(reverse('cuentas:password_reset'), {'email': cuenta.email},
                            REMOTE_ADDR='203.0.113.20').url == destino
     enviados = len(mail.outbox)
     assert enviados == intentos.LIMITES['recuperacion-ip']
     # Sobre el límite la respuesta es la misma, pero no se envía otro correo.
-    assert client.post(reverse('cuentas:password_reset'), {'email': 'editor_a@example.test'},
+    assert client.post(reverse('cuentas:password_reset'), {'email': cuentas[enviados].email},
                        REMOTE_ADDR='203.0.113.20').url == destino
     assert len(mail.outbox) == enviados
 
 
-def test_recuperacion_envia_fuera_de_la_peticion_con_smtp(mundo, settings):
-    from cuentas.forms import MunicipalPasswordResetForm
+def test_recuperacion_envia_fuera_de_la_peticion_con_smtp(client, mundo, settings):
     settings.EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    form = MunicipalPasswordResetForm({'email': 'editor_a@example.test'})
-    assert form.is_valid()
-    with patch('cuentas.forms.threading.Thread') as hilo:
-        form.save(domain_override='sgr.test', request=None)
-    hilo.assert_called_once()
-    assert hilo.call_args.kwargs['daemon'] is True
+    with patch('cuentas.recuperacion.threading.Thread') as hilo:
+        for correo in ('editor_a@example.test', 'desconocido@example.test'):
+            assert client.post(reverse('cuentas:password_reset'), {'email': correo}).status_code == 302
+    assert hilo.call_count == 2
+    assert all(call.kwargs['daemon'] for call in hilo.call_args_list)
 
 
 def test_si_redis_no_responde_el_ingreso_sigue_funcionando(client, mundo):
@@ -166,15 +166,12 @@ def test_reserva_concurrente_admite_solo_el_limite(mundo):
 
 
 def test_recuperar_la_contrasena_libera_la_pausa(client, mundo):
-    from django.contrib.auth.tokens import default_token_generator
-    from django.utils.encoding import force_bytes
-    from django.utils.http import urlsafe_base64_encode
     editor = mundo['users']['editor_a']
     for numero in range(intentos.LIMITES['login-cuenta']):
         ingresar(client, 'editor_a', 'clave-equivocada', ip=f'203.0.113.{numero + 1}')
-    url = reverse('cuentas:password_reset_confirm',
-                  args=[urlsafe_base64_encode(force_bytes(editor.pk)), default_token_generator.make_token(editor)])
-    formulario = client.get(url, follow=True)
+    client.post(reverse('cuentas:password_reset'), {'email': editor.email})
+    codigo = re.search(r'\b[0-9]{6}\b', mail.outbox[-1].body).group()
+    formulario = client.post(reverse('cuentas:password_reset_done'), {'codigo': codigo})
     nueva = 'Nueva#Clave2026xy'
-    client.post(formulario.redirect_chain[-1][0], {'new_password1': nueva, 'new_password2': nueva})
+    client.post(formulario.url, {'new_password1': nueva, 'new_password2': nueva})
     assert ingresar(client, 'editor_a', nueva, ip='198.51.100.60').status_code == 302

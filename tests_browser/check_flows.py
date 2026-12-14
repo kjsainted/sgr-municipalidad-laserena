@@ -1,6 +1,6 @@
 """Integration against a locally running, seeded ASGI application.
 
-Uses private .private/cuentas-demo.json, never prints account passwords/tokens.
+Uses private .private/cuentas-demo.json, never prints account passwords or recovery codes.
 Run: .venv/bin/python tests_browser/check_flows.py
 Optional SGR_BASE_URL and SGR_MAILPIT_URL select another private test environment.
 """
@@ -185,27 +185,32 @@ def run():
 
         # Actual SMTP delivery to the local test mailbox; no console email backend.
         one.get_by_role('button', name='Cerrar sesión', exact=True).click()
+        previos = {message['ID'] for message in read_mail('/api/v1/messages').get('messages', [])}
         one.goto(BASE + '/cuentas/recuperar/')
         one.locator('[name=email]').fill('cliente_1@example.test')
         one.locator('form button[type=submit]').click()
-        reset_url = None
+        codigo = None
         for _ in range(20):
             mailbox = read_mail('/api/v1/messages')
             messages = mailbox.get('messages', [])
             for message in messages:
+                if message['ID'] in previos:
+                    continue
                 body = read_mail('/api/v1/message/' + message['ID'])
                 if 'cliente_1@example.test' not in json.dumps(body.get('To', [])):
                     continue
-                match = re.search(r'https?://[^\s<>]+/cuentas/recuperar/[^\s<>]+', body.get('Text', ''))
+                match = re.search(r'\bcódigo de recuperación SGR es ([0-9]{6})\b', body.get('Text', ''))
                 if match:
-                    reset_url = match.group(0)
+                    codigo = match.group(1)
                     break
-            if reset_url:
+            if codigo:
                 break
             time.sleep(0.1)
-        assert reset_url, 'No se recibió el correo SMTP en Mailpit.'
+        assert codigo, 'No se recibió el correo SMTP en Mailpit.'
+        for indice, digito in enumerate(codigo, 1):
+            one.locator(f'#recuperacion-digito-{indice}').fill(digito)
+        one.get_by_role('button', name='Verificar código', exact=True).click()
         new_password = secrets.token_urlsafe(20)
-        one.goto(reset_url)
         one.locator('[name=new_password1]').fill(new_password)
         one.locator('[name=new_password2]').fill(new_password)
         one.get_by_role('button', name='Guardar contraseña', exact=True).click()
@@ -215,7 +220,7 @@ def run():
         one.get_by_role('button', name='Ingresar', exact=True).click()
         expect(one.locator('.alert-danger')).to_be_visible()
         login(one, 'cliente_1', new_password)
-        one.goto(reset_url)
+        one.goto(BASE + '/cuentas/recuperar/nueva-clave/')
         expect(one.locator('[name=new_password1]')).to_have_count(0)
         # Restore the private test credential through the real current-password flow.
         one.goto(BASE + '/cuentas/clave/')
@@ -227,7 +232,7 @@ def run():
         one.get_by_role('button', name='Cerrar sesión', exact=True).click()
         one.goto(BASE + '/portal/')
         expect(one).to_have_url(re.compile('/cuentas/login/'))
-        print('Browser: SMTP recovery, old-password rejection, single-use token, current-password change and logout passed.')
+        print('Browser: SMTP recovery, old-password rejection, single-use code, current-password change and logout passed.')
         browser.close()
 
 
@@ -238,5 +243,5 @@ if __name__ == '__main__':
         text = str(error)
         for account in ACCOUNTS.values():
             text = text.replace(account['password'], '[private]')
-        text = re.sub(r'(/cuentas/recuperar/)[^\s/]+/[^\s/]+', r'\1[private-token]', text)
+        text = re.sub(r'\b[0-9]{6}\b', '[código privado]', text)
         sys.exit('Browser check failed: ' + text)

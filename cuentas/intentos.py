@@ -19,6 +19,9 @@ LIMITES = {
     'login-ip': 20,          # fallos desde una misma IP, sumando todas las cuentas
     'clave-actual': 5,       # contraseña actual errada al cambiarla
     'recuperacion-ip': 5,    # solicitudes de recuperación desde una IP
+    'recuperacion-cuenta': 5,
+    'recuperacion-validar-ip': 30,
+    'recuperacion-validar-cuenta': 10,
     'cambio-correo': 5,      # solicitudes de cambio de correo de una cuenta
 }
 MENSAJE_BLOQUEO = ('Hiciste demasiados intentos. Por seguridad, espera 15 minutos antes de volver a intentarlo '
@@ -91,6 +94,19 @@ def excede(tipo, total):
     return total > LIMITES[tipo]
 
 
-def permitir(tipo, identificador):
+def permitir(tipo, identificador, *, exigir_redis=False):
     """Reserva el intento y responde si todavía está dentro del límite (para solicitudes, no contraseñas)."""
-    return not excede(tipo, reservar(tipo, identificador))
+    total = reservar(tipo, identificador)
+    return (total > 0 or not exigir_redis) and not excede(tipo, total)
+
+
+def enfriar(tipo, identificador, segundos):
+    """Aparta un plazo sin carrera entre peticiones; devuelve la espera restante o cero."""
+    try:
+        cliente, clave = _redis(tipo, identificador)
+        if cliente.set(clave, 1, nx=True, ex=segundos):
+            return 0
+        return max(1, cliente.ttl(clave))
+    except Exception:  # noqa: BLE001
+        logger.exception('No se pudo comprobar la espera de %s.', tipo)
+        return segundos

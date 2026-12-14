@@ -1,9 +1,7 @@
 from io import BytesIO
-import threading
 import warnings
 
 from django import forms
-from django.conf import settings
 from django.core.validators import RegexValidator
 from django.contrib.auth import password_validation
 from django.contrib.auth.hashers import make_password
@@ -120,31 +118,24 @@ class MunicipalPasswordChangeForm(NewPasswordHelpMixin, PasswordChangeForm):
 
 
 class MunicipalSetPasswordForm(NewPasswordHelpMixin, SetPasswordForm):
-    def save(self, commit=True):
-        user = super().save(commit=commit)
-        # Recuperar la contraseña con el enlace del correo es la salida del dueño ante una cuenta en pausa.
-        intentos.limpiar('login-cuenta', user.username)
-        return user
+    pass
 
 
 class MunicipalPasswordResetForm(PasswordResetForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['email'].help_text = 'Escribe el correo asociado a tu cuenta para recibir el enlace de recuperación.'
+        self.fields['email'].help_text = 'Escribe el correo asociado a tu cuenta.'
 
-    def save(self, *args, request=None, **kwargs):
-        # Límite por IP sin mirar si el correo existe: la respuesta en pantalla es siempre la misma.
-        if not intentos.permitir('recuperacion-ip', intentos.direccion(request)):
-            return None
-        return super().save(*args, request=request, **kwargs)
 
-    def send_mail(self, *args, **kwargs):
-        # El envío SMTP sale de la petición: el tiempo de respuesta no revela si el correo tiene cuenta.
-        if settings.EMAIL_BACKEND.endswith('locmem.EmailBackend'):
-            return super().send_mail(*args, **kwargs)
-        threading.Thread(target=super().send_mail, args=args, kwargs=kwargs, daemon=True,
-                         name='sgr-recuperacion').start()
-        return None
+class CodigoInput(forms.PasswordInput):
+    input_type = 'text'
+
+
+class CodigoRecuperacionForm(forms.Form):
+    codigo = forms.RegexField(label='Código de seis dígitos', regex=r'\A[0-9]{6}\Z', min_length=6, max_length=6,
+        help_text='Ingresa los seis números del código. Vence 10 minutos después del envío.',
+        error_messages={'invalid': 'Ingresa seis dígitos.'},
+        widget=CodigoInput(attrs={'inputmode': 'numeric', 'autocomplete': 'one-time-code', 'spellcheck': 'false'}))
 
 
 class ProfileForm(forms.ModelForm):

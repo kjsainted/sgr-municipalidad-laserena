@@ -229,6 +229,7 @@ class CasoSocial(RegistroDelegacion):
 
 
 class ActividadSGR(models.Model):
+    codigo = models.CharField('Código', max_length=30, null=True, blank=True, unique=True, editable=False)
     delegacion = models.ForeignKey('gestion.Delegacion', on_delete=models.PROTECT)
     responsable = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     item = models.ForeignKey('gestion.ItemMeta', on_delete=models.PROTECT)
@@ -266,14 +267,6 @@ class ActividadSGR(models.Model):
     class Meta:
         ordering = ['-fecha', '-pk']
         permissions = [('validar_delegado', 'Puede informar felicitaciones y registrar ausencias como delegado')]
-
-    @property
-    def codigo(self):
-        """Código de verificación de la matriz (ÁREA + mes + día + número): nombra la foto de respaldo."""
-        from .integrado import AREAS_VERIFICACION
-        if not self.pk:
-            return ''
-        return f'{AREAS_VERIFICACION.get(self.cargo, "SGR")}-{self.fecha:%m%d}-{self.pk}'
 
     @property
     def motivo_puntaje(self):
@@ -314,13 +307,15 @@ class ActividadSGR(models.Model):
 
     def save(self, *args, **kwargs):
         from django.contrib.auth import get_user_model
-        from .integrado import validar_fecha
+        from .integrado import AREAS_VERIFICACION, validar_fecha
+
         with transaction.atomic():
             # Serialize quota checks across workers, including different delegations.
             get_user_model().objects.select_for_update().get(pk=self.responsable_id)
+            actividades = type(self).objects
             if self._state.adding:
                 validar_fecha(self.fecha)
-                registros = type(self).objects.filter(responsable_id=self.responsable_id)
+                registros = actividades.filter(responsable_id=self.responsable_id)
                 if registros.filter(fecha=self.fecha).count() >= 7 or registros.filter(created_at__date=timezone.localdate()).count() >= 7:
                     raise ValidationError('El ingreso diario no puede superar siete actividades por funcionario.')
                 self.created_at = timezone.now()
@@ -329,8 +324,16 @@ class ActividadSGR(models.Model):
                 if not self.informado_por.has_perm('gestion.validar_delegado') or (
                     not self.informado_por.is_superuser and (not perfil or perfil.delegacion_id != self.delegacion_id)):
                     raise ValidationError('La felicitación debe ser informada por el delegado de la misma delegación.')
-            self.full_clean()
-            return super().save(*args, **kwargs)
+            # Los guardados posteriores conservan el código aunque cambien el cargo o la fecha.
+            self.codigo = (actividades.filter(pk=self.pk).values_list('codigo', flat=True).first()
+                           if self.pk is not None else None)
+            self.full_clean(exclude=['codigo'])
+            super().save(*args, **kwargs)
+            if self.codigo is None and not self._state.adding:
+                area = AREAS_VERIFICACION.get(self.cargo, 'SGR')
+                codigo = f'{area}-{self.fecha:%m%d}-{self.pk}'
+                actividades.filter(pk=self.pk).update(codigo=codigo)
+                self.codigo = codigo
 
 
 class AusenciaSGR(models.Model):

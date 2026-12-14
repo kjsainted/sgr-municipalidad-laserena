@@ -1,5 +1,6 @@
 import re
 from contextlib import contextmanager
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from random import Random
@@ -7,6 +8,7 @@ from random import Random
 import pytest
 from PIL import Image
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -201,3 +203,47 @@ def test_resultados_sgr_exige_evidencia_a_compromisos_web(client, mundo, setting
     decidir_evidencia(client, respaldo_historico, 'aprobada')
     client.force_login(operador)
     comprobar_indicadores_tubo(client, meta, realizadas=2, total=2, tasa=100)
+
+
+@pytest.mark.django_db
+def test_codigo_se_guarda_una_vez_y_es_unico(actividad):
+    otra = ActividadSGR.objects.create(
+        delegacion=actividad.delegacion, responsable=actividad.responsable, item=actividad.item,
+        cargo=actividad.cargo, fecha=actividad.fecha, descripcion='Otra visita',
+    )
+    codigo = f'SOC-{actividad.fecha:%m%d}-{actividad.pk}'
+    assert actividad.codigo == codigo
+    assert otra.codigo == f'SOC-{actividad.fecha:%m%d}-{otra.pk}'
+    assert codigo != otra.codigo
+
+    actividad.fecha -= timedelta(days=10)
+    actividad.cargo = 'compras'
+    actividad.codigo = 'CAMBIO-MANUAL'
+    actividad.save()
+    actividad.refresh_from_db()
+    assert actividad.cargo == 'compras'
+    assert actividad.fecha == otra.fecha - timedelta(days=10)
+    assert actividad.codigo == codigo
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ActividadSGR.objects.filter(pk=otra.pk).update(codigo=codigo)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('tipo', ['actividad', 'tubo'])
+def test_descarga_nombra_evidencia_con_codigo_del_destino(client, actividad, tipo):
+    destino = actividad
+    if tipo == 'tubo':
+        destino = GestionTubo.objects.create(
+            delegacion=actividad.delegacion, responsable=actividad.responsable,
+            nombre='Orientación en terreno', solicitante='Camila Rojas',
+        )
+    client.force_login(actividad.responsable)
+    evidencia = enviar_foto(client, tipo, destino)
+    descarga = client.get(reverse('gestion:evidencia_archivo', args=[evidencia.pk]))
+    try:
+        assert descarga.status_code == 200
+        assert descarga['Content-Disposition'] == f'inline; filename="evidencia-{destino.codigo}-{evidencia.pk}.jpg"'
+        assert destino.codigo not in evidencia.archivo.name
+    finally:
+        descarga.close()

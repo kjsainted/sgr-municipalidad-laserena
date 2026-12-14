@@ -100,8 +100,10 @@ def detalle(request, pk):
 @require_GET
 def archivo(request, pk):
     evidence = evidencia_autorizada(request.user, pk)
+    extension = '.png' if evidence.archivo.name.endswith('.png') else '.jpg'
+    nombre = f'evidencia-{evidence.destino.codigo}-{pk}{extension}'
     try:
-        response = FileResponse(evidence.archivo.open('rb'), filename=f'evidencia-{pk}' + ('.png' if evidence.archivo.name.endswith('.png') else '.jpg'))
+        response = FileResponse(evidence.archivo.open('rb'), filename=nombre)
     except FileNotFoundError as exc:
         raise Http404 from exc
     response['Cache-Control'] = 'private, no-store'

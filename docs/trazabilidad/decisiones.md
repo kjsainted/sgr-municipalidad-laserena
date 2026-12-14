@@ -9,3 +9,6 @@
 - Alcance móvil · Se usa la aplicación web instalable en /movil/ · Desarrollar una app nativa · Docente.
 - RF-014 / RN-009 · Los compromisos creados desde la web exigen una evidencia aprobada para sumar al quedar Realizados · Aplicar el requisito retroactivamente o clasificar por fecha · Docente.
 - RF-014 / RN-009 · Una aprobación propia o de una actividad de origen habilita el compromiso una sola vez · Contar cada aprobación por separado o exigir que el último envío esté aprobado · Docente.
+- RF-011 / RN-010 · El código ÁREA-MMDD-pk se fija al guardar el alta y las filas previas reciben el valor que mostraban antes de la migración · Recalcular el código al editar el cargo o la fecha · Docente.
+- RF-011 / RN-010 · El nombre de descarga incluye el código de la actividad o del tubo y el número de envío. La ruta privada del archivo conserva el UUID · Guardar físicamente el archivo con el código visible · Equipo responsable de operación.
+- RN-010 · El código único de la actividad permite vincular varios envíos con historial · Sobrescribir el envío anterior · Docente.

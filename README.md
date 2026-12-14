@@ -84,10 +84,10 @@ Cada cuenta ve únicamente su delegación. Un registro ajeno no se puede abrir, 
 | --- | --- |
 | **Atenciones ciudadanas** | Registro de cada atención con tipo, subatención, RUT y folio. Exportación a Excel con los filtros aplicados. |
 | **Consulta del vecino** | El vecino ve el estado de su atención con su folio y un código enviado por correo. |
-| **Tubo de trabajo** | Tablero de seguimiento con arrastrar y soltar, plazos, vencidos y avance por colaborador. Al escribir un RUT avisa si el solicitante es funcionario y cuál es su cargo. |
+| **Tubo de trabajo** | Tablero de seguimiento con arrastrar y soltar, plazos, vencidos y avance por colaborador. Al escribir un RUT avisa si el solicitante es funcionario y cuál es su cargo. Un compromiso nuevo de la web puede sumar al quedar Realizado y contar con evidencia aprobada. Los anteriores conservan su cálculo. |
 | **Cartas de oficina de partes** | Tablero propio para las cartas recibidas: pronunciamiento, derivación y estado. |
 | **Casos sociales** | Seguimiento de cada caso del gestor social: visita, informe y beneficio, con sus plazos. |
-| **Actividades SGR** | Registro diario por cargo, con código de verificación y motivo de puntaje visible. |
+| **Actividades SGR** | Registro diario por cargo, con código único e inmutable y motivo de puntaje visible. Las altas web requieren evidencia aprobada para sumar. |
 | **Resultados SGR** | Cumplimiento por ítem, semáforo del equipo, resultado de la delegación (hoja SALON) y metas individuales. |
 | **Organizaciones comunitarias** | Juntas de vecinos y organizaciones funcionales por delegación y subfamilia; la base entregada suma 2.687. |
 | **Usuarios** | Cuentas de la delegación con su ficha completa, cargo municipal y foto. |
@@ -194,12 +194,13 @@ El sistema está preparado para AWS EC2 con Nginx, HTTPS de Let's Encrypt, MySQL
 ## Calidad
 
 ```bash
-pytest tests_django                                 # más de 370 pruebas sobre MySQL y Redis reales
+pytest -q -p no:cacheprovider                        # regresión local con MySQL y Redis reales
 python manage.py makemigrations --check --dry-run   # el modelo y las migraciones coinciden
 python manage.py check --deploy                     # revisión de seguridad de Django
 ```
 
 - Las pruebas recorren permisos por rol, aislamiento entre delegaciones, reglas de la matriz, cálculos del semáforo, tiempo real y arrastre en el navegador.
+- El [registro del 14 de diciembre](docs/entrega-final/bitacora-pruebas.md#ejecucion-local-del-14-de-diciembre-de-2026) reúne 456 pruebas, con 448 aprobadas, 0 fallidas, 0 errores y 8 omitidas optativas.
 - Las páginas se revisaron en navegador a 375, 768, 1280 y 1600 px de ancho, sin errores de JavaScript ni elementos desbordados.
 - Los colores de texto cumplen el contraste mínimo de legibilidad (4,5:1).
 

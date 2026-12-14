@@ -112,6 +112,7 @@ erDiagram
         bigint id PK
         varchar codigo
         varchar codigo_anterior
+        boolean exige_evidencia
         varchar nombre
         datetime created_at
         datetime updated_at
@@ -158,6 +159,7 @@ erDiagram
     }
     ActividadSGR {
         bigint id PK
+        varchar codigo UK
         bigint delegacion FK
         bigint responsable FK
         bigint item FK

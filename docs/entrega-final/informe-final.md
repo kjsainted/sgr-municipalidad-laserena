@@ -3,7 +3,7 @@ Sistema de Gestión de Resultados
 
 Delegaciones municipales de La Serena
 
-Informe final · versión candidata del 13 de diciembre de 2026
+Informe final · versión candidata del 14 de diciembre de 2026
 
 | Dato | Identificación |
 |---|---|
@@ -12,8 +12,8 @@ Informe final · versión candidata del 13 de diciembre de 2026
 | Docente | Jorge Cortes |
 | Sección | TIHI43-P2-C1 |
 | Repositorio | github.com/kjsainted/sgr-municipalidad-laserena |
-| Código desplegado | 8ab66e52c0e43d5781b312fe1c08534f336a1715 |
-| Estado de la entrega | Versión operativa en AWS; PWA verificada con teléfono emulado. |
+| Código desplegado | 8ab66e52c0e43d5781b312fe1c08534f336a1715 (verificado el 13 de diciembre). [COMPLETAR: commit desplegado tras el merge final] |
+| Estado de la entrega | Versión candidata validada localmente el 14 de diciembre. PWA web instalable probada en teléfono emulado. |
 
 Las capturas y datos de demostración son sintéticos. El informe distingue implementación, pruebas locales y comprobaciones pendientes. La PWA es una aplicación web instalable de uso en línea; no se presenta como aplicación nativa.
 
@@ -42,9 +42,9 @@ Las capturas y datos de demostración son sintéticos. El informe distingue impl
 
 12. Anexos y matriz de trazabilidad
 
-Este documento consolida el producto actual. Los documentos de noviembre conservados en el repositorio son antecedentes, no evidencia de que la versión de diciembre esté desplegada. Los diagramas y capturas adjuntos corresponden a esta revisión.
+Esta versión documental incorpora la regresión local y la trazabilidad del 14 de diciembre. Las referencias a AWS y sus capturas corresponden a la revisión 8ab66e5 verificada el 13 de diciembre. [COMPLETAR: confirmación de despliegue]
 
-Criterio de estado: implementado significa que existe el flujo en el código; verificado localmente implica ejecución en esta sesión. Pendiente significa que falta implementación o una comprobación externa indicada expresamente.
+La matriz cita el código y la ejecución que respaldan cada estado. Una fila parcial conserva la brecha indicada, incluso cuando su prueba de cobertura aprobó. Los antecedentes de noviembre se conservan como referencia histórica.
 
 
 # 2. Resumen ejecutivo
@@ -64,6 +64,17 @@ La versión fue desplegada y verificada en https://sgr-32-202-143-19.sslip.io. S
 
 # 3. Requerimientos y funcionalidades
 
+| Estado | Filas |
+|---|---|
+| Completo, ejecutado | 54 |
+| Completo, pendiente de ejecución | 0 |
+| Parcial | 84 |
+| Pendiente | 10 |
+| Fuera de alcance | 0 |
+| Total | 148 |
+
+Las referencias R01–R10 agrupan las funciones descritas en el informe. La matriz canónica de la sección 12 contiene el estado y la evidencia de cada requisito.
+
 | ID | Necesidad | Estado | Relación con el producto |
 |---|---|---|---|
 | R01 | Autenticación y recuperación | Implementado | Sesión Django, token y límites de intentos; suites de cuentas. |
@@ -73,7 +84,7 @@ La versión fue desplegada y verificada en https://sgr-32-202-143-19.sslip.io. S
 | R05 | Revisión por coordinador | Implementado | Aprobar/rechazar, motivo, no autorrevisión y control de último envío. |
 | R06 | Resultados y métricas | Implementado | Meta ajustada, ponderación, semáforos y resultados por ámbito. |
 | R07 | Portal y consulta ciudadana | Implementado | Cuenta propietaria o consulta pública mediante folio/código. |
-| R08 | AWS operativo y versión identificable | Completo y verificado | HTTPS 200, commit 8ab66e5 y recorrido de evidencia comprobados en AWS. |
+| R08 | AWS operativo y versión identificable | Verificación del 13-12 | HTTPS 200 y recorrido de evidencia comprobados en AWS para 8ab66e5. |
 | R09 | Móvil físico e instalación | Parcialmente verificado | PWA y emulación probadas; cámara/instalación en teléfono físico pendientes. |
 | R10 | Documentación y evidencias | Preparado | Informe, manuales, diagramas, presentación y resultados de pruebas. |
 
@@ -96,6 +107,10 @@ El formulario acepta cámara o selector de archivos mediante un campo compatible
 Captura local en teléfono emulado: envío pendiente de revisión, con archivo privado.
 
 ![Captura local en teléfono emulado: envío pendiente de revisión, con archivo privado.](capturas/02-envio-movil.png)
+
+La PWA web instalable prepara la foto en el navegador del teléfono antes de enviarla. Reduce a JPEG si supera 2 MiB o si su lado mayor pasa de 1600 px. Si no logra preparar una foto grande, avisa y permite elegir otra. La carga admite JPEG y PNG. [PENDIENTE: admitir documentos PDF (RF-012)]
+
+Las actividades conservan su código único al editarse. En los compromisos nuevos del tubo registrados desde la web, el estado Realizado y una evidencia aprobada habilitan un aporte, sujeto a las demás reglas SGR. Los compromisos anteriores conservan su regla de cálculo.
 
 El rechazo exige una explicación. El reenvío conserva la evidencia anterior y abre una nueva revisión. Sin conexión se muestra un aviso explícito; no se promete guardado ni sincronización diferida. La PWA no almacena respuestas privadas en caché.
 
@@ -253,6 +268,8 @@ Relaciones principales del modelo implementado.
 
 El modelo detallado con atributos y multiplicidades está en diagramas/modelos_django.mmd y en el anexo modelo-datos.mmd. Perfil tiene relación 1:0..1 con User. Una evidencia corresponde exactamente a una actividad o un compromiso, nunca a ambos.
 
+Campos incorporados desde el 13 de diciembre en el anexo editable modelo-datos.mmd: GestionTubo.exige_evidencia (0018) y ActividadSGR.codigo (0019).
+
 
 # 5.4. Reglas de negocio y base de datos
 
@@ -289,20 +306,22 @@ No se incluye información de contraseñas ni tokens en este informe. Los nombre
 
 # 6.1. Pruebas básicas basadas en OWASP
 
-Referencia de clasificación: OWASP Top 10 2021. Se declara la edición para que la correspondencia sea verificable. Resultados de la suite final se detallan en el capítulo 10; las categorías sin ejecución específica se consignan expresamente.
+Se aplicó la clasificación OWASP Top 10 (2021) a la comprobación local del 14 de diciembre. El registro detalla los controles, las pruebas asociadas y el alcance de cada resultado.
+
+[Registro OWASP A01–A10 en la bitácora](https://github.com/kjsainted/sgr-municipalidad-laserena/blob/main/docs/entrega-final/bitacora-pruebas.md#owasp-top-10-2021)
 
 | Categoría | Evaluación realizada | Evidencia / límite |
 |---|---|---|
-| A01 · Control de acceso | IDs ajenos, permisos de escritura, CSRF y autorrevisión. | test_authorization, test_crud, test_evidencias. |
-| A02 · Criptografía | Configuración Django de cookies/HTTPS y fotos privadas. | check --deploy bajo configuración de producción. Certificado Let’s Encrypt vigente y HTTPS comprobado en AWS. |
-| A03 · Inyección | XSS en descripción de evidencia y fórmulas en Excel. | Escape comprobado y celda de texto. SQL usa ORM; sin pentest SQL externo. |
-| A04 · Diseño inseguro | Separación autor/revisor y bloqueo de revisión obsoleta. | test_evidencias; no aprobación propia ni reescritura de decisión. |
-| A05 · Configuración | Hosts, DEBUG, cookies y protección de archivos. | test_configuration, test_host_no_permitido y check --deploy. |
-| A06 · Componentes | Versiones fijadas en requirements.txt. | Inventario documentado; escaneo CVE no ejecutado. |
-| A07 · Autenticación | Límites de intentos, cambio/recuperación y sesiones. | Suites de cuentas, límite de intentos y consulta pública. |
-| A08 · Integridad | Archivo falso rechazado y autorización revalidada en servidor. | test_evidencias. Sin validación de cadena de suministro firmada. |
-| A09 · Registro y monitoreo | Autor/fecha en transiciones y revisiones. | Historial verificado; alertas centralizadas de producción pendientes. |
-| A10 · SSRF | El nuevo flujo recibe archivos, no URLs a descargar. | Revisión de diseño; prueba SSRF activa no ejecutada. |
+| A01 · Control de acceso | Ámbito, CSRF, autorrevisión y acceso anónimo a /movil/. | Pruebas aprobadas. Objetos ajenos ocultos y redirección a ingreso en Daphne. |
+| A02 · Criptografía | Configuración de cookies y entrega privada de archivos. | Chequeos aprobados. TLS operativo y cifrado en reposo quedan sin evaluar el 14-12. |
+| A03 · Inyección | Escape en evidencia y texto en celdas de XLSX. | Pruebas aprobadas. Inyección SQL activa sin evaluar. |
+| A04 · Diseño inseguro | Bloqueo del destino y revisión del último envío. | Pruebas aprobadas. Se deniegan autorrevisión, revisión obsoleta y edición de decisiones. |
+| A05 · Configuración | Hosts, cabeceras y protección de /media/. | Chequeos aprobados. Daphne local respondió 404 para /media/. Nginx se revisó en código. |
+| A06 · Componentes | Inventario de dependencias Python. | Coincidieron siete versiones. CVE y vigencia de versiones sin evaluar. |
+| A07 · Autenticación | Límite de intentos y recuperación con token de un solo uso. | Pruebas aprobadas. También se comprobó continuidad del ingreso ante caída de Redis. MFA sin evaluar. |
+| A08 · Integridad | Formato y tamaño de fotos, permiso de carga y guardado atómico. | Pruebas aprobadas. Cadena de suministro firmada sin evaluar. |
+| A09 · Registro y monitoreo | Historial de transiciones y decisiones de evidencia. | Pruebas aprobadas. Auditoría general, alertas y monitoreo centralizado sin evaluar. |
+| A10 · SSRF | Revisión del flujo de carga y persistencia local. | El flujo recibe archivos multipart. La prueba activa y el resto de la aplicación quedan sin evaluar. |
 
 
 # 7. Trabajo colaborativo
@@ -320,7 +339,14 @@ Integrantes informados por el equipo: Keoni Vergara, Claudio Romo y Harold Conch
 | zoroikami | a4891b0 | Filtro de fechas del portal ciudadano. |
 | zoroikami | 65248ad | Interfaz y precarga de roles/permisos. |
 
-PR de referencia: #25 y #27, visibles en el historial del repositorio. Las contribuciones de esta sesión son asistencia de Codex y deben presentarse como tales; no prueban revisión entre compañeros ni sustituyen la participación de los tres integrantes.
+El historial registra los PR #25, #27 y #29. El PR #29 se integró el 13 de diciembre en c4a4004. El corte de trabajo del 14 de diciembre parte de 5c7e0e0 en main y registra los siguientes commits locales.
+
+| Rama | Commits | Cambios del 14 de diciembre |
+|---|---|---|
+| feature/evidencias-cierre | 0b6841c · 57019e1 · 62f1d77 | Reducción de fotos, evidencia en compromisos web y código inmutable de actividades. |
+| docs/trazabilidad-final | 16b4eaf · dc94554 | Bitácora con regresión y comprobaciones OWASP, y matriz canónica de trazabilidad. |
+
+La rama documental parte de feature/evidencias-cierre. Al corte del informe ambas ramas siguen pendientes de integración. El trabajo de estas ramas contó con asistencia de Codex.
 
 Procedimiento para completar evidencia individual: mostrar el commit o PR, describir el problema, explicar el cambio y su prueba. Adjuntar el registro de tareas real si el equipo dispone de uno; no se inventó una bitácora histórica de asignaciones.
 
@@ -358,13 +384,13 @@ Resultado local de la actividad de demostración tras aprobación.
 
 1. Iniciar sesión y abrir Trabajo en terreno. La pantalla muestra las actividades y compromisos del responsable.
 
-2. Registrar la actividad con fecha, cargo, ítem, solicitante y teléfono. Al guardarla queda pendiente de evidencia/revisión.
+2. Registrar la actividad con fecha, cargo, ítem, solicitante y teléfono. Al guardarla queda pendiente y recibe un código ÁREA-MMDD-pk que se conserva al editarla.
 
-3. Abrir Adjuntar evidencia, tomar o seleccionar una imagen JPEG/PNG de hasta 2 MiB y escribir una descripción representativa.
+3. Abrir Adjuntar evidencia, tomar o seleccionar una foto JPEG o PNG y escribir una descripción. El navegador del teléfono intenta reducir las fotos que superan 2 MiB o 1600 px de lado mayor. Si la preparación falla, elegir otra foto.
 
 4. Pulsar Enviar evidencia. Consultar la decisión; si se rechaza, corregir el respaldo mediante Enviar nueva evidencia.
 
-5. Abrir el compromiso en Tubo de trabajo, avanzar el estado permitido y registrar observaciones. La evidencia no cambia ese estado automáticamente.
+5. Abrir el compromiso en Tubo de trabajo y registrar el cambio de estado. Si se creó desde la web con la regla nueva, suma una vez cuando está Realizado y tiene una evidencia aprobada, propia o de una actividad de origen, si cumple las demás reglas. Los anteriores conservan su cálculo.
 
 Captura de la versión actual en entorno local; datos y cuentas sintéticos.
 
@@ -375,11 +401,11 @@ Captura de la versión actual en entorno local; datos y cuentas sintéticos.
 
 1. Iniciar sesión con el perfil Coordinador y abrir Trabajo en terreno.
 
-2. En Evidencias por revisar, abrir el envío más reciente. Revisar la fotografía, descripción, autor y compromiso o actividad.
+2. En Evidencias por revisar, abrir el envío más reciente. Revisar foto, descripción, autor y destino. El nombre de descarga incluye el código del destino y el número de envío.
 
-3. Seleccionar Aprobar o Rechazar. Para rechazar, indicar qué debe corregir el funcionario; guardar la revisión.
+3. Seleccionar Aprobar o Rechazar. Para rechazar, registrar el motivo y guardar. El funcionario puede reenviar la foto corregida. [PENDIENTE: decisión independiente «Solicitar corrección» (RF-013)]
 
-4. Consultar Resultados SGR, seleccionar funcionario y trimestre, y pulsar Consultar. Revisar meta, avance y observaciones.
+4. Consultar Resultados SGR para comprobar el avance. En el tubo, el funcionario cambia el estado y la aprobación habilita el cómputo del compromiso nuevo cuando ya está Realizado y cumple las demás reglas.
 
 5. No revisar un envío propio. Una decisión final permanece en el historial y un nuevo respaldo requiere un reenvío.
 
@@ -514,22 +540,24 @@ La instancia es t3.small (2 vCPU y 2 GiB de RAM), con disco de 20 GiB. Es un amb
 
 Objetivo: comprobar acceso, integridad del registro, revisión de evidencia, efecto en resultados y experiencia móvil. Se usa MySQL y Redis reales con una base de pruebas aislada; los recorridos de navegador emplean datos ficticios.
 
-Resultado final de pytest: 446 aprobadas, 0 fallidas, 0 errores y 0 omitidas, de 446 pruebas recogidas.
+El XML de la regresión local del 14 de diciembre sobre 62f1d77 registra 448 aprobadas, 0 fallidas, 0 errores y 8 omitidas, de 456 pruebas recogidas. Duró 208,16 s. Las ocho omisiones corresponden a recorridos optativos.
 
 | Prueba / grupo | Esperado | Resultado registrado |
 |---|---|---|
-| Suite tests_django | Regresión de reglas, permisos, cálculos y navegador.  | 446 aprobadas, 0 fallidas, 0 errores y 0 omitidas, de 446 pruebas recogidas |
-| Evidencias y reglas asociadas | Carga privada; revisión; estado; hitos del caso. | 21 casos de evidencias y 9 de reglas; resultado incluido en la suite final. |
-| Recorrido móvil/escritorio | Rechazo, reenvío, aprobación y resultado correcto. | 6 comprobaciones aprobadas; sin errores JavaScript en ese recorrido. |
+| Evidencias y reglas asociadas | Carga privada, revisión, código inmutable y cálculo del tubo. | Pruebas incluidas en la suite del 14-12. Chromium a 375 px cubrió el envío de una foto grande reducida. |
+| Recorrido móvil/escritorio | Rechazo, reenvío, aprobación y resultado correcto. | 6 comprobaciones aprobadas en el recorrido local del 13-12. |
 | Métricas del caso | 1 actividad / meta 80 = 1,25%. | Interfaz muestra 1,3% por redondeo a un decimal. |
-| Responsive / conexión | Sin desbordamiento y sin caché privada. | 375/768/1280 px y aviso sin conexión comprobados. |
-| Esquema y configuración | Sin migraciones pendientes ni advertencias de producción. | makemigrations --check y check --deploy aprobados con configuración apropiada. |
-| AWS | HTTP 200 y commit correcto. | Aprobado: HTTPS 200, commit 8ab66e5 y 7 comprobaciones del recorrido en AWS. |
-| GitHub Actions | Ejecutar pipeline remoto. | No inició por restricción administrativa de la cuenta; sin pasos ni resultados. |
+| Esquema y configuración | Coherencia de migraciones y chequeo de producción. | Migraciones 0018 y 0019 verificadas en la regresión del encargo 1. check --deploy del 14-12 sin advertencias. |
+| AWS · 13-12 | HTTP 200 y commit identificable. | HTTPS 200, commit 8ab66e5 y 7 comprobaciones en el recorrido registrado. |
+| GitHub Actions · 13-12 | Ejecutar pipeline remoto. | La restricción administrativa de la cuenta impidió iniciar la ejecución registrada. |
 | Pruebas heredadas | Validadores Python y JavaScript. | 2 unittest y 2 pruebas Node aprobadas. |
-| Teléfono físico | Instalar y capturar desde cámara real. | No ejecutada; emulación no sustituye dispositivo físico. |
+| DEMO-09 · Daphne local | Salud, acceso móvil, manifiesto, service worker y acceso a /media/. | 5 de 5 comprobaciones HTTP aprobadas el 14-12. |
 
-Evidencias: pruebas/suite-final.xml, resultado-navegador.json, aws/resultado-navegador.json, capturas y bitácora. Las pruebas que se omitan o fallen en el XML mantienen ese estado; no se presentan como aprobadas.
+[PENDIENTE: ejecutar DEMO-01 a DEMO-08 y DEMO-10]. Incluyen PWA y cámara en teléfono físico, revisión y reenvío, compromiso con evidencia, cierre tardío, caso social, permisos y exportación, cuentas sintéticas, coordinación y catálogos.
+
+[Casos de demostración en la bitácora](https://github.com/kjsainted/sgr-municipalidad-laserena/blob/main/docs/entrega-final/bitacora-pruebas.md#casos-manuales-de-la-demo)
+
+El resultado de la suite se conserva en pruebas/suite-final.xml. Los recorridos del 13 de diciembre tienen sus propios archivos JSON y capturas.
 
 
 # 10.1. Hallazgos, correcciones y repetición
@@ -562,6 +590,19 @@ Recomendaciones: comprobar la URL antes de la exposición y ensayar con cuentas 
 
 # 12. Anexos y matriz de trazabilidad
 
+| Estado | Filas |
+|---|---|
+| Completo, ejecutado | 54 |
+| Completo, pendiente de ejecución | 0 |
+| Parcial | 84 |
+| Pendiente | 10 |
+| Fuera de alcance | 0 |
+| Total | 148 |
+
+[Matriz canónica de trazabilidad (Markdown)](https://github.com/kjsainted/sgr-municipalidad-laserena/blob/main/docs/trazabilidad/matriz.md)
+
+[Matriz canónica de trazabilidad (CSV)](https://github.com/kjsainted/sgr-municipalidad-laserena/blob/main/docs/trazabilidad/matriz.csv)
+
 | Necesidad | Artefacto / caso | Evidencia |
 |---|---|---|
 | R01–R02 | cuentas, access, delegation · CU01 | test_accounts, test_authorization, test_delegation_roles. |
@@ -569,7 +610,7 @@ Recomendaciones: comprobar la URL antes de la exposición y ensayar con cuentas 
 | R04–R05 | models_evidencias, evidencias, views_evidencias · CU04–CU05 | test_evidencias; check_evidencias; capturas 02–04. |
 | R06 | integrado, views_integrado · CU06 | test_salon_delegacion, test_sgr_completo; captura 05. |
 | R07 | public_views, portal · CU08 | test_public_consultation, test_client_readonly. |
-| R08 | Dockerfile, deploy, deploy_ec2.sh · CU09 | HTTPS y commit comprobados; pruebas y capturas en aws/. |
+| R08 | Dockerfile, deploy, deploy_ec2.sh · CU09 | HTTPS y commit 8ab66e5 comprobados el 13-12. Capturas en aws/. |
 | R09 | pwa.py, manifest y service worker | Recorrido Chromium con móvil emulado; teléfono físico pendiente. |
 | R10 | Informe, presentación, diagramas y bitácora | Paquete de entrega de esta revisión. |
 

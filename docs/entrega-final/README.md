@@ -1,26 +1,31 @@
 # Entrega final · versión candidata
 
-Fecha de preparación: 13 de diciembre de 2026. Equipo: Keoni Vergara, Claudio Romo y Harold Concha.
+Versión documental del 14 de diciembre de 2026. Equipo: Keoni Vergara, Claudio Romo y Harold Concha.
 Docente: Jorge Cortes. Asignatura: Proyecto Integrado. Sección: TIHI43-P2-C1.
 
 ## Alcance verificado
 
-La nueva ruta `/movil/` es una **PWA (aplicación web instalable)**, con acceso autenticado y uso en línea.
-Permite adjuntar fotografías JPEG/PNG de hasta 2 MiB a una actividad o a un compromiso del tubo.
-La foto se decodifica completamente y se vuelve a codificar; se descartan nombres originales y metadatos.
+La ruta `/movil/` es una **PWA web instalable** con acceso autenticado y uso en línea.
+Permite adjuntar fotografías JPEG o PNG a una actividad o un compromiso del tubo. El navegador intenta
+reducir a JPEG las fotos que superan 2 MiB o 1600 px de lado mayor. Si la preparación falla, muestra
+un aviso. El servidor valida el archivo de hasta 2 MiB y lo recodifica, descartando nombres originales y metadatos.
 El archivo se sirve exclusivamente por una vista privada. Nginx sigue bloqueando `/media/`.
 
 El responsable envía la evidencia. El coordinador, con `gestion.revisar_evidencia`, decide si la aprueba o
 rechaza; el rechazo exige motivo. No se admite autorrevisión. Cada reenvío crea un antecedente nuevo y
 solo el envío más reciente puede decidirse; una decisión ya emitida no se sobrescribe.
 
-Las actividades nuevas registradas desde la web quedan pendientes y no suman hasta aprobar la evidencia.
+Las actividades nuevas registradas desde la web quedan pendientes y suman cuando se aprueba la evidencia
+y se cumplen las demás reglas SGR. Cada actividad tiene un código fijo que también identifica sus descargas.
 La migración conserva los estados de las actividades históricas. Al adjuntar evidencia a una actividad
 histórica, esta también pasa a revisión. Las reglas de nombre, teléfono, acción realizada, cargo y meta
 siguen aplicándose: aprobar una foto no garantiza puntaje si otra regla no se cumple.
 
-En el tubo, aprobar una evidencia no cambia automáticamente el estado del compromiso: el funcionario
-actualiza el seguimiento por el recorrido existente. El historial conserva autor, fecha y observación.
+En el tubo, el funcionario actualiza el estado. Un compromiso nuevo registrado desde la web puede aportar
+una vez, al estar Realizado y tener una evidencia aprobada propia o de su actividad de origen, siempre que
+cumpla las demás reglas. Los compromisos anteriores conservan su cálculo. El historial registra autor, fecha
+y observación. La opción independiente «Solicitar corrección» queda pendiente en RF-013. Tras un rechazo
+con motivo, el responsable puede reenviar el respaldo.
 
 La PWA no guarda páginas privadas ni fotografías en caché. Sin conexión informa que no se guardó nada.
 No incluye sincronización diferida, paquete APK/IPA ni publicación en tiendas. La instalación y cámara
@@ -55,27 +60,28 @@ python tests_browser/check_evidencias.py
 
 El último script utiliza Chromium local en `/usr/bin/chromium`; `CHROMIUM_PATH` permite elegir otra ruta.
 `SGR_BASE_URL` admite únicamente localhost/127.0.0.1 para impedir cambios accidentales en producción.
-La suite ampliada se ejecutó con `SGR_RUN_FULL_QA=1 SGR_RUN_REALTIME_QA=1 SGR_RUN_FORM_HELP_QA=1`
-y Chromium de Playwright instalado: **446 aprobadas, 0 fallos, 0 errores y 0 omitidas**.
-GitHub Actions no pudo iniciar por una restricción administrativa de la cuenta; no se declara CI remoto aprobado.
-La evidencia detallada se adjunta en el informe, archivos XML/JSON y bitácora.
+El [XML del 14 de diciembre](pruebas/suite-final.xml) registra **448 aprobadas, 0 fallidas, 0 errores y
+8 omitidas de 456 recolectadas** y cubre la preparación de una foto grande en Chromium. La
+[bitácora](bitacora-pruebas.md#ejecucion-local-del-14-de-diciembre-de-2026) detalla las omisiones optativas,
+la regresión, OWASP y los nueve casos manuales por ejecutar. La ejecución de GitHub Actions registrada
+el 13 de diciembre no se inició por una restricción administrativa de la cuenta.
 
-## Despliegue verificado
+## Despliegue verificado el 13 de diciembre
 
-URL vigente: **https://sgr-32-202-143-19.sslip.io**. Ruta móvil: `/movil/`.
-Código en ejecución: `8ab66e52c0e43d5781b312fe1c08534f336a1715`.
+URL comprobada: **https://sgr-32-202-143-19.sslip.io**. Ruta móvil: `/movil/`.
+Código verificado: `8ab66e52c0e43d5781b312fe1c08534f336a1715`. [COMPLETAR: confirmación de despliegue]
 
 El 13 de diciembre se respaldaron MySQL, `media/`, configuración y certificado de la instancia existente.
 Se desplegó esta revisión, se aplicaron las migraciones hasta 0017, se recopilaron estáticos y se emitió
 un certificado Let's Encrypt para la IP actual. Se actualizó la renovación TLS diaria y se recreó Nginx
 para que resolviera la nueva dirección interna del contenedor web.
 
-`/api/health/` responde 200 con el commit esperado. MySQL, Redis, SMTP Mailpit, las migraciones y
+`/api/health/` respondió 200 con el commit esperado. MySQL, Redis, SMTP Mailpit, las migraciones y
 `check --deploy` se verificaron en AWS. El recorrido de navegador pasó **7 comprobaciones** con las
 cuentas sintéticas de la funcionaria y la coordinadora, incluida la conexión WebSocket.
 El correo está capturado en Mailpit; no se acredita entrega a buzones externos.
 
-Las cinco cuentas están habilitadas. Sus contraseñas quedan en `/opt/sgr/.private/presentacion.json`,
+En la revisión del 13 de diciembre se habilitaron cinco cuentas sintéticas. Sus contraseñas quedaron en `/opt/sgr/.private/presentacion.json`,
 accesible solo por administración del servidor; no se incluyen en el repositorio ni en los documentos.
 Los respaldos previos están en `/opt/sgr/.private/backups/final-20261213/`.
 

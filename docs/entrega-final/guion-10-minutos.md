@@ -2,7 +2,7 @@
 
 Equipo: Keoni Vergara, Harold Concha y Claudio Romo. Docente: Jorge Cortes. Sección: TIHI43-P2-C1.
 
-Antes del ensayo: verificar AWS, preparar sesiones independientes, foto sintética y caso. Si la actividad ya está aprobada por un ensayo anterior, enviar otra evidencia: vuelve a pendiente y recupera el puntaje al aprobarse; no se duplica la actividad. Confirmar que PWA cumple el formato móvil esperado. URL comprobada: https://sgr-32-202-143-19.sslip.io. Revisarla antes del ensayo, pues la IP del laboratorio puede cambiar al detener/reiniciar la instancia.
+Antes del ensayo, preparar sesiones independientes, una foto sintética y una actividad. Si ya fue aprobada en un ensayo, enviar otra evidencia para que vuelva a pendiente y recupere el puntaje al aprobarse. Confirmar que la PWA cumple el formato móvil esperado. La URL de AWS comprobada el 13 de diciembre fue https://sgr-32-202-143-19.sslip.io con el commit 8ab66e5. [COMPLETAR: confirmación de despliegue]
 
 ## Keoni · 0:00–0:50 · Un registro común para seguir resultados
 
@@ -18,19 +18,19 @@ Presentar únicamente este caso. Tener listas las sesiones de funcionaria y coor
 
 ## Harold · 2:10–6:40 · Demostración en vivo
 
-Cambiar al sistema AWS verificado antes de exponer. Mostrar actor, compromiso, carga y aprobación. La captura corresponde al ensayo en AWS; realizar el recorrido en vivo durante la exposición. Si hay tiempo, mostrar rechazo con motivo y reenvío.
+Abrir la instancia preparada para la exposición y mostrar el código de la actividad. Cargar la foto y aprobar la evidencia de esa actividad desde la otra sesión. La captura corresponde al ensayo de AWS del 13 de diciembre. Si hay tiempo, mostrar rechazo con motivo y reenvío.
 
 ## Claudio · 6:40–8:10 · Qué significa el resultado
 
-Mostrar el indicador y explicar la fórmula. Diferenciar avance de una actividad, estado del compromiso y resultado ponderado de la delegación. Aclarar que son datos sintéticos.
+Mostrar el indicador de la actividad y explicar la fórmula con datos sintéticos. En el tubo, un compromiso nuevo de la web suma una vez si está Realizado, tiene evidencia aprobada propia o de su actividad de origen y cumple las demás reglas SGR. Los compromisos anteriores conservan su cálculo.
 
 ## Claudio · 8:10–8:50 · Pruebas y evidencia
 
-Las 446 pruebas corresponden a la ejecución local con MySQL y Redis reales. GitHub Actions no inició por una restricción administrativa de la cuenta; no se declara CI remoto aprobado. Mostrar una evidencia de la bitácora, no leer todos los casos.
+Citar la regresión del 14 de diciembre con MySQL y Redis locales. En Chromium se probó el envío de una foto grande reducida. Mostrar una evidencia de la bitácora.
 
 ## Keoni · 8:50–9:20 · Estado real de la entrega
 
-Indicar lo que se verificó en AWS y diferenciarlo de la instalación y cámara física pendientes. La solución móvil es PWA; no hay APK ni IPA.
+La comprobación en AWS corresponde al commit 8ab66e5. La instalación y cámara en teléfono físico, la aceptación académica de la PWA y la confirmación del despliegue final quedan pendientes.
 
 ## Claudio · 9:20–10:00 · Decisiones con trazabilidad
 
@@ -48,4 +48,6 @@ Cerrar dentro de los diez minutos. Los cinco minutos de preguntas son independie
 
 - ¿Qué cambió con el nuevo flujo? Las actividades nuevas de la web esperan evidencia/revisión; las históricas conservan su estado.
 
-- ¿Qué queda por validar? Instalación/cámara en teléfono físico, aceptación del formato PWA y correo externo; AWS y el recorrido en navegador ya se comprobaron.
+- ¿Cuándo suma un compromiso del tubo? Si es nuevo y se creó desde la web, suma una vez al quedar Realizado y tener evidencia aprobada propia o de su actividad de origen, siempre que cumpla las demás reglas SGR. Los compromisos anteriores conservan su cálculo.
+
+- ¿Qué queda por validar? Instalación y cámara en teléfono físico, aceptación del formato PWA, correo externo y despliegue final. El recorrido de AWS del 13 de diciembre se hizo con 8ab66e5.

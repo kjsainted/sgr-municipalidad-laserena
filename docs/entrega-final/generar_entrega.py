@@ -17,6 +17,13 @@ OUT.mkdir(exist_ok=True)
 tests=ET.parse(DOC/'pruebas/suite-final.xml').getroot().find('testsuite')
 nt=int(tests.get('tests')); nf=int(tests.get('failures')); ne=int(tests.get('errors')); ns=int(tests.get('skipped'))
 result=f'{nt-nf-ne-ns} aprobadas, {nf} fallidas, {ne} errores y {ns} omitidas, de {nt} pruebas recogidas'
+matrix_summary = (ROOT / 'docs/trazabilidad/matriz.md').read_text(encoding='utf-8').split('| Estado | Filas |\n', 1)[1]
+matrix_totals = [
+    [cell.strip().strip('*') for cell in row.strip().strip('|').split('|')]
+    for row in matrix_summary.split('\n\n', 1)[0].splitlines()[1:]
+]
+github_main = 'https://github.com/kjsainted/sgr-municipalidad-laserena/blob/main/'
+test_log_url = github_main + 'docs/entrega-final/bitacora-pruebas.md'
 font_dir = Path(os.environ.get('SGR_FONT_DIR', '/usr/share/fonts/truetype/dejavu'))
 pdfmetrics.registerFont(TTFont('DV', str(font_dir / 'DejaVuSans.ttf')))
 pdfmetrics.registerFont(TTFont('DVB', str(font_dir / 'DejaVuSans-Bold.ttf')))
@@ -27,8 +34,12 @@ styles.add(ParagraphStyle(name='HeadingSGR',fontName='DVB',fontSize=16,leading=2
 styles.add(ParagraphStyle(name='SmallSGR',fontName='DV',fontSize=7.6,leading=10.5,spaceAfter=6))
 styles.add(ParagraphStyle(name='CellSGR',fontName='DV',fontSize=8,leading=11))
 story=[]; md=[]; page_titles=[]
-def p(text,style='BodySGR'):
-    story.append(Paragraph(escape(text).replace('\n','<br/>'),styles[style]));md.append(text+'\n')
+def p(text,style='BodySGR',*,link=None):
+    pdf_text = escape(text).replace('\n','<br/>')
+    if link:
+        pdf_text = f'<link href="{escape(link)}" color="#8B1D19">{pdf_text}</link>'
+        text = f'[{text}]({link})'
+    story.append(Paragraph(pdf_text,styles[style]));md.append(text+'\n')
 def title(text,new=True):
     if new:story.append(PageBreak())
     story.append(Paragraph(escape(text),styles['HeadingSGR']));md.append('\n# '+text+'\n');page_titles.append(text)
@@ -47,18 +58,19 @@ def pic(path,caption,maxh=135*mm):
 story.append(Spacer(1,25*mm))
 p('SGR\nSistema de Gestión de Resultados','TitleSGR')
 p('Delegaciones municipales de La Serena','HeadingSGR')
-p('Informe final · versión candidata del 13 de diciembre de 2026')
+p('Informe final · versión candidata del 14 de diciembre de 2026')
 table(['Dato','Identificación'],[
 ('Asignatura','Proyecto Integrado · INACAP La Serena'),('Integrantes','Keoni Vergara · Claudio Romo · Harold Concha'),
 ('Docente','Jorge Cortes'),('Sección','TIHI43-P2-C1'),('Repositorio','github.com/kjsainted/sgr-municipalidad-laserena'),
-('Código desplegado','8ab66e52c0e43d5781b312fe1c08534f336a1715'),('Estado de la entrega','Versión operativa en AWS; PWA verificada con teléfono emulado.')],[40*mm,134*mm])
+('Código desplegado','8ab66e52c0e43d5781b312fe1c08534f336a1715 (verificado el 13 de diciembre). [COMPLETAR: commit desplegado tras el merge final]'),
+('Estado de la entrega','Versión candidata validada localmente el 14 de diciembre. PWA web instalable probada en teléfono emulado.')],[40*mm,134*mm])
 p('Las capturas y datos de demostración son sintéticos. El informe distingue implementación, pruebas locales y comprobaciones pendientes. La PWA es una aplicación web instalable de uso en línea; no se presenta como aplicación nativa.')
 
 title('1. Índice y control documental')
 for s in ['2. Resumen ejecutivo','3. Requerimientos y funcionalidades','4. Diseño de interfaces','5. Documentación técnica y casos de uso','6. Seguridad','7. Trabajo colaborativo','8. Manual de usuario por perfil','9. Configuración, instalación y despliegue','10. Plan y resultados de pruebas','11. Conclusiones y recomendaciones','12. Anexos y matriz de trazabilidad']:
     p(s);story[-1]._index_heading=s
-p('Este documento consolida el producto actual. Los documentos de noviembre conservados en el repositorio son antecedentes, no evidencia de que la versión de diciembre esté desplegada. Los diagramas y capturas adjuntos corresponden a esta revisión.')
-p('Criterio de estado: implementado significa que existe el flujo en el código; verificado localmente implica ejecución en esta sesión. Pendiente significa que falta implementación o una comprobación externa indicada expresamente.')
+p('Esta versión documental incorpora la regresión local y la trazabilidad del 14 de diciembre. Las referencias a AWS y sus capturas corresponden a la revisión 8ab66e5 verificada el 13 de diciembre. [COMPLETAR: confirmación de despliegue]')
+p('La matriz cita el código y la ejecución que respaldan cada estado. Una fila parcial conserva la brecha indicada, incluso cuando su prueba de cobertura aprobó. Los antecedentes de noviembre se conservan como referencia histórica.')
 
 title('2. Resumen ejecutivo')
 p('El problema municipal descrito en los antecedentes es la dispersión del registro de atenciones, compromisos y resultados en planillas. Esto dificulta seguir responsables y plazos, consolidar la matriz SGR y conocer el cumplimiento de cada delegación. El proyecto centraliza estos datos y aplica reglas comunes en el servidor.')
@@ -69,6 +81,8 @@ p('La demostración utiliza una funcionaria ficticia, Camila Rojas, y una meta d
 p('La versión fue desplegada y verificada en https://sgr-32-202-143-19.sslip.io. Se comprobaron HTTPS, salud con commit identificable, WebSocket y el recorrido de evidencia con sesiones separadas. Queda por comprobar la instalación/cámara en teléfono físico y confirmar con el docente la aceptación de PWA como formato móvil.')
 
 title('3. Requerimientos y funcionalidades')
+table(['Estado','Filas'],matrix_totals,[134*mm,40*mm])
+p('Las referencias R01–R10 agrupan las funciones descritas en el informe. La matriz canónica de la sección 12 contiene el estado y la evidencia de cada requisito.')
 requirements=[
 ('R01','Autenticación y recuperación','Implementado','Sesión Django, token y límites de intentos; suites de cuentas.'),
 ('R02','Roles y delegación','Implementado','Autorización por acción y consultas acotadas; objetos ajenos ocultos.'),
@@ -77,7 +91,7 @@ requirements=[
 ('R05','Revisión por coordinador','Implementado','Aprobar/rechazar, motivo, no autorrevisión y control de último envío.'),
 ('R06','Resultados y métricas','Implementado','Meta ajustada, ponderación, semáforos y resultados por ámbito.'),
 ('R07','Portal y consulta ciudadana','Implementado','Cuenta propietaria o consulta pública mediante folio/código.'),
-('R08','AWS operativo y versión identificable','Completo y verificado','HTTPS 200, commit 8ab66e5 y recorrido de evidencia comprobados en AWS.'),
+('R08','AWS operativo y versión identificable','Verificación del 13-12','HTTPS 200 y recorrido de evidencia comprobados en AWS para 8ab66e5.'),
 ('R09','Móvil físico e instalación','Parcialmente verificado','PWA y emulación probadas; cámara/instalación en teléfono físico pendientes.'),
 ('R10','Documentación y evidencias','Preparado','Informe, manuales, diagramas, presentación y resultados de pruebas.')]
 table(['ID','Necesidad','Estado','Relación con el producto'],requirements,[13*mm,43*mm,36*mm,82*mm])
@@ -89,6 +103,8 @@ pic(Path('capturas/04-aprobacion-web.png'),'Captura local: evidencia aprobada en
 p('El formulario acepta cámara o selector de archivos mediante un campo compatible con teléfonos. La captura nativa depende del navegador y debe probarse en el dispositivo final. Se revisó que las páginas nuevas no desborden horizontalmente a 375, 768 y 1280 px.')
 title('4.1. Validación y experiencia móvil')
 pic(Path('capturas/02-envio-movil.png'),'Captura local en teléfono emulado: envío pendiente de revisión, con archivo privado.',165*mm)
+p('La PWA web instalable prepara la foto en el navegador del teléfono antes de enviarla. Reduce a JPEG si supera 2 MiB o si su lado mayor pasa de 1600 px. Si no logra preparar una foto grande, avisa y permite elegir otra. La carga admite JPEG y PNG. [PENDIENTE: admitir documentos PDF (RF-012)]')
+p('Las actividades conservan su código único al editarse. En los compromisos nuevos del tubo registrados desde la web, el estado Realizado y una evidencia aprobada habilitan un aporte, sujeto a las demás reglas SGR. Los compromisos anteriores conservan su regla de cálculo.')
 p('El rechazo exige una explicación. El reenvío conserva la evidencia anterior y abre una nueva revisión. Sin conexión se muestra un aviso explícito; no se promete guardado ni sincronización diferida. La PWA no almacena respuestas privadas en caché.')
 
 title('5. Arquitectura de la solución')
@@ -121,6 +137,7 @@ title('5.3. Clases y modelo entidad-relación')
 pic(Path('diagramas/clases.png'),'Clases principales, herencia abstracta y asociaciones.',100*mm)
 pic(Path('diagramas/relaciones.png'),'Relaciones principales del modelo implementado.',110*mm)
 p('El modelo detallado con atributos y multiplicidades está en diagramas/modelos_django.mmd y en el anexo modelo-datos.mmd. Perfil tiene relación 1:0..1 con User. Una evidencia corresponde exactamente a una actividad o un compromiso, nunca a ambos.')
+p('Campos incorporados desde el 13 de diciembre en el anexo editable modelo-datos.mmd: GestionTubo.exige_evidencia (0018) y ActividadSGR.codigo (0019).')
 
 title('5.4. Reglas de negocio y base de datos')
 for text in [
@@ -146,18 +163,19 @@ table(['Control','Aplicación'],[
 p('No se incluye información de contraseñas ni tokens en este informe. Los nombres de revisión de las capturas son ficticios. La revisión de controles no sustituye una auditoría externa ni una prueba de penetración exhaustiva.')
 
 title('6.1. Pruebas básicas basadas en OWASP')
-p('Referencia de clasificación: OWASP Top 10 2021. Se declara la edición para que la correspondencia sea verificable. Resultados de la suite final se detallan en el capítulo 10; las categorías sin ejecución específica se consignan expresamente.')
+p('Se aplicó la clasificación OWASP Top 10 (2021) a la comprobación local del 14 de diciembre. El registro detalla los controles, las pruebas asociadas y el alcance de cada resultado.')
+p('Registro OWASP A01–A10 en la bitácora',link=test_log_url+'#owasp-top-10-2021')
 table(['Categoría','Evaluación realizada','Evidencia / límite'],[
-('A01 · Control de acceso','IDs ajenos, permisos de escritura, CSRF y autorrevisión.','test_authorization, test_crud, test_evidencias.'),
-('A02 · Criptografía','Configuración Django de cookies/HTTPS y fotos privadas.','check --deploy bajo configuración de producción. Certificado Let’s Encrypt vigente y HTTPS comprobado en AWS.'),
-('A03 · Inyección','XSS en descripción de evidencia y fórmulas en Excel.','Escape comprobado y celda de texto. SQL usa ORM; sin pentest SQL externo.'),
-('A04 · Diseño inseguro','Separación autor/revisor y bloqueo de revisión obsoleta.','test_evidencias; no aprobación propia ni reescritura de decisión.'),
-('A05 · Configuración','Hosts, DEBUG, cookies y protección de archivos.','test_configuration, test_host_no_permitido y check --deploy.'),
-('A06 · Componentes','Versiones fijadas en requirements.txt.','Inventario documentado; escaneo CVE no ejecutado.'),
-('A07 · Autenticación','Límites de intentos, cambio/recuperación y sesiones.','Suites de cuentas, límite de intentos y consulta pública.'),
-('A08 · Integridad','Archivo falso rechazado y autorización revalidada en servidor.','test_evidencias. Sin validación de cadena de suministro firmada.'),
-('A09 · Registro y monitoreo','Autor/fecha en transiciones y revisiones.','Historial verificado; alertas centralizadas de producción pendientes.'),
-('A10 · SSRF','El nuevo flujo recibe archivos, no URLs a descargar.','Revisión de diseño; prueba SSRF activa no ejecutada.')],[34*mm,67*mm,73*mm])
+('A01 · Control de acceso','Ámbito, CSRF, autorrevisión y acceso anónimo a /movil/.','Pruebas aprobadas. Objetos ajenos ocultos y redirección a ingreso en Daphne.'),
+('A02 · Criptografía','Configuración de cookies y entrega privada de archivos.','Chequeos aprobados. TLS operativo y cifrado en reposo quedan sin evaluar el 14-12.'),
+('A03 · Inyección','Escape en evidencia y texto en celdas de XLSX.','Pruebas aprobadas. Inyección SQL activa sin evaluar.'),
+('A04 · Diseño inseguro','Bloqueo del destino y revisión del último envío.','Pruebas aprobadas. Se deniegan autorrevisión, revisión obsoleta y edición de decisiones.'),
+('A05 · Configuración','Hosts, cabeceras y protección de /media/.','Chequeos aprobados. Daphne local respondió 404 para /media/. Nginx se revisó en código.'),
+('A06 · Componentes','Inventario de dependencias Python.','Coincidieron siete versiones. CVE y vigencia de versiones sin evaluar.'),
+('A07 · Autenticación','Límite de intentos y recuperación con token de un solo uso.','Pruebas aprobadas. También se comprobó continuidad del ingreso ante caída de Redis. MFA sin evaluar.'),
+('A08 · Integridad','Formato y tamaño de fotos, permiso de carga y guardado atómico.','Pruebas aprobadas. Cadena de suministro firmada sin evaluar.'),
+('A09 · Registro y monitoreo','Historial de transiciones y decisiones de evidencia.','Pruebas aprobadas. Auditoría general, alertas y monitoreo centralizado sin evaluar.'),
+('A10 · SSRF','Revisión del flujo de carga y persistencia local.','El flujo recibe archivos multipart. La prueba activa y el resto de la aplicación quedan sin evaluar.')],[34*mm,67*mm,73*mm])
 
 title('7. Trabajo colaborativo')
 p('Integrantes informados por el equipo: Keoni Vergara, Claudio Romo y Harold Concha. La evidencia se toma del historial Git existente y conserva la autoría registrada. La identidad de Keoni se vincula al autor kj del repositorio; se conservan los demás alias históricos en las referencias. No se fabrican aportes ni revisiones académicas.')
@@ -166,7 +184,11 @@ table(['Autor registrado','Commit','Aporte documentado'],[
 ('Claudio','3b76dc4','Superadministrador global y recorte de imagen.'),
 ('Harold','bafa282','Redirección de IP pública y manejo de host no permitido.'),('Harold','d9c546e','Integración del PR #25: resúmenes y Resultados SGR.'),
 ('Keoni (autor kj)','59f4b49','Documentación compatible con Jekyll.'),('zoroikami','a4891b0','Filtro de fechas del portal ciudadano.'),('zoroikami','65248ad','Interfaz y precarga de roles/permisos.')],[32*mm,28*mm,114*mm])
-p('PR de referencia: #25 y #27, visibles en el historial del repositorio. Las contribuciones de esta sesión son asistencia de Codex y deben presentarse como tales; no prueban revisión entre compañeros ni sustituyen la participación de los tres integrantes.')
+p('El historial registra los PR #25, #27 y #29. El PR #29 se integró el 13 de diciembre en c4a4004. El corte de trabajo del 14 de diciembre parte de 5c7e0e0 en main y registra los siguientes commits locales.')
+table(['Rama','Commits','Cambios del 14 de diciembre'],[
+('feature/evidencias-cierre','0b6841c · 57019e1 · 62f1d77','Reducción de fotos, evidencia en compromisos web y código inmutable de actividades.'),
+('docs/trazabilidad-final','16b4eaf · dc94554','Bitácora con regresión y comprobaciones OWASP, y matriz canónica de trazabilidad.')],[49*mm,42*mm,83*mm])
+p('La rama documental parte de feature/evidencias-cierre. Al corte del informe ambas ramas siguen pendientes de integración. El trabajo de estas ramas contó con asistencia de Codex.')
 p('Procedimiento para completar evidencia individual: mostrar el commit o PR, describir el problema, explicar el cambio y su prueba. Adjuntar el registro de tareas real si el equipo dispone de uno; no se inventó una bitácora histórica de asignaciones.')
 
 title('8. Manual de usuario por perfil')
@@ -189,15 +211,15 @@ pic(Path('capturas/05-resumen.png'),'Resultado local de la actividad de demostra
 manuals=[
 ('8.2. Operador / Funcionario','01-movil.png',[
 '1. Iniciar sesión y abrir Trabajo en terreno. La pantalla muestra las actividades y compromisos del responsable.',
-'2. Registrar la actividad con fecha, cargo, ítem, solicitante y teléfono. Al guardarla queda pendiente de evidencia/revisión.',
-'3. Abrir Adjuntar evidencia, tomar o seleccionar una imagen JPEG/PNG de hasta 2 MiB y escribir una descripción representativa.',
+'2. Registrar la actividad con fecha, cargo, ítem, solicitante y teléfono. Al guardarla queda pendiente y recibe un código ÁREA-MMDD-pk que se conserva al editarla.',
+'3. Abrir Adjuntar evidencia, tomar o seleccionar una foto JPEG o PNG y escribir una descripción. El navegador del teléfono intenta reducir las fotos que superan 2 MiB o 1600 px de lado mayor. Si la preparación falla, elegir otra foto.',
 '4. Pulsar Enviar evidencia. Consultar la decisión; si se rechaza, corregir el respaldo mediante Enviar nueva evidencia.',
-'5. Abrir el compromiso en Tubo de trabajo, avanzar el estado permitido y registrar observaciones. La evidencia no cambia ese estado automáticamente.']),
+'5. Abrir el compromiso en Tubo de trabajo y registrar el cambio de estado. Si se creó desde la web con la regla nueva, suma una vez cuando está Realizado y tiene una evidencia aprobada, propia o de una actividad de origen, si cumple las demás reglas. Los anteriores conservan su cálculo.']),
 ('8.3. Coordinador','04-aprobacion-web.png',[
 '1. Iniciar sesión con el perfil Coordinador y abrir Trabajo en terreno.',
-'2. En Evidencias por revisar, abrir el envío más reciente. Revisar la fotografía, descripción, autor y compromiso o actividad.',
-'3. Seleccionar Aprobar o Rechazar. Para rechazar, indicar qué debe corregir el funcionario; guardar la revisión.',
-'4. Consultar Resultados SGR, seleccionar funcionario y trimestre, y pulsar Consultar. Revisar meta, avance y observaciones.',
+'2. En Evidencias por revisar, abrir el envío más reciente. Revisar foto, descripción, autor y destino. El nombre de descarga incluye el código del destino y el número de envío.',
+'3. Seleccionar Aprobar o Rechazar. Para rechazar, registrar el motivo y guardar. El funcionario puede reenviar la foto corregida. [PENDIENTE: decisión independiente «Solicitar corrección» (RF-013)]',
+'4. Consultar Resultados SGR para comprobar el avance. En el tubo, el funcionario cambia el estado y la aprobación habilita el cómputo del compromiso nuevo cuando ya está Realizado y cumple las demás reglas.',
 '5. No revisar un envío propio. Una decisión final permanece en el historial y un nuevo respaldo requiere un reenvío.']),
 ('8.4. Delegado Municipal','07-resumen-delegado.png',[
 '1. Iniciar sesión; confirmar que la cabecera muestra la delegación asignada.',
@@ -256,19 +278,19 @@ p('La instancia es t3.small (2 vCPU y 2 GiB de RAM), con disco de 20 GiB. Es un 
 
 title('10. Plan y resultados de pruebas')
 p('Objetivo: comprobar acceso, integridad del registro, revisión de evidencia, efecto en resultados y experiencia móvil. Se usa MySQL y Redis reales con una base de pruebas aislada; los recorridos de navegador emplean datos ficticios.')
-p('Resultado final de pytest: '+result+'.')
+p('El XML de la regresión local del 14 de diciembre sobre 62f1d77 registra '+result+'. Duró '+f'{float(tests.get("time")):.2f}'.replace('.', ',')+' s. Las ocho omisiones corresponden a recorridos optativos.')
 table(['Prueba / grupo','Esperado','Resultado registrado'],[
-('Suite tests_django','Regresión de reglas, permisos, cálculos y navegador. ',result),
-('Evidencias y reglas asociadas','Carga privada; revisión; estado; hitos del caso.','21 casos de evidencias y 9 de reglas; resultado incluido en la suite final.'),
-('Recorrido móvil/escritorio','Rechazo, reenvío, aprobación y resultado correcto.','6 comprobaciones aprobadas; sin errores JavaScript en ese recorrido.'),
+('Evidencias y reglas asociadas','Carga privada, revisión, código inmutable y cálculo del tubo.','Pruebas incluidas en la suite del 14-12. Chromium a 375 px cubrió el envío de una foto grande reducida.'),
+('Recorrido móvil/escritorio','Rechazo, reenvío, aprobación y resultado correcto.','6 comprobaciones aprobadas en el recorrido local del 13-12.'),
 ('Métricas del caso','1 actividad / meta 80 = 1,25%.','Interfaz muestra 1,3% por redondeo a un decimal.'),
-('Responsive / conexión','Sin desbordamiento y sin caché privada.','375/768/1280 px y aviso sin conexión comprobados.'),
-('Esquema y configuración','Sin migraciones pendientes ni advertencias de producción.','makemigrations --check y check --deploy aprobados con configuración apropiada.'),
-('AWS','HTTP 200 y commit correcto.','Aprobado: HTTPS 200, commit 8ab66e5 y 7 comprobaciones del recorrido en AWS.'),
-('GitHub Actions','Ejecutar pipeline remoto.','No inició por restricción administrativa de la cuenta; sin pasos ni resultados.'),
+('Esquema y configuración','Coherencia de migraciones y chequeo de producción.','Migraciones 0018 y 0019 verificadas en la regresión del encargo 1. check --deploy del 14-12 sin advertencias.'),
+('AWS · 13-12','HTTP 200 y commit identificable.','HTTPS 200, commit 8ab66e5 y 7 comprobaciones en el recorrido registrado.'),
+('GitHub Actions · 13-12','Ejecutar pipeline remoto.','La restricción administrativa de la cuenta impidió iniciar la ejecución registrada.'),
 ('Pruebas heredadas','Validadores Python y JavaScript.','2 unittest y 2 pruebas Node aprobadas.'),
-('Teléfono físico','Instalar y capturar desde cámara real.','No ejecutada; emulación no sustituye dispositivo físico.')],[45*mm,65*mm,64*mm])
-p('Evidencias: pruebas/suite-final.xml, resultado-navegador.json, aws/resultado-navegador.json, capturas y bitácora. Las pruebas que se omitan o fallen en el XML mantienen ese estado; no se presentan como aprobadas.')
+('DEMO-09 · Daphne local','Salud, acceso móvil, manifiesto, service worker y acceso a /media/.','5 de 5 comprobaciones HTTP aprobadas el 14-12.')],[45*mm,65*mm,64*mm])
+p('[PENDIENTE: ejecutar DEMO-01 a DEMO-08 y DEMO-10]. Incluyen PWA y cámara en teléfono físico, revisión y reenvío, compromiso con evidencia, cierre tardío, caso social, permisos y exportación, cuentas sintéticas, coordinación y catálogos.')
+p('Casos de demostración en la bitácora',link=test_log_url+'#casos-manuales-de-la-demo')
+p('El resultado de la suite se conserva en pruebas/suite-final.xml. Los recorridos del 13 de diciembre tienen sus propios archivos JSON y capturas.')
 
 title('10.1. Hallazgos, correcciones y repetición')
 table(['Hallazgo','Corrección o decisión','Comprobación posterior'],[
@@ -290,13 +312,16 @@ p('La versión web y el flujo PWA están operativos en AWS y se verificaron con 
 p('Recomendaciones: comprobar la URL antes de la exposición y ensayar con cuentas limitadas en dos dispositivos; aplicar políticas de retención y respaldo de evidencias; incorporar monitoreo y alertas; realizar análisis de dependencias y prueba de carga con datos sintéticos; programar una revisión de accesibilidad y seguridad externa antes del uso municipal real.')
 
 title('12. Anexos y matriz de trazabilidad')
+table(['Estado','Filas'],matrix_totals,[134*mm,40*mm])
+p('Matriz canónica de trazabilidad (Markdown)',link=github_main+'docs/trazabilidad/matriz.md')
+p('Matriz canónica de trazabilidad (CSV)',link=github_main+'docs/trazabilidad/matriz.csv')
 table(['Necesidad','Artefacto / caso','Evidencia'],[
 ('R01–R02','cuentas, access, delegation · CU01','test_accounts, test_authorization, test_delegation_roles.'),
 ('R03','models_integrado, seguimiento · CU02–CU03','test_reglas_decididas, test_historial_estados, test_tablero_dnd.'),
 ('R04–R05','models_evidencias, evidencias, views_evidencias · CU04–CU05','test_evidencias; check_evidencias; capturas 02–04.'),
 ('R06','integrado, views_integrado · CU06','test_salon_delegacion, test_sgr_completo; captura 05.'),
 ('R07','public_views, portal · CU08','test_public_consultation, test_client_readonly.'),
-('R08','Dockerfile, deploy, deploy_ec2.sh · CU09','HTTPS y commit comprobados; pruebas y capturas en aws/.'),
+('R08','Dockerfile, deploy, deploy_ec2.sh · CU09','HTTPS y commit 8ab66e5 comprobados el 13-12. Capturas en aws/.'),
 ('R09','pwa.py, manifest y service worker','Recorrido Chromium con móvil emulado; teléfono físico pendiente.'),
 ('R10','Informe, presentación, diagramas y bitácora','Paquete de entrega de esta revisión.')],[26*mm,75*mm,73*mm])
 p('Repositorio: https://github.com/kjsainted/sgr-municipalidad-laserena. Los diagramas detallados, capturas y fuentes editables acompañan el informe. Las referencias a pruebas son archivos reales del proyecto; su resultado efectivo se consulta en el XML de la ejecución.')
@@ -336,13 +361,13 @@ slides=[
 ('Un caso, de principio a fin','Harold · 1:40–2:10',['Camila Rojas: funcionaria ficticia de Centro.','Meta: 80 atenciones durante el trimestre.','Actividad y compromiso con responsable y fecha.','Respaldo sintético; revisión desde otra cuenta.'],None,
 'Presentar únicamente este caso. Tener listas las sesiones de funcionaria y coordinadora, la foto sintética y el registro para evitar tiempos muertos.'),
 ('Demostración en vivo','Harold · 2:10–6:40',['1. Abrir actividad y seguimiento.','2. Cargar evidencia desde el teléfono.','3. Revisar como coordinadora y aprobar.','4. Volver a resultados.'],DOC/'aws/capturas/04-aprobacion-web.png',
-'Cambiar al sistema AWS verificado antes de exponer. Mostrar actor, compromiso, carga y aprobación. La captura corresponde al ensayo en AWS; realizar el recorrido en vivo durante la exposición. Si hay tiempo, mostrar rechazo con motivo y reenvío.'),
+'Abrir la instancia preparada para la exposición y mostrar el código de la actividad. Cargar la foto y aprobar la evidencia de esa actividad desde la otra sesión. La captura corresponde al ensayo de AWS del 13 de diciembre. Si hay tiempo, mostrar rechazo con motivo y reenvío.'),
 ('Qué significa el resultado','Claudio · 6:40–8:10',['1 actividad aprobada / meta 80 = 1,25%.','La interfaz redondea a 1,3%.','El semáforo compara avance con el objetivo al día.','Permite priorizar atrasos y revisar carga del equipo.'],DOC/'aws/capturas/05-resumen.png',
-'Mostrar el indicador y explicar la fórmula. Diferenciar avance de una actividad, estado del compromiso y resultado ponderado de la delegación. Aclarar que son datos sintéticos.'),
+'Mostrar el indicador de la actividad y explicar la fórmula con datos sintéticos. En el tubo, un compromiso nuevo de la web suma una vez si está Realizado, tiene evidencia aprobada propia o de su actividad de origen y cumple las demás reglas SGR. Los compromisos anteriores conservan su cálculo.'),
 ('Pruebas y evidencia','Claudio · 8:10–8:50',[result+'.','MySQL y Redis reales; navegador con sesiones separadas.','Acceso ajeno, archivos falsos, CSRF y autorrevisión.','Capturas y resultados disponibles en el informe.'],None,
-'Las 446 pruebas corresponden a la ejecución local con MySQL y Redis reales. GitHub Actions no inició por una restricción administrativa de la cuenta; no se declara CI remoto aprobado. Mostrar una evidencia de la bitácora, no leer todos los casos.'),
-('Estado real de la entrega','Keoni · 8:50–9:20',['Implementado: PWA, carga privada y revisión por coordinador.','Verificado en AWS: evidencia, aprobación, métricas y WebSocket.','Pendiente: cámara e instalación en teléfono físico.','Confirmar formato PWA.'],None,
-'Indicar lo que se verificó en AWS y diferenciarlo de la instalación y cámara física pendientes. La solución móvil es PWA; no hay APK ni IPA.'),
+'Citar la regresión del 14 de diciembre con MySQL y Redis locales. En Chromium se probó el envío de una foto grande reducida. Mostrar una evidencia de la bitácora.'),
+('Estado real de la entrega','Keoni · 8:50–9:20',['PWA web instalable con carga privada y revisión.','14 de diciembre: validación local de la versión candidata.','13 de diciembre: verificación AWS del commit 8ab66e5.','Pendiente verificar instalación y cámara en teléfono físico.'],None,
+'La comprobación en AWS corresponde al commit 8ab66e5. La instalación y cámara en teléfono físico, la aceptación académica de la PWA y la confirmación del despliegue final quedan pendientes.'),
 ('Decisiones con trazabilidad','Claudio · 9:20–10:00',['Qué se hizo, quién lo hizo y con qué respaldo.','Qué compromisos requieren atención.','Cómo avanza cada equipo respecto de sus metas.','Siguiente paso: ensayo en teléfono físico y validación con usuarios.'],None,
 'Cerrar dentro de los diez minutos. Los cinco minutos de preguntas son independientes. Cada integrante debe conocer el flujo y sus límites.')]
 
@@ -353,7 +378,7 @@ def textbox(slide,x,y,w,h,text,size=24,bold=False,color='302526'):
         par=tf.paragraphs[0] if i==0 else tf.add_paragraph();par.text=line;par.font.name='DejaVu Sans';par.font.size=Pt(size);par.font.bold=bold;par.font.color.rgb=RGBColor.from_string(color);par.space_after=Pt(16)
     return sh
 script=['# Guion de exposición · 10 minutos + 5 de preguntas\n','Equipo: Keoni Vergara, Harold Concha y Claudio Romo. Docente: Jorge Cortes. Sección: TIHI43-P2-C1.\n',
-'Antes del ensayo: verificar AWS, preparar sesiones independientes, foto sintética y caso. Si la actividad ya está aprobada por un ensayo anterior, enviar otra evidencia: vuelve a pendiente y recupera el puntaje al aprobarse; no se duplica la actividad. Confirmar que PWA cumple el formato móvil esperado. URL comprobada: https://sgr-32-202-143-19.sslip.io. Revisarla antes del ensayo, pues la IP del laboratorio puede cambiar al detener/reiniciar la instancia.\n']
+'Antes del ensayo, preparar sesiones independientes, una foto sintética y una actividad. Si ya fue aprobada en un ensayo, enviar otra evidencia para que vuelva a pendiente y recupere el puntaje al aprobarse. Confirmar que la PWA cumple el formato móvil esperado. La URL de AWS comprobada el 13 de diciembre fue https://sgr-32-202-143-19.sslip.io con el commit 8ab66e5. [COMPLETAR: confirmación de despliegue]\n']
 for i,(heading,time,bullets,img,notes) in enumerate(slides,1):
     s=prs.slides.add_slide(prs.slide_layouts[6]);s.background.fill.solid();s.background.fill.fore_color.rgb=RGBColor.from_string('FFFAF8')
     band=s.shapes.add_shape(1,0,0,prs.slide_width,Inches(.16));band.fill.solid();band.fill.fore_color.rgb=RGBColor.from_string('8B1D19');band.line.fill.background()
@@ -374,7 +399,8 @@ script+=['## Preguntas para ensayar\n',
 '- ¿La PWA funciona sin Internet? Informa la desconexión; no guarda ni sincroniza operaciones fuera de línea.\n',
 '- ¿Cómo protegen otras delegaciones? Consultas acotadas y autorización en cada vista, también en archivos y exportación.\n',
 '- ¿Qué cambió con el nuevo flujo? Las actividades nuevas de la web esperan evidencia/revisión; las históricas conservan su estado.\n',
-'- ¿Qué queda por validar? Instalación/cámara en teléfono físico, aceptación del formato PWA y correo externo; AWS y el recorrido en navegador ya se comprobaron.\n']
+'- ¿Cuándo suma un compromiso del tubo? Si es nuevo y se creó desde la web, suma una vez al quedar Realizado y tener evidencia aprobada propia o de su actividad de origen, siempre que cumpla las demás reglas SGR. Los compromisos anteriores conservan su cálculo.\n',
+'- ¿Qué queda por validar? Instalación y cámara en teléfono físico, aceptación del formato PWA, correo externo y despliegue final. El recorrido de AWS del 13 de diciembre se hizo con 8ab66e5.\n']
 (DOC/'guion-10-minutos.md').write_text('\n'.join(script))
 (OUT/'guion-10-minutos.md').write_text('\n'.join(script))
 print(json.dumps({'informe':str(OUT/'informe-final.pdf'),'presentacion':str(OUT/'presentacion.pptx'),'tests':result},ensure_ascii=False))

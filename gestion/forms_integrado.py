@@ -26,6 +26,19 @@ def cuentas_ambito(org_id, todas=False):
     return users.filter(perfil__delegacion_id=org_id) if org_id else users.none()
 
 
+def validar_compromiso_tubo(datos, campo_fecha):
+    """RF-017: quien ingresa una gestión al tubo fija su fecha de compromiso, igual o posterior a la solicitud."""
+    compromiso = datos.get('fecha_compromiso_tubo')
+    if not datos.get('ingresar_tubo'):
+        return compromiso
+    if not compromiso:
+        raise forms.ValidationError('Indica la fecha de compromiso para ingresar la gestión al tubo.')
+    inicio = datos.get(campo_fecha)
+    if inicio and compromiso < inicio:
+        raise forms.ValidationError('La fecha de compromiso debe ser igual o posterior a la fecha de la solicitud.')
+    return compromiso
+
+
 class RelacionesForm(ScopedModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -147,6 +160,8 @@ class GestionTuboForm(RelacionesForm):
         super().__init__(*args, **kwargs)
         self.fields['responsable'].queryset = cuentas_ambito(self.rel_org, todas=self.rel_global)
         self.fields['responsable'].label_from_instance = nombre_cuenta
+        # RF-017 / HU-02: el compromiso exige responsable y fecha; sin fecha no podría vencer (RF-019).
+        self.fields['fecha_compromiso'].required = True
         for campo, model in [('atencion', Atencion), ('organizacion', Organizacion)]:
             self.fields[campo].queryset = self.relaciones(model)
         # Solo atenciones abiertas pueden originar un compromiso; se conserva la ya vinculada.
@@ -223,7 +238,7 @@ class GestionTuboForm(RelacionesForm):
 
 class ActividadSGRForm(RelacionesForm):
     secciones = (('Actividad', ('cargo', 'item', 'fecha', 'caso', 'tipo_gestion')),
-                 ('Acción realizada', ('descripcion', 'accion', 'derivado_a', 'es_accion', 'ingresar_tubo')),
+                 ('Acción realizada', ('descripcion', 'accion', 'derivado_a', 'es_accion', 'ingresar_tubo', 'fecha_compromiso_tubo')),
                  ('Usuario atendido', ('solicitante_nombre', 'solicitante_telefono', 'solicitante_delegado')),
                  ('Felicitación', ('felicitacion', 'respaldo_formal')))
     campos_medios = ('solicitante_telefono', 'accion', 'derivado_a')
@@ -253,12 +268,16 @@ class ActividadSGRForm(RelacionesForm):
 
     ingresar_tubo = forms.BooleanField(label='Ingresar al tubo de trabajo', required=False,
         help_text='Marca si la solicitud queda pendiente de solución: se crea la gestión en el tubo con estos datos.')
+    fecha_compromiso_tubo = forms.DateField(label='Fecha de compromiso en el tubo', required=False,
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'data-depende-de': 'ingresar_tubo'}),
+        help_text='Obligatoria si marcas «Ingresar al tubo»: plazo acordado para resolver la gestión.')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.responsable = self.user
         if not self.user.has_perm('gestion.add_gestiontubo'):
             self.fields.pop('ingresar_tubo')
+            self.fields.pop('fecha_compromiso_tubo')
         self.fields['caso'].queryset = self.relaciones(CasoSocial).filter(estado='Abierto').order_by('-fecha_ingreso')
         self.fields['caso'].widget.attrs['data-solo-cargo'] = 'social'
         self.fields['caso'].label_from_instance = lambda caso: f'{caso.codigo} · {caso.nombre}'
@@ -334,6 +353,9 @@ class ActividadSGRForm(RelacionesForm):
         if ingresar and not (self.data.get('solicitante_nombre', '').strip() and self.data.get('solicitante_telefono', '').strip()):
             raise forms.ValidationError('Para ingresar al tubo escribe el nombre y el teléfono del usuario.')
         return ingresar
+
+    def clean_fecha_compromiso_tubo(self):
+        return validar_compromiso_tubo(self.cleaned_data, 'fecha')
 
 
 class AusenciaSGRForm(RelacionesForm):
@@ -434,12 +456,15 @@ class MetaSGRForm(forms.ModelForm):
 class CasoSocialForm(RelacionesForm):
     secciones = (('Persona atendida', ('nombre', 'usuario_rut', 'usuario_telefono')),
                  ('Caso', ('responsable', 'fecha_ingreso', 'tipo', 'subatencion', 'descripcion', 'estado')),
-                 ('Visita y seguimiento', ('requiere_visita', 'fecha_programada_visita', 'devoluciones', 'ingresar_tubo')))
+                 ('Visita y seguimiento', ('requiere_visita', 'fecha_programada_visita', 'devoluciones', 'ingresar_tubo', 'fecha_compromiso_tubo')))
     campos_medios = ('usuario_telefono',)
 
     unique_name = False  # Una persona puede tener más de un caso social.
     ingresar_tubo = forms.BooleanField(label='Ingresar al tubo de trabajo', required=False,
         help_text='Marca para crear también una gestión de seguimiento vinculada a este caso.')
+    fecha_compromiso_tubo = forms.DateField(label='Fecha de compromiso en el tubo', required=False,
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'data-depende-de': 'ingresar_tubo'}),
+        help_text='Obligatoria si marcas «Ingresar al tubo»: plazo acordado para resolver la gestión.')
     devoluciones = forms.IntegerField(label='Devoluciones del informe', min_value=0, max_value=3, initial=0,
         help_text='Indica cuántas veces se devolvió el informe para corregirlo: de 0 a 3; no cambia el puntaje.')
 
@@ -476,6 +501,7 @@ class CasoSocialForm(RelacionesForm):
                 self.fields['responsable'].initial = self.user.pk
         else:
             self.fields.pop('ingresar_tubo')
+            self.fields.pop('fecha_compromiso_tubo')
         from .models import TipoAtencion, SubAtencion
         self.fields['tipo'].queryset = self.relaciones(TipoAtencion).filter(estado='Activo')
         self.fields['subatencion'].queryset = self.relaciones(SubAtencion).filter(
@@ -504,6 +530,11 @@ class CasoSocialForm(RelacionesForm):
             self.add_error('tipo', 'Selecciona el tipo de atención de esta subatención.')
         if data.get('ingresar_tubo') and not self.user.has_perm('gestion.add_gestiontubo'):
             self.add_error('ingresar_tubo', 'Tu cuenta no tiene permiso para ingresar gestiones al tubo.')
+        if self.creating and 'fecha_compromiso_tubo' in self.fields:
+            try:
+                validar_compromiso_tubo(data, 'fecha_ingreso')
+            except forms.ValidationError as error:
+                self.add_error('fecha_compromiso_tubo', error)
         return data
 
     def save(self, commit=True):
@@ -520,6 +551,7 @@ class CasoSocialForm(RelacionesForm):
                     descripcion=caso.descripcion or f'Caso social: {tema or caso.nombre}',
                     solicitante=caso.nombre, telefono=caso.usuario_telefono,
                     fecha=caso.fecha_ingreso, sufijo=caso.codigo, rut=caso.usuario_rut,
+                    fecha_compromiso=self.cleaned_data.get('fecha_compromiso_tubo'),
                 )
                 caso.save(update_fields=['gestion_tubo', 'updated_at'])
             return caso

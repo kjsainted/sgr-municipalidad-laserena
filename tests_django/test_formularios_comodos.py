@@ -1,4 +1,5 @@
 """Formularios con secciones y búsqueda en el servidor para listas largas (atención vinculada, organización)."""
+from datetime import timedelta
 import re
 
 import pytest
@@ -18,7 +19,8 @@ def buscar(client, campo, q, **extra):
 def datos_tubo(mundo, **cambios):
     return {'nombre': 'Poda en pasaje', 'origen': 'EXT', 'solicitante': 'Camila Rojas',
             'solicitante_telefono': '912345678', 'responsable': mundo['users']['editor_a'].pk,
-            'fecha_solicitud': timezone.localdate().isoformat(), **cambios}
+            'fecha_solicitud': timezone.localdate().isoformat(),
+            'fecha_compromiso': (timezone.localdate() + timedelta(days=7)).isoformat(), **cambios}
 
 
 def test_busqueda_exige_dos_caracteres(client, mundo):
@@ -138,6 +140,7 @@ def test_buscador_en_navegador_elige_y_guarda(live_server, client, mundo):
         page.get_by_label('Nombre del solicitante').fill('Camila Rojas')
         page.get_by_label('Teléfono del solicitante').fill('912345678')
         page.get_by_label('Responsable').select_option(str(mundo['users']['editor_a'].pk))
+        page.get_by_label('Fecha de compromiso').fill((timezone.localdate() + timedelta(days=7)).isoformat())
         page.get_by_role('button', name='Crear registro', exact=True).click()
         page.wait_for_url('**/gestion/tubo/')
         browser.close()

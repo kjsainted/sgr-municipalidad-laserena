@@ -31,7 +31,8 @@ def payload(mundo, **changes):
     return dict(nombre='Vecina del caso de prueba', descripcion='Evaluación social',
         fecha_ingreso=timezone.localdate().isoformat(), tipo=mundo['tipo_a'].pk,
         subatencion=mundo['sub_a'].pk, usuario_rut='12.345.678-5', usuario_telefono='+56 9 1234 5678',
-        responsable=mundo['users']['editor_a'].pk, devoluciones=0, estado='Abierto', **changes)
+        responsable=mundo['users']['editor_a'].pk, devoluciones=0, estado='Abierto',
+        fecha_compromiso_tubo=(timezone.localdate() + timedelta(days=7)).isoformat(), **changes)
 
 
 def test_consultor_solo_ve_y_cliente_no_accede(client, mundo, caso):

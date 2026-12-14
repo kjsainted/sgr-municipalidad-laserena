@@ -150,7 +150,7 @@ def test_coordinador_crea_gestion_con_relaciones_de_la_delegacion_elegida(client
     client.force_login(user)
     response = client.post(reverse('gestion:crear', args=['tubo']), {
         'delegacion': mundo['b'].pk, 'nombre': 'Seguimiento en Las Compañías',
-        'fecha_solicitud': timezone.localdate().isoformat(), 'origen': 'EXT',
+        'fecha_solicitud': timezone.localdate().isoformat(), 'origen': 'EXT', 'fecha_compromiso': (timezone.localdate() + timedelta(days=7)).isoformat(),
         'solicitante': 'Solicitante de prueba', 'solicitante_telefono': '912345678',
         'responsable': mundo['users']['lector_b'].pk, 'atencion': mundo['atn_b'].pk,
     })

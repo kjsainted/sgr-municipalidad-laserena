@@ -125,7 +125,16 @@ def form_view(request, modulo, pk=None):
             except IntegrityError:
                 form.add_error(None, 'Ya existe un registro con esos datos. Revisa el nombre y vuelve a guardar.')
             else:
-                messages.success(request, 'Los cambios se guardaron correctamente.' if pk else 'El registro se creó correctamente.')
+                identificador = getattr(saved, 'folio', '') or getattr(saved, 'codigo', '')
+                # SIN-ID-3-47: tras guardar se confirma con el identificador del registro.
+                if pk:
+                    messages.success(request, f'Los cambios de {identificador} se guardaron correctamente.' if identificador
+                                     else 'Los cambios se guardaron correctamente.')
+                elif modulo == 'atenciones':
+                    messages.success(request, f'Atención {identificador} registrada correctamente.')
+                else:
+                    messages.success(request, f'Registro {identificador} creado correctamente.' if identificador
+                                     else 'El registro se creó correctamente.')
                 return redirect('gestion:listado', modulo=modulo)
         return render(request, 'gestion/formulario.html', {
             'form': form, 'obj': obj, 'modulo': modulo,

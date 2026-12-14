@@ -135,6 +135,7 @@ def test_compromiso_derivado_desde_un_caso_web_exige_evidencia(client, mundo):
         'subatencion': mundo['sub_a'].pk, 'usuario_rut': '12.345.678-5',
         'usuario_telefono': '912345678', 'responsable': operador.pk,
         'devoluciones': 0, 'estado': 'Abierto', 'ingresar_tubo': 'on',
+        'fecha_compromiso_tubo': (timezone.localdate() + timedelta(days=7)).isoformat(),
     })
     assert response.status_code == 302
     assert CasoSocial.objects.get().gestion_tubo.exige_evidencia
@@ -161,6 +162,7 @@ def test_resultados_sgr_exige_evidencia_a_compromisos_web(client, mundo, setting
             'item': mundo['meta_a'].pk, 'cargo': 'social', 'fecha': timezone.localdate().isoformat(),
             'descripcion': 'Orientación en terreno', 'solicitante_nombre': 'Camila Rojas',
             'solicitante_telefono': '912345678', 'es_accion': 'on', 'ingresar_tubo': 'on',
+            'fecha_compromiso_tubo': (timezone.localdate() + timedelta(days=7)).isoformat(),
         })
         assert response.status_code == 302
         destino = ActividadSGR.objects.get()
@@ -169,6 +171,7 @@ def test_resultados_sgr_exige_evidencia_a_compromisos_web(client, mundo, setting
         response = client.post(reverse('gestion:crear', args=['tubo']), {
             'nombre': 'Orientación en terreno', 'fecha_solicitud': timezone.localdate().isoformat(),
             'origen': 'EXT', 'solicitante': 'Camila Rojas', 'solicitante_telefono': '912345678',
+            'fecha_compromiso': (timezone.localdate() + timedelta(days=7)).isoformat(),
             'responsable': operador.pk,
         })
         assert response.status_code == 302

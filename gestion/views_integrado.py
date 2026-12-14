@@ -16,8 +16,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from .access import authorize, scoped
+from .delegation import has_global_scope
 from .forms_integrado import ActividadSGRForm, AusenciaSGRForm, PeriodoSGRForm, MetaFuncionarioForm, MetaSGRForm, ReclamoSGRForm
-from .integrado import (resultado_delegacion, resultado_final, resultado_item, semaforo, trimestres_anteriores, limites_trimestre,
+from .integrado import (color_semaforo, resultado_delegacion, resultado_final, resultado_item, semaforo, trimestres_anteriores, limites_trimestre,
                         CARGOS, DESCUENTO_RECLAMO, MAX_FELICITACIONES)
 from .models import ActividadSGR, AusenciaSGR, GestionTubo, ItemMeta, MetaFuncionario, ReclamoSGR
 from .ingreso_tubo import ingresar_al_tubo
@@ -131,10 +132,11 @@ def registrar(request, ausencia=False, reclamo=False):
                     gestion = ingresar_al_tubo(delegacion=obj.delegacion, responsable=obj.responsable,
                         descripcion=obj.descripcion, solicitante=obj.solicitante_nombre, telefono=obj.solicitante_telefono,
                         fecha=obj.fecha, sufijo=obj.codigo, solicitante_delegado=obj.solicitante_delegado,
-                        observaciones=f'Ingresada desde la actividad {obj.codigo}.')
+                        observaciones=f'Ingresada desde la actividad {obj.codigo}.',
+                        fecha_compromiso=form.cleaned_data.get('fecha_compromiso_tubo'))
                     GestionTubo.objects.filter(pk=gestion.pk).update(exige_evidencia=True)
                     ActividadSGR.objects.filter(pk=obj.pk).update(gestion_tubo=gestion)
-                    aviso = f'Actividad registrada e ingresada al tubo como {gestion.codigo}. {obj.motivo_puntaje}'
+                    aviso = f'Actividad {obj.codigo} registrada e ingresada al tubo como {gestion.codigo}. {obj.motivo_puntaje}'
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
@@ -181,7 +183,8 @@ def resultados(request):
         org = funcionario.perfil.delegacion_id
         metas = list(scoped(request.user, ItemMeta).filter(delegacion_id=org, estado='Activo'))
         ajustes = {(a.item_id, a.funcionario_id): a for a in MetaFuncionario.objects.filter(item__in=metas)}
-        todos = list(scoped(request.user, ActividadSGR).filter(fecha__range=(inicio, fin)).select_related('item', 'responsable'))
+        todos = list(scoped(request.user, ActividadSGR).filter(fecha__range=(inicio, fin)).select_related('item', 'responsable')
+                     .prefetch_related('evidencias'))
         todas_ausencias = list(scoped(request.user, AusenciaSGR).filter(desde__lte=fin, hasta__gte=inicio))
         gestiones = list(scoped(request.user, GestionTubo).filter(fecha_solicitud__range=(inicio, fin)).only(
             'delegacion_id', 'responsable_id', 'estado', 'solicitante', 'solicitante_telefono', 'solicitante_cargo'))
@@ -207,6 +210,8 @@ def resultados(request):
             felicitaciones = sum(1 for a in registros if a.felicitacion and a.puntuable)
             final = resultado_final(parcial, felicitaciones, len(quejas))
             luz = semaforo(final, inicio, fin, hoy, libres)
+            for row in metricas:
+                row['color'] = color_semaforo(row['porcentaje'], luz)
             ultimo = ultimos.get(user.pk)
             fila = {'funcionario': user, 'cargo': cargos.get(user.perfil.cargo_sgr, 'Sin cargo asignado'),
                     'base': parcial, 'porcentaje': final, 'felicitaciones': felicitaciones,
@@ -214,7 +219,8 @@ def resultados(request):
                     'semaforo': luz, 'ultimo': ultimo, 'dias_sin_ingreso': (hoy - ultimo).days if ultimo else None,
                     'ingresos': len(registros),
                     'diarios': Decimal(len(registros)) / luz['transcurridos'] if luz['transcurridos'] else None,
-                    'rrhh': bool(quejas) and all(user.pk in previo for previo in con_reclamos_previos)}
+                    'rrhh': bool(quejas) and all(user.pk in previo for previo in con_reclamos_previos),
+                    'url_detalle': f'?anio={anio}&trimestre={trimestre}&responsable={user.pk}'}
             equipo.append(fila)
             if user.pk == funcionario.pk:
                 rows, actividades, ausencias, reclamos, total, base, detalle = metricas, registros, libres, quejas, final, parcial, fila
@@ -222,7 +228,18 @@ def resultados(request):
         if equipo:
             salon = resultado_delegacion(metas, metricas_delegacion, [g for g in gestiones if g.delegacion_id == org])
             salon['semaforo'] = semaforo(salon['total'], inicio, fin, hoy, [])
+            for fila_salon in salon['filas']:
+                fila_salon['color'] = color_semaforo(fila_salon.get('porcentaje'), salon['semaforo'])
             salon['delegacion'] = funcionario.perfil.delegacion
+    # RNF-005/009: ausencias, reclamos y el aviso a RRHH de un colega solo los ve quien supervisa.
+    ve_sensibles = (has_global_scope(request.user) or request.user.has_perm('gestion.validar_delegado')
+                    or request.user.has_perm('gestion.add_ausenciasgr'))
+    for fila_equipo in equipo:
+        if not ve_sensibles and fila_equipo['funcionario'].pk != request.user.pk:
+            fila_equipo.update(reclamos=None, rrhh=False)
+    ve_detalle_sensible = ve_sensibles or (detalle is not None and detalle['funcionario'].pk == request.user.pk)
+    if not ve_detalle_sensible:
+        ausencias, reclamos = [], []
     valores = [r['porcentaje'] for r in equipo if r['porcentaje'] is not None]
     total_equipo = sum(valores) / len(valores) if valores else None
     luz_equipo = semaforo(total_equipo, inicio, fin, hoy, []) if form.is_valid() else None
@@ -231,7 +248,14 @@ def resultados(request):
     return render(request, 'gestion/resultados_sgr.html', {'titulo': 'Resultados SGR', 'sgr_section': True, 'filter_form': form,
         'resultados': rows, 'actividades': actividades, 'ausencias': ausencias, 'reclamos': reclamos, 'total': total, 'base': base,
         'detalle': detalle, 'equipo': equipo, 'total_equipo': total_equipo, 'resumen_semaforo': resumen,
-        'objetivo_equipo': objetivo_equipo, 'salon': salon, 'luz_equipo': luz_equipo})
+        'objetivo_equipo': objetivo_equipo, 'salon': salon, 'luz_equipo': luz_equipo,
+        've_detalle_sensible': ve_detalle_sensible, 'puede_configurar_metas': puede_configurar_metas(request.user)})
+
+
+def puede_configurar_metas(user):
+    """HU-04/05: el Coordinador (ámbito comunal) o el delegado con la atribución configuran metas y ponderadores."""
+    return user.has_perm('gestion.change_itemmeta') and (
+        user.has_perm('gestion.validar_delegado') or has_global_scope(user))
 
 
 @login_required
@@ -240,8 +264,8 @@ def configurar_meta(request, pk):
         from django.http import HttpResponseNotAllowed
         return HttpResponseNotAllowed(['GET', 'POST'])
     authorize(request.user, ItemMeta, 'change')
-    if not request.user.has_perm('gestion.validar_delegado'):
-        raise PermissionDenied('La configuración corresponde al delegado.')
+    if not puede_configurar_metas(request.user):
+        raise PermissionDenied('La configuración corresponde al coordinador o al delegado.')
     obj = get_object_or_404(scoped(request.user, ItemMeta), pk=pk)
     form = MetaSGRForm(request.POST if request.method == 'POST' else None, instance=obj)
     if request.method == 'POST' and form.is_valid():
@@ -289,8 +313,8 @@ def meta_funcionario(request, pk, user_pk):
         from django.http import HttpResponseNotAllowed
         return HttpResponseNotAllowed(['GET', 'POST'])
     authorize(request.user, ItemMeta, 'change')
-    if not request.user.has_perm('gestion.validar_delegado'):
-        raise PermissionDenied('La configuración corresponde al delegado.')
+    if not puede_configurar_metas(request.user):
+        raise PermissionDenied('La configuración corresponde al coordinador o al delegado.')
     item = get_object_or_404(scoped(request.user, ItemMeta), pk=pk)
     funcionario = get_object_or_404(get_user_model().objects.filter(is_active=True, perfil__delegacion_id=item.delegacion_id)
                                     .exclude(groups__name='Cliente'), pk=user_pk)

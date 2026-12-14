@@ -27,6 +27,37 @@
   const form = document.querySelector('#record-form');
   if (!form) return;
 
+  // SIN-ID-3-63: un segundo clic o Enter no vuelve a enviar el registro mientras se guarda.
+  form.addEventListener('submit', evento => {
+    if (form.dataset.enviando) { evento.preventDefault(); return; }
+    form.dataset.enviando = '1';
+    form.querySelectorAll('button[type="submit"]').forEach(boton => {
+      boton.disabled = true;
+      boton.setAttribute('aria-busy', 'true');
+      boton.dataset.textoOriginal = boton.textContent;
+      boton.textContent = 'Guardando…';
+    });
+  });
+  // Si el navegador restaura la página desde su caché (botón Atrás), el formulario vuelve a quedar disponible.
+  window.addEventListener('pageshow', () => {
+    delete form.dataset.enviando;
+    form.querySelectorAll('button[type="submit"][aria-busy]').forEach(boton => {
+      boton.disabled = false;
+      boton.removeAttribute('aria-busy');
+      if (boton.dataset.textoOriginal) boton.textContent = boton.dataset.textoOriginal;
+    });
+  });
+
+  // Campos que solo aplican si se marca una casilla (p. ej. la fecha de compromiso al ingresar al tubo).
+  form.querySelectorAll('[data-depende-de]').forEach(campo => {
+    const casilla = form.querySelector(`[name="${campo.dataset.dependeDe}"]`);
+    const contenedor = campo.closest('.form-field');
+    if (!casilla || !contenedor) return;
+    const actualizar = () => { contenedor.hidden = !casilla.checked; campo.required = casilla.checked; };
+    casilla.addEventListener('change', actualizar);
+    actualizar();
+  });
+
   const normalizar = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   // Cuenta global: al elegir la delegación se recarga el formulario con sus opciones.

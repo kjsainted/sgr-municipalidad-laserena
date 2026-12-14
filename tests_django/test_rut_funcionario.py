@@ -1,4 +1,5 @@
 """Nuevo requerimiento, puntos 1 y 2: aviso de funcionario por RUT y datos del solicitante en el tubo."""
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -82,6 +83,7 @@ def test_indicador_del_tubo_no_cuenta_solicitudes_del_delegado(mundo):
 def test_alta_en_tubo_exige_telefono_y_normaliza_rut(client, mundo):
     client.force_login(mundo['users']['editor_a'])
     datos = {'nombre': 'Poda en pasaje', 'fecha_solicitud': timezone.localdate().isoformat(), 'origen': 'EXT',
+             'fecha_compromiso': (timezone.localdate() + timedelta(days=7)).isoformat(),
              'solicitante': 'Delegado del sector', 'solicitante_rut': format_rut(rut(mundo, 'admin_a')),
              'responsable': mundo['users']['editor_a'].pk}
     response = client.post(reverse('gestion:crear', args=['tubo']), datos)

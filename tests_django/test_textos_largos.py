@@ -1,4 +1,5 @@
 """Textos largos: el servidor respeta los límites y las pantallas no se desbordan con palabras sin espacios."""
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ LARGO = 'x' * 140  # una «palabra» del máximo del nombre, sin espacios
 def test_descripcion_y_observaciones_respetan_su_limite(client, mundo, db):
     client.force_login(mundo['users']['editor_a'])
     datos = {'nombre': 'Poda en pasaje', 'fecha_solicitud': timezone.localdate().isoformat(), 'origen': 'EXT',
+             'fecha_compromiso': (timezone.localdate() + timedelta(days=7)).isoformat(),
              'solicitante': 'Vecina', 'solicitante_telefono': '912345678', 'responsable': mundo['users']['editor_a'].pk}
     errores = client.post(reverse('gestion:crear', args=['tubo']),
                           {**datos, 'descripcion': 'a' * 501, 'observaciones': 'b' * 2001}).context['form'].errors

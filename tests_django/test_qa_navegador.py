@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from io import BytesIO
 import json
+from datetime import timedelta
 import os
 from pathlib import Path
 import socket
@@ -177,6 +178,7 @@ def test_flujos_escritura_tubo_y_cartas(mundo):
         page.get_by_role('button',name='Crear registro',exact=True).click()
         expect(page.locator('[name=solicitante_telefono]')).to_be_focused()
         page.locator('[name=solicitante_telefono]').fill('912345678')
+        page.locator('[name=fecha_compromiso]').fill((timezone.localdate()+timedelta(days=7)).isoformat())
         page.get_by_role('button',name='Crear registro',exact=True).click()
         page.wait_for_url(base+'/gestion/tubo/')
         row=page.locator('tbody tr').filter(has_text='QA solicitud creada y editada')

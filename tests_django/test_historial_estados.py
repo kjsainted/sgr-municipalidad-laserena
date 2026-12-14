@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.utils import timezone
 import pytest
 
 from gestion.models import GestionTubo
@@ -53,7 +56,7 @@ def test_editar_tubo_permite_avance_y_preserva_su_historial(client, mundo):
     url = f'/gestion/tubo/{obj.pk}/editar/'
     form = client.get(url).context['form']
     payload = {key: value if value is not None else '' for key, value in form.initial.items()}
-    payload.update(estado='Pendiente', observacion_estado='Se asignó revisión')
+    payload.update(estado='Pendiente', observacion_estado='Se asignó revisión', fecha_compromiso=(timezone.localdate() + timedelta(days=7)).isoformat())
     assert client.post(url, payload).status_code == 302
     obj.refresh_from_db()
     assert obj.estado == 'Pendiente'

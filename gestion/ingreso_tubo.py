@@ -18,12 +18,13 @@ def nombre_disponible(delegacion, base, sufijo):
 
 
 def ingresar_al_tubo(*, delegacion, responsable, descripcion, solicitante, telefono, fecha, sufijo,
-                     rut='', solicitante_delegado=False, observaciones=''):
+                     rut='', solicitante_delegado=False, observaciones='', fecha_compromiso=None):
     """Crea la gestión del tubo. Exige nombre y teléfono del usuario, como el formulario del tubo (punto 2)."""
     if not (solicitante or '').strip() or not (telefono or '').strip():
         raise ValidationError('Para ingresar al tubo escribe el nombre y el teléfono del usuario.')
     with transaction.atomic():
         gestion = GestionTubo(delegacion=delegacion, responsable=responsable, fecha_solicitud=fecha,
+                              fecha_compromiso=fecha_compromiso,
                               nombre=nombre_disponible(delegacion, descripcion, sufijo), solicitante=solicitante.strip(),
                               solicitante_telefono=telefono.strip(), solicitante_rut=rut or '', origen='EXT',
                               observaciones=observaciones)

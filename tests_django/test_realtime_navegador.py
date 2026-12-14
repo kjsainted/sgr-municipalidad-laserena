@@ -1,5 +1,6 @@
 """Dos clientes independientes y un servidor ASGI con la BD de pruebas, nunca el puerto 8001."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 import os
 from pathlib import Path
 
@@ -49,7 +50,8 @@ def test_refresco_real_de_cuatro_modulos_y_caso_con_foco_y_dialogo(mundo):
 
     def tube_data(name):
         return {'nombre': name, 'origen': 'EXT', 'solicitante': 'Persona ficticia',
-                'solicitante_telefono': '912345678', 'responsable': user_id, 'fecha_solicitud': today.isoformat()}
+                'solicitante_telefono': '912345678', 'responsable': user_id, 'fecha_solicitud': today.isoformat(),
+                'fecha_compromiso': (today + timedelta(days=7)).isoformat()}
 
     with isolated_asgi() as base, ThreadPoolExecutor(max_workers=1) as workers, sync_playwright() as p:
         browser = p.chromium.launch()

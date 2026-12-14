@@ -271,6 +271,13 @@ def dias_calendario(ausencias, inicio, fin):
     return len(dias)
 
 
+def color_semaforo(avance, luz):
+    """Mismo corte que el semáforo (RN-008) para un ítem o una fila: verde, naranjo desde el umbral, rojo bajo él."""
+    if avance is None:
+        return None
+    return 'verde' if avance >= luz['objetivo'] else 'naranjo' if avance >= luz['umbral'] else 'rojo'
+
+
 def semaforo(avance, inicio, fin, hoy, ausencias):
     """Hoja SEMAFORO: objetivo al día = días disponibles transcurridos / días disponibles del trimestre.
 

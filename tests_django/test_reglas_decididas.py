@@ -23,7 +23,7 @@ def delegado_de(mundo):
 def datos_actividad(mundo, **extra):
     return {'item': mundo['meta_a'].pk, 'cargo': 'social', 'fecha': timezone.localdate().isoformat(),
             'descripcion': 'Solicitud de poda en pasaje Los Aromos', 'es_accion': 'on', 'solicitante_nombre': 'Vecina',
-            'solicitante_telefono': '912345678', **extra}
+            'solicitante_telefono': '912345678', 'fecha_compromiso_tubo': (timezone.localdate() + timedelta(days=7)).isoformat(), **extra}
 
 
 def test_reclamo_descuenta_30_por_ciento():

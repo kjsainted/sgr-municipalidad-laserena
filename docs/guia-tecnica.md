@@ -177,7 +177,7 @@ Redis permite varios procesos ASGI; no se utiliza una capa en memoria que limite
 
 Login por usuario o correo, logout exclusivamente POST con CSRF, vistas privadas protegidas, contraseña actual para cambiarla y validadores Django (mínimo 10 caracteres, similitud, claves comunes y solo numéricas).
 
-La recuperación usa enlace y token Django de una hora. Solicitarlo muestra la misma respuesta para correos registrados y desconocidos. El correo contiene una URL del host que sirve la aplicación; en AWS deben configurarse los hosts/orígenes públicos y el SMTP real o buzón de pruebas accesible. Un enlace usado o inválido no permite otro cambio. No basta con imprimir enlaces en consola.
+La recuperación comienza en «¿Olvidaste tu contraseña?». La solicitud muestra la misma respuesta para correos registrados y desconocidos. El correo contiene un código de seis dígitos, válido durante 10 minutos en la sesión que lo solicitó. El reenvío se habilita desde los 45 segundos. Tras cinco fallos se invalida el código. Al verificarlo se puede guardar la nueva contraseña con los validadores de Django. La entrega externa queda pendiente de comprobación después del despliegue.
 
 Las cuentas sembradas conservan direcciones `@example.test`. Para recuperar una cuenta mediante correo real, registrar primero su dirección válida en el perfil o en la gestión de usuarios; configurar el remitente SMTP no reemplaza los correos de las cuentas.
 
@@ -215,11 +215,11 @@ python tests_browser/check_public_consultation.py
 
 `check_delegation_roles.py` requiere también `.private/superadmin.json`, generado por `python manage.py provision_superadmin`. Comprueba cambios de delegación, roles históricos, restricciones locales y alineación de la casilla Cuenta activa a cuatro anchos, sin guardar cambios de negocio.
 
-`check_client_readonly.py` verifica que Roles solo ofrece Consultar para Cliente y que dos clientes de la misma delegación no pueden abrir las atenciones del otro. La migración `cuentas.0005` asigna únicamente `gestion.view_atencion` al grupo Cliente, sin cambiar cuentas ni contraseñas. Revocar ese permiso desde Roles impide consultar el portal.
+`check_client_readonly.py` verifica que la ficha del rol Cliente muestra únicamente Consultar y que dos clientes de la misma delegación reciben 404 en las atenciones del otro. La inicialización asigna `gestion.view_atencion` al grupo Cliente. El mantenedor muestra los permisos de los seis roles del sistema en modo de consulta.
 
 `check_public_consultation.py` se limita a local: crea una atención temporal, verifica entrega SMTP en Mailpit y consulta anónima con el código recibido, comprueba la renovación y revisa cuatro anchos. Elimina únicamente la atención temporal al terminar. No utilizarlo contra producción; allí se verifican la entrada pública y las restricciones sin enviar mensajes externos de prueba.
 
-El recorrido `check_flows.py` usa seis sesiones independientes, comprueba cambios WebSocket solo en A, filtros, cancelación de SweetAlert, errores dentro del modal, navegación, portal, foto, correo SMTP, token de un uso y cambio/logout. Modifica y restaura un nombre ficticio, guarda una foto de prueba en Cliente 1 y restaura su contraseña privada. Ejecutarlo sobre datos de demostración. Las capturas locales se escriben en `output/browser/`, excluido de Git.
+El recorrido `check_flows.py` usa seis sesiones independientes y comprueba cambios WebSocket solo en A, filtros, cancelación de SweetAlert, errores en el modal, navegación, portal, foto, entrega SMTP local, recuperación con código de un solo uso y cierre de sesión. Modifica y restaura un nombre ficticio, guarda una foto de prueba en Cliente 1 y restaura su contraseña privada. Ejecutarlo sobre datos de demostración. Las capturas locales se escriben en `output/browser/`, excluido de Git.
 
 Las pruebas controladas de 400/500 viven exclusivamente en `tests_django/error_urls.py` con `DEBUG=False`; no hay rutas de producción para forzar fallos. Ver [docs/evaluacion3/EVALUACION_3_ESTADO.md](evaluacion3/EVALUACION_3_ESTADO.md) para resultados y límites verificados.
 

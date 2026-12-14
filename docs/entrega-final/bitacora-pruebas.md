@@ -64,9 +64,9 @@ Rama `docs/trazabilidad-final`. Código probado `62f1d77ec8164d89b86249d17551b54
 
 Las ocho omisiones fueron optativas por configuración: seis de QA de navegador (`SGR_RUN_FULL_QA`), una de tiempo real ASGI (`SGR_RUN_REALTIME_QA`) y una de ayuda visual (`SGR_RUN_FORM_HELP_QA`). Sí corrieron las pruebas de evidencia en Chromium a 375 px, incluido el envío de una foto grande redimensionada. Las comprobaciones de concurrencia de la suite ejercitan operaciones puntuales. Estrés, latencia bajo carga, prueba en teléfono físico y verificación actual de AWS quedaron **no ejecutados**. El respaldo del 13 de diciembre identifica el commit `8ab66e5`. [COMPLETAR: confirmación de despliegue]. [Verificación AWS del 13-12](pruebas/aws-verificacion.txt).
 
-### Regresión por archivo y requisito
+### Regresión por archivo y requisito de la base documental
 
-Los IDs identifican el área que cada archivo ayuda a verificar. Los nodos que respaldan un estado concreto figuran en la [matriz](../trazabilidad/matriz.md). Las cifras se obtuvieron por archivo del XML de esta ejecución.
+Los IDs identifican el área que cada archivo ayuda a verificar. Los nodos que respaldan el estado vigente figuran en la [matriz](../trazabilidad/matriz.md). Las cifras de esta tabla corresponden a la corrida conservada en `fabd7e8`. Los archivos de pruebas del paquete se actualizan con la corrida de cierre del encargo 4.
 
 | Archivo | Aprobadas | Fallidas / errores | Omitidas | Requisitos relacionados |
 | --- | ---: | ---: | ---: | --- |
@@ -125,9 +125,9 @@ Los IDs identifican el área que cada archivo ayuda a verificar. Los nodos que r
 
 ### Estado funcional del backend
 
-- **Operativo en la regresión local**. Inicio de sesión, recuperación por enlace, permisos por delegación, altas de atenciones, exportación XLSX, seguimiento de tubo y cartas, revisión privada de evidencias y cálculo de resultados SGR.
-- **Simulación o emulación**. Se usaron casos sintéticos con persistencia en MySQL y Redis locales. La suite simula indisponibilidad del correo y comprueba el envío con un backend de pruebas. La verificación en Chromium emula pantalla angosta y carga de archivo, con instalación y cámara física pendientes.
-- **Pendiente**. Código manual de recuperación sujeto a aceptación del enlace, CRUD integral de roles, cierre y versionado de períodos, auditoría general, umbrales configurables, alertas y prueba de estrés. [Estado y evidencia por requisito](../trazabilidad/matriz.md).
+- **Operativo en la regresión local**. Inicio de sesión, recuperación por código, CRUD de Roles, listado y exportación de Usuarios, permisos por delegación, registro de atenciones, seguimiento de tubo y cartas, evidencias privadas y resultados SGR.
+- **Simulación o emulación**. Datos sintéticos en MySQL y Redis locales. La suite prueba la indisponibilidad del correo y el envío en memoria. El recorrido adicional recibe el código en Mailpit y comprueba las pantallas en Chromium, con instalación y cámara en teléfono físico pendientes.
+- **Pendiente**. Entrega de correo a un buzón externo después del despliegue, cierre y versionado de períodos, auditoría general, umbrales configurables, alertas y prueba de estrés. [Estado y evidencia por requisito](../trazabilidad/matriz.md).
 
 ### Casos manuales de la demo
 
@@ -283,7 +283,22 @@ Usar una instancia local con las migraciones de `62f1d77` y datos sintéticos. `
 | A04 · Diseño inseguro | Bloqueo de destino y evidencia durante la revisión; decisión única y solo sobre el último envío. [evidencias.py](../../gestion/evidencias.py#L62) | `test_evidencias.py::test_no_autorrevision_incluso_con_permiso`, `test_evidencias.py::test_no_se_puede_aprobar_envio_antiguo` y `test_evidencias.py::test_rechazo_motivo_reenvio_y_decision_inmutable`. | Aprobadas. El sistema deniega autorrevisión, revisión obsoleta y reescritura de decisiones. |
 | A05 · Configuración de seguridad incorrecta | Hosts permitidos, middleware de seguridad, límites de carga, `nosniff`, `DENY` y bloqueo de /media/ en Nginx. [settings.py](../../config/settings.py#L25) · [nginx.conf](../../deploy/nginx.conf#L19) | `check --deploy`, [test_configuration.py](../../tests_django/test_configuration.py), [test_host_no_permitido.py](../../tests_django/test_host_no_permitido.py) y [DEMO-09](#demo-09). | Aprobadas. Daphne local mostró cabeceras esperadas y 404 para /media/. El bloqueo de Nginx se revisó en código. |
 | A06 · Componentes vulnerables y obsoletos | Versiones fijadas de dependencias Python. [requirements.txt](../../requirements.txt) · [Dockerfile](../../Dockerfile#L5) | Revisión de declaraciones y consulta local mediante `importlib.metadata.version` para Django, Channels, Daphne, mysqlclient, redis, Pillow y openpyxl. | Las siete versiones instaladas consultadas coinciden con las fijadas. CVE y vigencia de versiones no evaluadas. |
-| A07 · Fallos de identificación y autenticación | Sesión individual, límites en Redis, token de un solo uso y respuesta neutra de recuperación. [intentos.py](../../cuentas/intentos.py#L63) · [urls.py](../../cuentas/urls.py#L17) | `test_limite_intentos.py::test_cinco_fallos_pausan_la_cuenta_tambien_por_su_correo`, `test_limite_intentos.py::test_recuperacion_responde_igual_y_limita_por_ip` y `test_accounts.py::test_reset_neutral_response_and_token_single_use`. | Aprobadas. El login también mantiene continuidad cuando Redis no responde, comprobado por `test_si_redis_no_responde_el_ingreso_sigue_funcionando`. MFA no evaluada. |
+| A07 · Fallos de identificación y autenticación | Sesión individual, respuesta neutra y código de seis dígitos guardado como hash con clave. Límites por cuenta e IP en Redis. [recuperacion.py](../../cuentas/recuperacion.py) | [test_limite_intentos.py](../../tests_django/test_limite_intentos.py) y [test_recuperacion_codigo.py](../../tests_django/test_recuperacion_codigo.py). | Aprobadas. El código se consume al verificarlo y expira a los 10 minutos. La regresión conserva el ingreso cuando Redis no responde. MFA y entrega de correo externo pendientes de evaluación. |
 | A08 · Fallos de integridad de software y datos | Decodificación y recodificación de fotos, verificación de formato y tamaño, validación de permiso en servidor y guardado atómico. [forms.py](../../cuentas/forms.py#L27) · [evidencias.py](../../gestion/evidencias.py#L37) | `test_evidencias.py::test_archivo_falso_o_grande_rechazado`, `test_evidencias.py::test_no_hay_archivo_despues_de_fallar_guardado` y `test_evidencias.py::test_otra_persona_no_adjunta_y_delegado_no_salta_revision`. | Aprobadas. Archivos no válidos rechazados, guardado fallido limpia archivo y se revalida autorización. Cadena de suministro firmada no evaluada. |
 | A09 · Fallos de registro y monitoreo | Persistencia de autor, fecha, observación y estado en revisiones y transiciones. [models_evidencias.py](../../gestion/models_evidencias.py#L16) · [seguimiento.py](../../gestion/seguimiento.py#L44) | `test_historial_estados.py::test_transicion_de_tablero_conserva_historial_visible_sin_duplicar_reintento` (tubo y cartas) y `test_evidencias.py::test_rechazo_motivo_reenvio_y_decision_inmutable`. | Aprobadas. Historial de negocio trazable; auditoría general, alertas y monitoreo centralizado no evaluados. |
 | A10 · Falsificación de solicitudes del lado del servidor (SSRF) | La carga de evidencias recibe archivos multipart, los almacena localmente y sirve mediante una vista privada. [views_evidencias.py](../../gestion/views_evidencias.py#L59) · [evidencias.py](../../gestion/evidencias.py#L13) | Revisión del recorrido de recepción y persistencia. Prueba SSRF activa no ejecutada. | En este recorrido se observó entrada de archivo, sin descarga de una URL indicada por el usuario. SSRF en el conjunto de la aplicación no evaluada. |
+
+## Cierre del encargo 4 · 14 de diciembre de 2026
+
+Rama `feature/recuperacion-roles-usuarios`. Código probado `06c6372` (Usuarios, Roles, recuperación por código, ajuste de las pruebas del rol Cliente y lectura de catálogos para el Delegado). MySQL local en 3307, Redis local en 6380, Python 3.14.7 y Django 5.2.19.
+
+| Comando | Resultado observado |
+| --- | --- |
+| `.venv/bin/python -m pytest -p no:cacheprovider --collect-only -q` | 478 pruebas recolectadas. |
+| `.venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=docs/entrega-final/pruebas/suite-final.xml` | **470 aprobadas, 0 fallidas, 0 errores, 8 omitidas en 254,86 s.** [XML](pruebas/suite-final.xml) · [resumen](pruebas/suite-final.txt) |
+| `.venv/bin/python -m unittest discover -s tests -p 'test_*.py'` | 2 de 2 aprobadas. |
+| `node --test tests/test_*.cjs` | 2 de 2 aprobadas. |
+| `.venv/bin/python manage.py makemigrations --check --dry-run` | Sin cambios pendientes. |
+| `DJANGO_DEBUG=false COOKIE_SECURE=true SECURE_SSL_REDIRECT=true .venv/bin/python manage.py check --deploy --fail-level WARNING` | 0 problemas. |
+
+Las ocho omisiones son las mismas optativas de la ejecución anterior. Una corrida intermedia de esta rama registró 8 fallos en `test_client_readonly.py` y `test_qa_hallazgos.py`: apuntaban al antiguo editor de permisos y a la columna de cargo del listado. Se corrigieron en `7f068ee` conservando sus comprobaciones de seguridad. `test_authorization.py`, `test_delegation_roles.py` y `test_evidencias.py` pasaron sin modificaciones.

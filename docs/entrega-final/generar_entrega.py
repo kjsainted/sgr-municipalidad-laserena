@@ -84,8 +84,8 @@ title('3. Requerimientos y funcionalidades')
 table(['Estado','Filas'],matrix_totals,[134*mm,40*mm])
 p('Las referencias R01–R10 agrupan las funciones descritas en el informe. La matriz canónica de la sección 12 contiene el estado y la evidencia de cada requisito.')
 requirements=[
-('R01','Autenticación y recuperación','Implementado','Sesión Django, token y límites de intentos; suites de cuentas.'),
-('R02','Roles y delegación','Implementado','Autorización por acción y consultas acotadas; objetos ajenos ocultos.'),
+('R01','Autenticación y recuperación','Verificado localmente','Ingreso y recuperación en tres pasos con código de seis dígitos, vigencia y reenvío limitado.'),
+('R02','Roles, usuarios y delegación','Verificado localmente','Mantenedor de roles con alcance efectivo. Listado de cuentas con búsqueda, estado, paginación y Excel.'),
 ('R03','Registrar y seguir actividades/compromisos','Implementado','ActividadSGR, GestionTubo, fechas, estados e historial.'),
 ('R04','Carga de evidencia móvil','Implementado en PWA','Foto privada JPEG/PNG, autor, destino y fecha; navegador móvil emulado.'),
 ('R05','Revisión por coordinador','Implementado','Aprobar/rechazar, motivo, no autorrevisión y control de último envío.'),
@@ -153,14 +153,14 @@ for text in [
 title('6. Seguridad')
 table(['Control','Aplicación'],[
 ('Autenticación','Sesión Django, hashes de contraseña, validadores y contadores de intentos en Redis.'),
-('Recuperación','Token temporal de Django, respuesta neutral y entrega por SMTP. Verificar correo real de la cuenta.'),
-('Autorización','Permiso por acción, ámbito de delegación y propiedad del portal; revisión separada del autor.'),
+('Recuperación','Código de seis dígitos guardado como hash con clave. Dura 10 minutos, se consume al verificarlo y se invalida tras cinco fallos. Reenvío desde los 45 s y límites en Redis por cuenta e IP.'),
+('Autorización','Permisos Django por rol y acción. El ámbito de los roles personalizados se aplica en servidor. Un delegado solo asigna perfiles locales cuyos permisos ya posee.'),
 ('Entrada y salida','ModelForms, ORM parametrizado, escape de plantillas, CSRF, lista de orden permitido y Excel como texto.'),
 ('Archivos','JPEG/PNG completamente decodificados; máximo 2 MiB; nombre aleatorio y metadatos retirados.'),
 ('Privacidad','Vista autenticada de archivo, Cache-Control no-store, nosniff y bloqueo público de /media/.'),
 ('Transporte y secretos','HTTPS y cookies seguras en producción. .env, .private, fotos y certificados fuera de Git.'),
 ('Trazabilidad','Historial de transiciones; autor y fecha de envíos; revisor, fecha y motivo de decisiones.')],[39*mm,135*mm])
-p('No se incluye información de contraseñas ni tokens en este informe. Los nombres de revisión de las capturas son ficticios. La revisión de controles no sustituye una auditoría externa ni una prueba de penetración exhaustiva.')
+p('El flujo responde con un mensaje genérico y enmascara el correo ingresado. La búsqueda de la cuenta y el envío SMTP se procesan fuera de la petición. Se comprobó recepción local en Mailpit. La entrega a un buzón externo se verifica después del despliegue.')
 
 title('6.1. Pruebas básicas basadas en OWASP')
 p('Se aplicó la clasificación OWASP Top 10 (2021) a la comprobación local del 14 de diciembre. El registro detalla los controles, las pruebas asociadas y el alcance de cada resultado.')
@@ -172,7 +172,7 @@ table(['Categoría','Evaluación realizada','Evidencia / límite'],[
 ('A04 · Diseño inseguro','Bloqueo del destino y revisión del último envío.','Pruebas aprobadas. Se deniegan autorrevisión, revisión obsoleta y edición de decisiones.'),
 ('A05 · Configuración','Hosts, cabeceras y protección de /media/.','Chequeos aprobados. Daphne local respondió 404 para /media/. Nginx se revisó en código.'),
 ('A06 · Componentes','Inventario de dependencias Python.','Coincidieron siete versiones. CVE y vigencia de versiones sin evaluar.'),
-('A07 · Autenticación','Límite de intentos y recuperación con token de un solo uso.','Pruebas aprobadas. También se comprobó continuidad del ingreso ante caída de Redis. MFA sin evaluar.'),
+('A07 · Autenticación','Respuesta neutra, límites en Redis y código de seis dígitos de un solo uso.','Pruebas de vigencia, reenvío, reutilización y clave anterior. El ingreso conserva su comportamiento ante caída de Redis. MFA sin evaluar.'),
 ('A08 · Integridad','Formato y tamaño de fotos, permiso de carga y guardado atómico.','Pruebas aprobadas. Cadena de suministro firmada sin evaluar.'),
 ('A09 · Registro y monitoreo','Historial de transiciones y decisiones de evidencia.','Pruebas aprobadas. Auditoría general, alertas y monitoreo centralizado sin evaluar.'),
 ('A10 · SSRF','Revisión del flujo de carga y persistencia local.','El flujo recibe archivos multipart. La prueba activa y el resto de la aplicación quedan sin evaluar.')],[34*mm,67*mm,73*mm])
@@ -187,8 +187,9 @@ table(['Autor registrado','Commit','Aporte documentado'],[
 p('El historial registra los PR #25, #27 y #29. El PR #29 se integró el 13 de diciembre en c4a4004. El corte de trabajo del 14 de diciembre parte de 5c7e0e0 en main y registra los siguientes commits locales.')
 table(['Rama','Commits','Cambios del 14 de diciembre'],[
 ('feature/evidencias-cierre','0b6841c · 57019e1 · 62f1d77','Reducción de fotos, evidencia en compromisos web y código inmutable de actividades.'),
-('docs/trazabilidad-final','16b4eaf · dc94554','Bitácora con regresión y comprobaciones OWASP, y matriz canónica de trazabilidad.')],[49*mm,42*mm,83*mm])
-p('La rama documental parte de feature/evidencias-cierre. Al corte del informe ambas ramas siguen pendientes de integración. El trabajo de estas ramas contó con asistencia de Codex.')
+('docs/trazabilidad-final','16b4eaf · dc94554 · fabd7e8','Bitácora con regresión y comprobaciones OWASP, matriz canónica y entrega regenerada.'),
+('feature/recuperacion-roles-usuarios','f1e1c07 · 49bbcca · 5273767 · 7f068ee · 06c6372','Listado de Usuarios, mantenedor de Roles, recuperación por código y lectura de catálogos para el Delegado.')],[53*mm,43*mm,78*mm])
+p('La rama documental parte de feature/evidencias-cierre. El encargo de Roles, Usuarios y recuperación parte de docs/trazabilidad-final en fabd7e8. Las ramas están pendientes de integración a main. El trabajo contó con asistencia de Codex.')
 p('Procedimiento para completar evidencia individual: mostrar el commit o PR, describir el problema, explicar el cambio y su prueba. Adjuntar el registro de tareas real si el equipo dispone de uno; no se inventó una bitácora histórica de asignaciones.')
 
 title('8. Manual de usuario por perfil')
@@ -201,7 +202,7 @@ table(['Perfil','Recorrido habitual'],[
 ('Superadministrador','Administración técnica global, roles y mantenimiento. La revisión de evidencia tampoco permite autorrevisión.')],[38*mm,136*mm])
 p('En el teléfono: abrir la URL HTTPS en Chrome/Safari, iniciar sesión y visitar /movil/. Usar Instalar aplicación o Añadir a pantalla de inicio cuando el navegador lo ofrezca. La cámara requiere permiso del dispositivo; elegir JPEG/PNG hasta 2 MiB. Se necesita Internet.')
 p('Si una evidencia se rechaza, abrirla, leer el motivo y seleccionar Enviar nueva evidencia. El registro anterior permanece visible. Si otro envío ya la reemplazó, la pantalla lo informa y bloquea la revisión antigua.')
-p('Para cambiar la contraseña, utilizar la pantalla de cuenta y la contraseña actual. Si se olvidó, solicitar recuperación y abrir el enlace recibido; no compartir códigos ni contraseñas con otras personas.')
+p('Para cambiar la contraseña, utilizar la pantalla de cuenta y la contraseña actual. Si se olvidó, seleccionar «¿Olvidaste tu contraseña?» y seguir los tres pasos de la sección 8.8.')
 
 title('8.1. Ejemplo visual del recorrido')
 pic(Path('capturas/03-validacion.png'),'Rechazo sin motivo: validación en servidor y error visible.',105*mm)
@@ -224,7 +225,7 @@ manuals=[
 ('8.4. Delegado Municipal','07-resumen-delegado.png',[
 '1. Iniciar sesión; confirmar que la cabecera muestra la delegación asignada.',
 '2. Abrir Tubo de trabajo o el módulo requerido y filtrar los registros de su ámbito. Abrir un detalle para consultar responsable, fechas y seguimiento.',
-'3. Administrar las cuentas y metas para las que tenga permiso, manteniendo las relaciones dentro de su delegación.',
+'3. Abrir Usuarios para buscar, filtrar y exportar cuentas de su delegación. Al crear o editar, elegir un rol local autorizado según sus propios permisos.',
 '4. En Resultados SGR, elegir un funcionario, mes y trimestre; pulsar Consultar para interpretar cumplimiento y semáforo.',
 '5. Solicitar al coordinador la revisión de las nuevas evidencias; el delegado no sustituye ese rol.']),
 ('8.5. Consultor','08-consultor.png',[
@@ -237,17 +238,36 @@ manuals=[
 '2. Seleccionar fechas inicial y final si necesita acotar la búsqueda; aplicar el filtro.',
 '3. Abrir una atención propia y consultar su información y estado.',
 '4. Sin cuenta, utilizar Consulta ciudadana con el folio y código recibido. El folio solo no autoriza acceso.',
-'5. Para recuperar la cuenta, usar la opción de recuperación. La entrega real del correo depende del SMTP configurado.']),
+'5. Para recuperar la cuenta, seguir la sección 8.8 desde la pantalla de ingreso.']),
 ('8.7. Superadministrador técnico','10-soporte.png',[
-'1. Acceder con la cuenta técnica independiente; abrir Usuarios para consultar cuentas y perfiles.',
-'2. Crear o editar un usuario, asignar su perfil y delegación, y revisar los permisos antes de guardar.',
+'1. Acceder con la cuenta técnica independiente. Elegir una delegación en cabecera para acotar Usuarios o dejar el ámbito en Todas las delegaciones.',
+'2. Abrir Roles y permisos para consultar los perfiles del sistema y administrar los personalizados. Abrir Usuarios para crear, editar, activar o desactivar cuentas y exportar el listado filtrado.',
 '3. Mantener separadas las cuentas técnicas y de demostración. No compartir accesos administrativos con los evaluadores.',
 '4. Antes de desplegar, conservar respaldo de MySQL y archivos privados, identificar el commit y revisar las migraciones.',
 '5. Después del cambio, comprobar HTTPS, salud, sesiones, WebSocket y un flujo sintético. La revisión de evidencia tampoco permite autorrevisión.'])]
 for heading,screenshot,steps in manuals:
     title(heading)
     for step in steps:p(step)
-    pic(Path('capturas')/screenshot,'Captura de la versión actual en entorno local; datos y cuentas sintéticos.',120*mm)
+    pic(Path('capturas')/screenshot,'Captura local con datos y cuentas sintéticos.',120*mm)
+
+title('8.8. Recuperar la contraseña')
+p('1. En el ingreso, seleccionar «¿Olvidaste tu contraseña?». Escribir el correo asociado a la cuenta y pulsar Enviar código. La pantalla muestra un mensaje genérico.')
+p('2. En la misma sesión, ingresar o pegar los seis dígitos que llegaron al correo. Las flechas desplazan el foco entre las casillas. Pulsar Verificar código antes de 10 minutos. Se puede reenviar desde los 45 segundos, sujeto a los límites de solicitudes. Tras cinco fallos hay que solicitar otro código.')
+p('3. Escribir y confirmar la nueva contraseña según las reglas visibles. Pulsar Guardar contraseña y volver al ingreso con la clave nueva.')
+pic(Path('capturas/15-recuperacion-verificacion.png'),'Chromium a 375 px: casillas del código y correo enmascarado.',112*mm)
+
+title('8.9. Administrar Roles')
+p('1. Con una cuenta de superadministrador, abrir Roles y permisos. Buscar por código o nombre o filtrar por estado. Exportar Excel descarga todos los resultados del filtro.')
+p('2. Pulsar Crear rol. Indicar código, nombre, descripción y alcance. Comuna permite consultar delegaciones según los permisos del rol. Delegación se limita a la delegación de la cuenta. Solo lectura admite permisos de consulta en ese mismo ámbito.')
+p('3. Marcar los permisos de la matriz y guardar. Los roles activos aparecen al asignar una cuenta. Los seis roles del sistema se consultan con su configuración definida en el código.')
+p('4. Abrir la ficha para editar o retirar un rol personalizado. Si tiene cuentas asignadas, el retiro suspende sus permisos y conserva las asignaciones. Editar y marcar Rol activo permite reactivarlo. Si carece de cuentas asignadas, el retiro lo elimina.')
+pic(Path('capturas/11-roles-listado.png'),'Roles y permisos con un perfil comunal sintético.',108*mm)
+
+title('8.10. Administrar Usuarios')
+p('1. Abrir Usuarios. Buscar por nombre, usuario o correo. Elegir estado y tamaño de página. Exportar Excel descarga el conjunto autorizado con los filtros aplicados.')
+p('2. Abrir Ver para consultar la ficha y el cargo municipal. Usar Crear usuario o Editar para asociar un rol activo y una delegación de base. Solo el superadministrador puede asignar roles comunales.')
+p('3. Usar Activar o Desactivar en el listado para cambiar el acceso de la cuenta. La ficha y su relación con los registros se conservan.')
+pic(Path('capturas/13-usuarios-listado.png'),'Usuarios de demostración con estado, rol y delegación de base.',115*mm)
 
 title('9. Configuración e instalación')
 p('Referencia de esta validación: Python 3.12.14, Django 5.2.19, MySQL 8.4.13, Redis de la imagen 7.4-alpine, Mailpit v1.27 y Chromium/Playwright. Producción dispone de Dockerfile con Python 3.11. Las versiones completas de bibliotecas están fijadas en requirements.txt y requirements-dev.txt.')
@@ -278,12 +298,13 @@ p('La instancia es t3.small (2 vCPU y 2 GiB de RAM), con disco de 20 GiB. Es un 
 
 title('10. Plan y resultados de pruebas')
 p('Objetivo: comprobar acceso, integridad del registro, revisión de evidencia, efecto en resultados y experiencia móvil. Se usa MySQL y Redis reales con una base de pruebas aislada; los recorridos de navegador emplean datos ficticios.')
-p('El XML de la regresión local del 14 de diciembre sobre 62f1d77 registra '+result+'. Duró '+f'{float(tests.get("time")):.2f}'.replace('.', ',')+' s. Las ocho omisiones corresponden a recorridos optativos.')
+p('El XML de la regresión de cierre del 14 de diciembre en feature/recuperacion-roles-usuarios registra '+result+'. Duró '+f'{float(tests.get("time")):.2f}'.replace('.', ',')+' s. Las omisiones corresponden a recorridos optativos.')
 table(['Prueba / grupo','Esperado','Resultado registrado'],[
 ('Evidencias y reglas asociadas','Carga privada, revisión, código inmutable y cálculo del tubo.','Pruebas incluidas en la suite del 14-12. Chromium a 375 px cubrió el envío de una foto grande reducida.'),
+('Recuperación, roles y usuarios','Código por correo, ámbito efectivo y filtros en Excel.','Pruebas de cierre y recorrido Chromium con entrega SMTP local a Mailpit.'),
 ('Recorrido móvil/escritorio','Rechazo, reenvío, aprobación y resultado correcto.','6 comprobaciones aprobadas en el recorrido local del 13-12.'),
 ('Métricas del caso','1 actividad / meta 80 = 1,25%.','Interfaz muestra 1,3% por redondeo a un decimal.'),
-('Esquema y configuración','Coherencia de migraciones y chequeo de producción.','Migraciones 0018 y 0019 verificadas en la regresión del encargo 1. check --deploy del 14-12 sin advertencias.'),
+('Esquema y configuración','Coherencia de migraciones y chequeo de producción.','Migraciones gestion 0018–0019 y cuentas 0008–0009. Chequeo de cierre sin cambios de esquema pendientes ni advertencias de configuración.'),
 ('AWS · 13-12','HTTP 200 y commit identificable.','HTTPS 200, commit 8ab66e5 y 7 comprobaciones en el recorrido registrado.'),
 ('GitHub Actions · 13-12','Ejecutar pipeline remoto.','La restricción administrativa de la cuenta impidió iniciar la ejecución registrada.'),
 ('Pruebas heredadas','Validadores Python y JavaScript.','2 unittest y 2 pruebas Node aprobadas.'),
@@ -316,7 +337,7 @@ table(['Estado','Filas'],matrix_totals,[134*mm,40*mm])
 p('Matriz canónica de trazabilidad (Markdown)',link=github_main+'docs/trazabilidad/matriz.md')
 p('Matriz canónica de trazabilidad (CSV)',link=github_main+'docs/trazabilidad/matriz.csv')
 table(['Necesidad','Artefacto / caso','Evidencia'],[
-('R01–R02','cuentas, access, delegation · CU01','test_accounts, test_authorization, test_delegation_roles.'),
+('R01–R02','cuentas, access, delegation · CU01','test_recuperacion_codigo, test_roles_crud, test_usuarios_listado, test_authorization.'),
 ('R03','models_integrado, seguimiento · CU02–CU03','test_reglas_decididas, test_historial_estados, test_tablero_dnd.'),
 ('R04–R05','models_evidencias, evidencias, views_evidencias · CU04–CU05','test_evidencias; check_evidencias; capturas 02–04.'),
 ('R06','integrado, views_integrado · CU06','test_salon_delegacion, test_sgr_completo; captura 05.'),
@@ -364,8 +385,8 @@ slides=[
 'Abrir la instancia preparada para la exposición y mostrar el código de la actividad. Cargar la foto y aprobar la evidencia de esa actividad desde la otra sesión. La captura corresponde al ensayo de AWS del 13 de diciembre. Si hay tiempo, mostrar rechazo con motivo y reenvío.'),
 ('Qué significa el resultado','Claudio · 6:40–8:10',['1 actividad aprobada / meta 80 = 1,25%.','La interfaz redondea a 1,3%.','El semáforo compara avance con el objetivo al día.','Permite priorizar atrasos y revisar carga del equipo.'],DOC/'aws/capturas/05-resumen.png',
 'Mostrar el indicador de la actividad y explicar la fórmula con datos sintéticos. En el tubo, un compromiso nuevo de la web suma una vez si está Realizado, tiene evidencia aprobada propia o de su actividad de origen y cumple las demás reglas SGR. Los compromisos anteriores conservan su cálculo.'),
-('Pruebas y evidencia','Claudio · 8:10–8:50',[result+'.','MySQL y Redis reales; navegador con sesiones separadas.','Acceso ajeno, archivos falsos, CSRF y autorrevisión.','Capturas y resultados disponibles en el informe.'],None,
-'Citar la regresión del 14 de diciembre con MySQL y Redis locales. En Chromium se probó el envío de una foto grande reducida. Mostrar una evidencia de la bitácora.'),
+('Pruebas y evidencia','Claudio · 8:10–8:50',[result+'.','MySQL y Redis reales; navegador con sesiones separadas.','Código de recuperación, roles por alcance y Excel filtrado.','Evidencia privada, controles de acceso y autorrevisión.'],None,
+'Citar la regresión de cierre con MySQL y Redis locales. Mencionar la entrega del código de recuperación en Mailpit y mostrar una comprobación de la bitácora.'),
 ('Estado real de la entrega','Keoni · 8:50–9:20',['PWA web instalable con carga privada y revisión.','14 de diciembre: validación local de la versión candidata.','13 de diciembre: verificación AWS del commit 8ab66e5.','Pendiente verificar instalación y cámara en teléfono físico.'],None,
 'La comprobación en AWS corresponde al commit 8ab66e5. La instalación y cámara en teléfono físico, la aceptación académica de la PWA y la confirmación del despliegue final quedan pendientes.'),
 ('Decisiones con trazabilidad','Claudio · 9:20–10:00',['Qué se hizo, quién lo hizo y con qué respaldo.','Qué compromisos requieren atención.','Cómo avanza cada equipo respecto de sus metas.','Siguiente paso: ensayo en teléfono físico y validación con usuarios.'],None,

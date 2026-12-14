@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MATRIX_DIR = ROOT / 'docs/trazabilidad'
 LOG_PATH = 'docs/entrega-final/bitacora-pruebas.md'
 INVENTORY = ROOT / '.private/claude-sync/codex-2-filas-base.csv'
+SUPPLEMENT = MATRIX_DIR / 'inventario-encargo-4.csv'
 SOURCE_FIELDS = ('ID', 'Grupo', 'Fuente', 'Requisito o criterio')
 FIELDS = (*SOURCE_FIELDS, 'Estado', 'Código', 'Prueba pytest', 'Ejecución', 'Alcance o brecha', 'Referencias')
 STATES = ('Completo', 'Parcial', 'Pendiente', 'Fuera de alcance')
@@ -86,8 +87,8 @@ def manual_cases():
 def validate_rows(inventory, rows, nodes, cases):
     expected = Counter(row['ID'] for row in inventory)
     actual = Counter(row['ID'] for row in rows)
-    if len(inventory) != 148 or len(expected) != 148 or '' in expected:
-        raise ValueError('El inventario debe contener 148 IDs únicos y no vacíos')
+    if len(expected) != len(inventory) or '' in expected:
+        raise ValueError('El inventario y su suplemento deben tener IDs únicos y no vacíos')
     bad_ids = [identifier for identifier, count in actual.items() if count != 1]
     if actual != expected:
         raise ValueError(
@@ -158,8 +159,9 @@ def render_markdown(rows):
     content = [
         '# Matriz de trazabilidad del SGR',
         '',
-        'Aplicación revisada en `62f1d77` el 14 de diciembre de 2026. '
-        'El inventario sigue la Guía SGR, la segunda evaluación, las indicaciones de cierre y las diez reglas de la matriz.',
+        'Aplicación revisada en `06c6372` el 14 de diciembre de 2026. '
+        'El inventario sigue la Guía SGR, la segunda evaluación, las indicaciones de cierre y las diez reglas de la matriz. '
+        'El [suplemento del encargo 4](inventario-encargo-4.csv) incorpora requisitos y mockups de la segunda evaluación.',
         '',
         '| Estado | Filas |',
         '| --- | ---: |',
@@ -204,14 +206,17 @@ def render_markdown(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--inventario', type=Path, default=INVENTORY, help='CSV de filas base del encargo')
+    parser.add_argument('--inventario', type=Path, default=INVENTORY, help='CSV de las 148 filas base de trazabilidad')
     parser.add_argument('--generar-md', action='store_true', help='regenerar matriz.md después de validar matriz.csv')
     args = parser.parse_args()
     try:
         inventory = read_csv(args.inventario, SOURCE_FIELDS)
+        supplement = read_csv(SUPPLEMENT, SOURCE_FIELDS)
+        if len(inventory) != 148 or len(supplement) != 13:
+            raise ValueError('Se esperaban 148 filas base y 13 filas en el suplemento del encargo 4')
         rows = read_csv(MATRIX_DIR / 'matriz.csv', FIELDS)
         nodes = collected_nodes()
-        validate_rows(inventory, rows, nodes, manual_cases())
+        validate_rows([*inventory, *supplement], rows, nodes, manual_cases())
         markdown = render_markdown(rows)
         markdown_path = MATRIX_DIR / 'matriz.md'
         if args.generar_md:

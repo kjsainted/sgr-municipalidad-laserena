@@ -26,7 +26,7 @@ Mostrar el indicador de la actividad y explicar la fórmula con datos sintético
 
 ## Claudio · 8:10–8:50 · Pruebas y evidencia
 
-Citar la regresión del 14 de diciembre con MySQL y Redis locales. En Chromium se probó el envío de una foto grande reducida. Mostrar una evidencia de la bitácora.
+Citar la regresión de cierre con MySQL y Redis locales. Mencionar la entrega del código de recuperación en Mailpit y mostrar una comprobación de la bitácora.
 
 ## Keoni · 8:50–9:20 · Estado real de la entrega
 

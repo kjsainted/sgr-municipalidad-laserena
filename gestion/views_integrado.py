@@ -132,6 +132,7 @@ def registrar(request, ausencia=False, reclamo=False):
                         descripcion=obj.descripcion, solicitante=obj.solicitante_nombre, telefono=obj.solicitante_telefono,
                         fecha=obj.fecha, sufijo=obj.codigo, solicitante_delegado=obj.solicitante_delegado,
                         observaciones=f'Ingresada desde la actividad {obj.codigo}.')
+                    GestionTubo.objects.filter(pk=gestion.pk).update(exige_evidencia=True)
                     ActividadSGR.objects.filter(pk=obj.pk).update(gestion_tubo=gestion)
                     aviso = f'Actividad registrada e ingresada al tubo como {gestion.codigo}. {obj.motivo_puntaje}'
         except ValidationError as exc:

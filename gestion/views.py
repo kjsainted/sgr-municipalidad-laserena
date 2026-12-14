@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .access import authorize, delegation_id, is_cliente, scoped
 from .delegation import active_delegation, has_global_scope
 from .forms import FORMS, PortalDateFilterForm
-from .models import Atencion, Delegacion, ItemMeta, SubAtencion, TipoAtencion
+from .models import Atencion, Delegacion, GestionTubo, ItemMeta, SubAtencion, TipoAtencion
 from .queries import MODULES, casos_con_gestiones, display_value, list_context, query_for, state_for
 from .exportacion import libro_excel
 from .realtime import notify_after_commit
@@ -105,9 +105,14 @@ def form_view(request, modulo, pk=None):
         if request.method == 'POST' and form.is_valid():
             try:
                 with transaction.atomic():
-                    if modulo == 'tubo' and obj:
-                        form.instance.estado = form.cleaned_data['estado']
+                    if modulo == 'tubo':
+                        if obj:
+                            form.instance.estado = form.cleaned_data['estado']
+                        else:
+                            form.instance.exige_evidencia = True
                     saved = form.save()
+                    if modulo == 'casos' and obj is None and saved.gestion_tubo_id:
+                        GestionTubo.objects.filter(pk=saved.gestion_tubo_id).update(exige_evidencia=True)
                     if estado_anterior is not None:
                         registrar_cambio(saved, estado_anterior, request.user,
                             form.cleaned_data.get('observacion_estado', ''))

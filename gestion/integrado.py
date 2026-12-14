@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 
@@ -162,14 +163,31 @@ def gestiones_contables(gestiones):
     return [gestion for gestion in gestiones if getattr(gestion, 'solicitante_cargo', '') != 'delegado']
 
 
+def contar_realizadas(gestiones):
+    """Aplica la aprobación de evidencia a ambos indicadores del tubo."""
+    from .models import Evidencia, GestionTubo
+
+    realizadas = [gestion for gestion in gestiones if gestion.estado == 'Realizado' and con_datos_usuario(gestion)]
+    ids = {gestion.pk for gestion in realizadas if isinstance(gestion, GestionTubo) and gestion.pk is not None}
+    if not ids:
+        return len(realizadas)
+
+    aprobadas = Evidencia.objects.filter(estado='aprobada')
+    sin_respaldo = set(GestionTubo.all_objects.filter(pk__in=ids, exige_evidencia=True).filter(
+        ~Exists(aprobadas.filter(gestion_id=OuterRef('pk'))),
+        ~Exists(aprobadas.filter(actividad__gestion_tubo_id=OuterRef('pk'))),
+    ).values_list('pk', flat=True))
+    return sum(getattr(gestion, 'pk', None) not in sin_respaldo for gestion in realizadas)
+
+
 def resultado_tubo(meta, gestiones):
     """Soluciones al ingreso al tubo: gestiones realizadas / ingresadas frente a la tasa meta (p. ej. 80%).
 
     Punto 2: una solicitud sin nombre y teléfono del usuario no da puntaje; sigue contando como ingresada
-    para que omitir esos datos no mejore la tasa."""
+    para que omitir esos datos no mejore la tasa. Las gestiones que exigen evidencia necesitan una aprobada."""
     gestiones = gestiones_contables(gestiones)
     total = len(gestiones)
-    realizadas = sum(1 for gestion in gestiones if gestion.estado == 'Realizado' and con_datos_usuario(gestion))
+    realizadas = contar_realizadas(gestiones)
     objetivo = Decimal(meta.meta_cantidad)
     porcentaje = None
     if total and objetivo:
@@ -224,7 +242,7 @@ def resultado_delegacion(metas, metricas, gestiones):
 
     contables = gestiones_contables(gestiones)
     total = len(contables)
-    realizadas = sum(1 for gestion in contables if gestion.estado == 'Realizado' and con_datos_usuario(gestion))
+    realizadas = contar_realizadas(contables)
     pendientes = sum(1 for gestion in contables if gestion.estado == 'Pendiente')
     tasa = Decimal(realizadas) * 100 / total if total else None
     agregar('Tubo de trabajo', 'Soluciones de ingresos al tubo', SALON_TUBO, 'tubo', META_TUBO_DELEGACION,

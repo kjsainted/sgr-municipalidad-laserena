@@ -27,6 +27,7 @@ class GestionTubo(RegistroDelegacion):
     ancho_codigo = 5
     ESTADOS = [('Ingresado', 'Ingresado'), ('Pendiente', 'Pendiente'), ('En proceso', 'En proceso'), ('Realizado', 'Realizado')]
     estado = models.CharField(max_length=20, choices=ESTADOS, default='Ingresado')
+    exige_evidencia = models.BooleanField(default=False, editable=False)
     fecha_solicitud = models.DateField(default=timezone.localdate)
     solicitante = models.CharField(max_length=140)
     solicitante_rut = models.CharField('RUT del solicitante', max_length=12, blank=True)

@@ -36,3 +36,11 @@
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .record-context { flex-direction: column; gap: var(--space-xs); }
 }
+
+/* Cierre del modal: botón con X, en el mismo lugar que el «Cerrar» anterior. */
+.record-modal .modal-header { align-items: center; }
+.record-modal .modal-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.5rem; height: 2.5rem; margin-left: auto; padding: 0; border-radius: var(--radius-ui); color: var(--brand-muted); text-decoration: none; font-size: inherit; }
+.record-modal .modal-close .ui-icon { width: 1.375rem; height: 1.375rem; }
+.record-modal .modal-close:hover { color: var(--brand-wine); background: var(--brand-soft); }
+.record-modal .modal-close:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
+@media (max-width: 600px) { .record-modal .modal-close { width: 2.75rem; height: 2.75rem; } }

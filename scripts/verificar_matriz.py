@@ -159,7 +159,7 @@ def render_markdown(rows):
     content = [
         '# Matriz de trazabilidad del SGR',
         '',
-        'Aplicación revisada en `06c6372` el 14 de diciembre de 2026. '
+        'Aplicación revisada en `2477692` el 14 de diciembre de 2026. '
         'El inventario sigue la Guía SGR, la segunda evaluación, las indicaciones de cierre y las diez reglas de la matriz. '
         'El [suplemento del encargo 4](inventario-encargo-4.csv) incorpora requisitos y mockups de la segunda evaluación.',
         '',

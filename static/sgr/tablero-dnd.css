@@ -53,3 +53,6 @@
 }
 .tablero-seguimiento .tubo-columna[data-estado='Aprobada'] { --tubo-destino-borde: var(--action-view-ink); --tubo-destino-fondo: var(--action-view-bg); }
 .tablero-seguimiento .tubo-columna[data-estado='No aplica'] { --tubo-destino-borde: var(--brand-muted); --tubo-destino-fondo: var(--brand-soft); }
+/* Cada columna ocupa todo el alto de su fila: una columna vacía o corta sigue recibiendo la tarjeta
+   aunque el usuario esté abajo, junto al final de una columna larga. */
+.tubo-columnas.tubo-dnd-listo { align-items: stretch; }

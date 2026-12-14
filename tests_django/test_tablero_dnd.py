@@ -93,7 +93,9 @@ def test_arrastre_real_confirmacion_cancelacion_y_responsive(client, mundo, live
         if not Path(p.chromium.executable_path).exists():
             pytest.skip('Instala Chromium con python -m playwright install chromium para verificar el arrastre real.')
         browser = p.chromium.launch()
-        context = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='es-CL')
+        # Ventana alta: el tablero completo cabe sin desplazarse. Un arrastre simulado no puede desplazar la
+        # página, y el desplazamiento que restaura cada recarga dejaría el destino bajo la barra fija.
+        context = browser.new_context(viewport={'width': 1280, 'height': 2400}, locale='es-CL')
         context.add_cookies([{'name': settings.SESSION_COOKIE_NAME, 'value': client.cookies[settings.SESSION_COOKIE_NAME].value, 'url': live_server.url}])
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))

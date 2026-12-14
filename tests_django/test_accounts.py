@@ -198,7 +198,7 @@ def test_admin_valid_edit_ignores_forged_scope_and_privileges(client, accounts):
     client.force_login(accounts['admin'])
     response = client.post(reverse('cuentas:usuario_editar', args=[accounts['editor'].pk]), {
         'username': 'editor', 'first_name': 'Camila', 'last_name': '', 'email': 'editor@example.test',
-        'rut': '11.111.111-1', 'role': 'Cliente', 'is_active': 'on',
+        'rut': '11.111.111-1', 'role': 'Consultor', 'is_active': 'on',
         'delegacion': accounts['b'].pk, 'is_superuser': '1', 'is_staff': '1',
     })
     assert response.status_code == 302
@@ -206,7 +206,7 @@ def test_admin_valid_edit_ignores_forged_scope_and_privileges(client, accounts):
     assert not user.is_superuser and not user.is_staff
     assert user.perfil.delegacion_id == accounts['a'].pk
     assert user.perfil.rut == '11111111-1'
-    assert list(user.groups.values_list('name', flat=True)) == ['Cliente']
+    assert list(user.groups.values_list('name', flat=True)) == ['Consultor']
 
 
 @pytest.mark.django_db

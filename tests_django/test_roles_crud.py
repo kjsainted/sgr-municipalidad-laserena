@@ -145,11 +145,19 @@ def test_delegado_solo_asigna_roles_locales_con_permisos_propios(client, tecnico
     comunal = crear_rol(client, Rol.Alcance.COMUNA, codigo='ROL29', nombre='Consulta comunal')
     client.force_login(mundo['users']['admin_a'])
     url = reverse('cuentas:usuario_crear')
-    for grupo in (superior, comunal, Group.objects.get(name='Consultor')):
+    for grupo in (superior, comunal):
         response = client.post(url, datos_usuario(mundo, grupo.name))
         assert 'role' in response.context['form'].errors
         assert not User.objects.filter(username='encargada_prueba').exists()
     assert asignar(client, mundo, permitido).has_perm('gestion.view_itemmeta')
+
+
+def test_delegado_asigna_consultor_porque_lee_sus_catalogos(client, mundo):
+    # El Delegado lee delegaciones, tipos y subatenciones: los permisos de Consultor son un subconjunto de los suyos.
+    client.force_login(mundo['users']['admin_a'])
+    user = asignar(client, mundo, Group.objects.get(name='Consultor'))
+    assert not user.has_perm('gestion.add_atencion')
+    assert user.perfil.delegacion_id == mundo['a'].pk
 
 
 def test_inicializacion_preserva_rol_permisos_asignacion_y_revision(client, tecnico, tmp_path):

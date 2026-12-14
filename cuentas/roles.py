@@ -22,6 +22,8 @@ ROLE_RULES = {
     'Delegado Municipal': {
         **{model: ('view', 'add', 'change', 'delete') for model in ('itemmeta', 'atencion', 'organizacion', 'gestiontubo', 'carta', 'casosocial')},
         'actividadsgr': ('view', 'add'), 'ausenciasgr': ('view', 'add'), 'reclamosgr': ('view', 'add'),
+        # Lectura de catálogos: permite asignar Consultor sin escalar privilegios (decisiones.md).
+        'delegacion': ('view',), 'tipoatencion': ('view',), 'subatencion': ('view',),
     },
     'Operador / Funcionario': {
         **{model: ('view', 'add', 'change') for model in ('atencion', 'organizacion', 'gestiontubo', 'carta', 'casosocial')},

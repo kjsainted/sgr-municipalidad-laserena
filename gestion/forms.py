@@ -169,6 +169,9 @@ class DelegacionForm(ScopedModelForm):
 
 
 class AtencionForm(ScopedModelForm):
+    secciones = (('Solicitante', ('solicitante_nombre', 'solicitante_rut', 'solicitante_email', 'cliente')),
+                 ('Atención', ('tipo', 'subatencion', 'descripcion', 'estado')))
+
     class Meta:
         model = Atencion
         fields = ['solicitante_nombre', 'solicitante_rut', 'solicitante_email', 'tipo', 'subatencion', 'cliente', 'descripcion', 'estado']

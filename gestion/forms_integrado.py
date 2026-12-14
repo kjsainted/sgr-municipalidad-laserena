@@ -11,6 +11,7 @@ from .delegation import has_global_scope
 from .forms import ScopedModelForm
 from .integrado import primera_fecha_admisible, validar_fecha
 from .integrado import CARGOS, SUBFAMILIAS, TERRITORIOS_TUBO
+from .widgets import SelectRemoto
 from .models import ActividadSGR, AusenciaSGR, CasoSocial, Delegacion, MetaFuncionario, GestionTubo, Organizacion, Atencion, ItemMeta, ReclamoSGR
 
 
@@ -43,6 +44,10 @@ class RelacionesForm(ScopedModelForm):
 
 
 class OrganizacionForm(ScopedModelForm):
+    secciones = (('Identificación', ('nombre', 'familia', 'subfamilia', 'domicilio', 'socios_activos', 'descripcion')),
+                 ('Registro legal', ('fecha_constitucion', 'registro_pj', 'fecha_inscripcion', 'registro_directiva', 'verificada', 'estado')))
+    campos_medios = ('registro_pj', 'registro_directiva')
+
     subfamilia = forms.ChoiceField(label='Subfamilia', required=False)
 
     class Meta:
@@ -108,6 +113,12 @@ class TextoConSugerencias(forms.TextInput):
 
 
 class GestionTuboForm(RelacionesForm):
+    secciones = (('Solicitud', ('nombre', 'descripcion', 'fecha_solicitud', 'origen', 'territorio')),
+                 ('Solicitante', ('solicitante', 'solicitante_rut', 'solicitante_telefono')),
+                 ('Seguimiento', ('responsable', 'fecha_compromiso', 'apoyo', 'estado', 'observacion_estado', 'observaciones')),
+                 ('Vínculos', ('atencion', 'organizacion')))
+    campos_medios = ('solicitante_telefono', 'apoyo')
+
     class Meta:
         model = GestionTubo
         fields = ['nombre', 'descripcion', 'fecha_solicitud', 'origen', 'solicitante', 'solicitante_rut',
@@ -145,8 +156,13 @@ class GestionTuboForm(RelacionesForm):
         self.fields['atencion'].queryset = self.fields['atencion'].queryset.filter(abiertas).order_by('-created_at')
         self.fields['atencion'].label_from_instance = lambda a: f'{a.folio} · {a.solicitante_nombre}'
         self.fields['organizacion'].queryset = self.fields['organizacion'].queryset.order_by('nombre')
-        for campo in ('atencion', 'organizacion'):
-            self.fields[campo].widget.attrs['data-buscable'] = ''
+        # Listas largas: se busca en el servidor (mín. 2 caracteres, 20 resultados) en vez de enviar todo el catálogo.
+        for campo, vacio in (('atencion', 'Sin atención vinculada'), ('organizacion', 'Sin organización vinculada')):
+            anterior = self.fields[campo].widget.attrs
+            self.fields[campo].widget = SelectRemoto(campo, attrs=anterior, vacio=vacio)
+            self.fields[campo].widget.choices = self.fields[campo].choices
+            self.fields[campo].help_text += ' Escribe al menos 2 caracteres del folio, nombre o RUT para buscar.' if campo == 'atencion' \
+                else ' Escribe al menos 2 caracteres del nombre o registro para buscar.'
         self.fields['territorio'].widget = TextoConSugerencias(attrs=self.fields['territorio'].widget.attrs,
                                                                sugerencias=self.territorios())
         # Nuevo requerimiento, puntos 1 y 2: identificar al solicitante y exigir su nombre y teléfono.
@@ -206,6 +222,12 @@ class GestionTuboForm(RelacionesForm):
 
 
 class ActividadSGRForm(RelacionesForm):
+    secciones = (('Actividad', ('cargo', 'item', 'fecha', 'caso', 'tipo_gestion')),
+                 ('Acción realizada', ('descripcion', 'accion', 'derivado_a', 'es_accion', 'ingresar_tubo')),
+                 ('Usuario atendido', ('solicitante_nombre', 'solicitante_telefono', 'solicitante_delegado')),
+                 ('Felicitación', ('felicitacion', 'respaldo_formal')))
+    campos_medios = ('solicitante_telefono', 'accion', 'derivado_a')
+
     class Meta:
         model = ActividadSGR
         fields = ['item', 'cargo', 'fecha', 'caso', 'descripcion', 'accion', 'derivado_a', 'tipo_gestion', 'solicitante_nombre',
@@ -410,6 +432,11 @@ class MetaSGRForm(forms.ModelForm):
 
 
 class CasoSocialForm(RelacionesForm):
+    secciones = (('Persona atendida', ('nombre', 'usuario_rut', 'usuario_telefono')),
+                 ('Caso', ('responsable', 'fecha_ingreso', 'tipo', 'subatencion', 'descripcion', 'estado')),
+                 ('Visita y seguimiento', ('requiere_visita', 'fecha_programada_visita', 'devoluciones', 'ingresar_tubo')))
+    campos_medios = ('usuario_telefono',)
+
     unique_name = False  # Una persona puede tener más de un caso social.
     ingresar_tubo = forms.BooleanField(label='Ingresar al tubo de trabajo', required=False,
         help_text='Marca para crear también una gestión de seguimiento vinculada a este caso.')

@@ -1,0 +1,38 @@
+/* Formularios de registro: contexto, secciones, grilla de dos columnas, acciones fijas y buscador remoto.
+   Usa solo los tokens de marca (assets/municipal/brand.css) y de la aplicación (app.css). */
+.record-modal .modal-body { --relleno-modal: var(--space-xl); }
+
+.record-context { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-xl); margin: 0 0 var(--space-lg); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--brand-border); }
+.record-context > div { display: flex; align-items: baseline; gap: var(--space-xs); }
+.record-context dt { font-size: var(--type-small); font-weight: 700; color: var(--brand-muted); }
+.record-context dt::after { content: ':'; }
+.record-context dd { margin: 0; font-weight: 600; color: var(--brand-ink); }
+.record-context-note { margin-left: var(--space-xs); font-size: var(--type-caption); font-weight: 400; color: var(--brand-muted); }
+
+.form-section { min-width: 0; margin: 0 0 var(--space-xl); padding: 0; border: 0; }
+.form-section-title { float: none; width: 100%; margin: 0 0 var(--space-md); padding-bottom: var(--space-xs); border-bottom: 1px solid var(--brand-divider); font-size: var(--type-subtitle); font-weight: 700; color: var(--brand-wine); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); }
+.form-grid > .form-field { grid-column: 1 / -1; min-width: 0; }
+.form-grid > .form-field--medio { grid-column: auto; }
+.form-grid > .form-field[hidden] { display: none; }
+.form-field--casilla { margin-bottom: var(--space-md); }
+
+/* Guardar y Cancelar quedan a la vista mientras se recorre un formulario largo. */
+.record-modal .form-actions { position: sticky; bottom: calc(-1 * var(--relleno-modal)); z-index: 2; margin: var(--space-md) calc(-1 * var(--relleno-modal)) calc(-1 * var(--relleno-modal)); padding: var(--space-md) var(--relleno-modal); background: var(--surface-paper); border-top: 1px solid var(--brand-border); }
+
+/* Buscador remoto (SelectRemoto): la lista se muestra dentro del flujo para no quedar recortada en el modal. */
+.autocompletar-input { width: 100%; }
+.autocompletar-lista { margin: var(--space-xs) 0 0; padding: var(--space-xs) 0; list-style: none; max-height: 16rem; overflow-y: auto; background: var(--brand-white); border: 1px solid var(--line-strong); border-radius: var(--radius-ui); }
+.autocompletar-lista[hidden] { display: none; }
+.autocompletar-lista li { padding: var(--space-sm) var(--space-md); cursor: pointer; color: var(--brand-ink); }
+.autocompletar-lista li:hover, .autocompletar-lista li[aria-selected='true'] { background: var(--brand-soft); color: var(--brand-wine); }
+.autocompletar-estado { display: block; padding-top: var(--space-xs); font-size: var(--type-caption); color: var(--brand-muted); }
+.autocompletar-elegido { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-md); background: var(--brand-surface); border: 1px solid var(--brand-border); border-radius: var(--radius-ui); font-weight: 600; color: var(--brand-ink); }
+.autocompletar-elegido[hidden] { display: none; }
+.autocompletar-elegido button { flex: none; padding: 0; background: none; border: 0; color: var(--brand-wine); font-weight: 600; text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .record-modal .modal-body { --relleno-modal: var(--space-lg); }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .record-context { flex-direction: column; gap: var(--space-xs); }
+}

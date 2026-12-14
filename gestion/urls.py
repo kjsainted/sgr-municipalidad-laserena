@@ -6,6 +6,7 @@ from . import views_tablero
 from . import views_funcionarios
 from . import views_evidencias
 from . import pwa
+from . import autocompletar
 
 app_name = 'gestion'
 urlpatterns = [
@@ -37,6 +38,7 @@ urlpatterns = [
     path('catalogos/subatenciones/', views.subatenciones, name='subatenciones'),
     path('gestion/<slug:modulo>/', views.listado, name='listado'),
     path('gestion/<slug:modulo>/tabla/', views.tabla, name='tabla'),
+    path('gestion/autocompletar/<slug:campo>/', autocompletar.autocompletar, name='autocompletar'),
     path('gestion/<slug:modulo>/crear/', views.crear, name='crear'),
     path('gestion/<slug:modulo>/exportar/', views.exportar, name='exportar'),
     path('gestion/<slug:modulo>/<int:pk>/', views.detalle, name='detalle'),

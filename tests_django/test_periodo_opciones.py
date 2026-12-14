@@ -105,7 +105,7 @@ def test_tubo_ofrece_solo_atenciones_abiertas_y_conserva_la_vinculada(client, mu
                                          responsable=mundo['users']['editor_a'], atencion=resuelta)
     form = client.get(reverse('gestion:editar', args=['tubo', gestion.pk])).context['form']
     assert resuelta in form.fields['atencion'].queryset
-    assert 'data-buscable' in form.fields['atencion'].widget.attrs
+    assert 'data-autocompletar-url' in str(form['atencion'])
 
 
 def test_organizacion_usa_subfamilias_del_nuevo_requerimiento(client, mundo):

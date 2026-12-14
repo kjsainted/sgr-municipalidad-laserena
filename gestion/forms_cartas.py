@@ -5,6 +5,11 @@ from .models import Carta
 
 
 class CartaForm(RelacionesForm):
+    secciones = (('Ingreso', ('fecha', 'numero_ingreso', 'para', 'remite', 'telefono')),
+                 ('Actividad', ('nombre', 'fecha_actividad', 'encargado')),
+                 ('Tramitación', ('estado', 'observacion_estado', 'pronunciamiento', 'derivada_a', 'observacion')))
+    campos_medios = ('numero_ingreso', 'telefono', 'remite')
+
     # Distinct incoming letters may concern the same activity or topic.
     unique_name = False
 

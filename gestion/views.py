@@ -128,9 +128,23 @@ def form_view(request, modulo, pk=None):
                 return redirect('gestion:listado', modulo=modulo)
         return render(request, 'gestion/formulario.html', {
             'form': form, 'obj': obj, 'modulo': modulo,
-            'titulo': ('Editar ' if pk else 'Crear ') + config['title'],
+            'titulo': TITULOS_FORMULARIO.get(modulo, ('Crear ' + config['title'], 'Editar ' + config['title']))[1 if pk else 0],
             'return_url': reverse('gestion:listado', args=[modulo]),
         })
+
+
+# Títulos en singular para crear y editar un registro.
+TITULOS_FORMULARIO = {
+    'atenciones': ('Nueva atención ciudadana', 'Editar atención ciudadana'),
+    'tubo': ('Nueva gestión en el tubo', 'Editar gestión del tubo'),
+    'cartas': ('Nueva carta', 'Editar carta'),
+    'casos': ('Nuevo caso social', 'Editar caso social'),
+    'organizaciones': ('Nueva organización', 'Editar organización'),
+    'metas': ('Nuevo ítem y meta', 'Editar ítem y meta'),
+    'tipos': ('Nuevo tipo de atención', 'Editar tipo de atención'),
+    'subatenciones': ('Nueva subatención', 'Editar subatención'),
+    'delegaciones': ('Nueva delegación', 'Editar delegación'),
+}
 
 
 @login_required

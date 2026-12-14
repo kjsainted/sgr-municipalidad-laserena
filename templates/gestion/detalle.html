@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block extra_css %}{% if modulo == 'casos' %}<link rel="stylesheet" href="{% static 'sgr/integrado.css' %}">{% endif %}{% endblock %}
+{% block extra_css %}{% if modulo == 'casos' %}<link rel="stylesheet" href="{% static 'sgr/integrado.css' %}">{% endif %}{% if modulo == 'tubo' %}<link rel="stylesheet" href="{% static 'sgr/evidencias.css' %}?v=20261214b">{% endif %}{% endblock %}
 {% block content %}
 <section aria-labelledby="page-title">
   <a class="btn btn-outline-secondary back-link" href="{{ return_url }}">{% include 'shared/icon.html' with name='back' %}{% if is_cliente %}Volver a mis atenciones{% else %}Volver al listado{% endif %}</a>
@@ -12,9 +12,19 @@
   <dl class="record-details content-panel">{% for detail in details %}<div><dt>{{ detail.label }}</dt><dd>{{ detail.value|default:'Sin dato'|linebreaksbr }}</dd></div>{% endfor %}</dl>
   {% if modulo == 'casos' %}{% include 'gestion/_caso_social.html' %}</div>{% endif %}
   {% if modulo == 'tubo' or modulo == 'cartas' %}{% include 'gestion/_historial_estados.html' %}{% endif %}
-  {% if modulo == 'tubo' %}<section class="content-panel mt-4"><h2>Evidencias del compromiso</h2>
-    {% if obj.responsable_id == user.pk and can_change %}<a class="btn btn-primary" href="{% url 'gestion:evidencia_enviar' 'tubo' obj.pk %}">Adjuntar evidencia</a>{% endif %}
-    <ul>{% for evidencia in obj.evidencias.all %}<li><a href="{% url 'gestion:evidencia_detalle' evidencia.pk %}">{{ evidencia.descripcion }}</a> · {{ evidencia.get_estado_display }} · {{ evidencia.created_at|date:'d/m/Y H:i' }}</li>{% empty %}<li>Sin evidencias adjuntas.</li>{% endfor %}</ul>
+  {% if modulo == 'tubo' %}<section class="content-panel mt-4 evidencias-gestion" aria-labelledby="fotos-gestion-titulo">
+    <div class="evidencias-gestion-encabezado"><h2 id="fotos-gestion-titulo">Fotos adjuntas ({{ evidencias|length }})</h2>
+    {% if obj.responsable_id == user.pk and can_change %}<a class="btn btn-primary" href="{% url 'gestion:evidencia_enviar' 'tubo' obj.pk %}">{% include 'shared/icon.html' with name='upload' %}Adjuntar evidencia</a>{% endif %}</div>
+    <p class="field-help">Incluye las fotos del compromiso y las de sus actividades de origen. Ábrelas para ver la revisión del coordinador.</p>
+    {% if evidencias %}<ul class="evidencias-galeria">{% for evidencia in evidencias %}<li>
+      <a class="evidencia-miniatura" href="{% url 'gestion:evidencia_detalle' evidencia.pk %}" aria-label="Abrir evidencia: {{ evidencia.descripcion }}">
+        <img src="{% url 'gestion:evidencia_archivo' evidencia.pk %}" alt="{{ evidencia.descripcion }}" loading="lazy" decoding="async">
+        <span class="evidence-status estado-{{ evidencia.estado }}">{{ evidencia.get_estado_display }}</span>
+      </a>
+      <div class="evidencia-datos"><strong>{{ evidencia.descripcion }}</strong>
+        <small>{% if evidencia.actividad_id %}Actividad {{ evidencia.actividad.codigo }}{% else %}Compromiso{% endif %} · {{ evidencia.autor.get_full_name|default:evidencia.autor.username }} · {{ evidencia.created_at|date:'d/m/Y H:i' }}</small></div>
+    </li>{% endfor %}</ul>
+    {% else %}<p class="mini-empty">Esta gestión aún no tiene fotos adjuntas.</p>{% endif %}
   </section>{% endif %}
   {% if modulo == 'atenciones' and can_change %}
   <section class="content-panel mt-4" aria-labelledby="consulta-access-title">

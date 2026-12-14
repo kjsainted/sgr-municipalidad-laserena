@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import BadRequest, PermissionDenied
+from django.db.models import Q
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
 from django.http import Http404, HttpResponse, JsonResponse
@@ -200,7 +201,15 @@ def detalle(request, modulo, pk):
         'historial': obj.historial_estados.select_related('autor') if modulo in ('tubo', 'cartas') else None,
         'plazos_caso': obj.plazos() if modulo == 'casos' else None,
         'gestiones_caso': obj.gestiones.all() if modulo == 'casos' else None,
+        'evidencias': evidencias_de_gestion(obj) if modulo == 'tubo' else None,
     })
+
+
+def evidencias_de_gestion(gestion):
+    """Fotos de la gestión y de sus actividades de origen: ambas cuentan para el compromiso (RF-014)."""
+    from .models import Evidencia
+    return (Evidencia.objects.filter(Q(gestion=gestion) | Q(actividad__gestion_tubo=gestion))
+            .select_related('autor', 'actividad', 'revisado_por').order_by('-created_at', '-pk'))
 
 
 @login_required

@@ -1,0 +1,15 @@
+<section class="table-card sgr-bloque">
+  <header class="sgr-bloque-cabecera"><h3>{{ titulo }}</h3></header>
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Indicadores del {{ titulo|lower }}">
+    <table class="table">
+      <thead><tr><th scope="col">Ítem</th><th scope="col">Meta</th><th scope="col">Ponderador</th><th scope="col">Cumplimiento</th></tr></thead>
+      <tbody>
+      {% for fila in resultado.indicadores %}
+        <tr><td>{{ fila.meta.nombre }}</td><td>{{ fila.meta.cantidad }}{% if fila.tasa %}% realizado{% endif %}</td>
+          <td>{{ fila.meta.ponderador|floatformat:'-2' }}%</td>
+          <td>{% if fila.porcentaje != None %}{{ fila.porcentaje|floatformat:1 }}%{% else %}No aplica{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="4">Sin indicadores guardados para este período.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

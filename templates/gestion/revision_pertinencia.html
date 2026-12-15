@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/resultados.css' %}">{% endblock %}
+{% block content %}
+<div class="module-breadcrumb">Gestión municipal / Resultados SGR / Revisión de pertinencia</div>
+<div class="page-heading"><div><h1>Revisión de pertinencia · {{ actividad.codigo }}</h1>
+  <p>{{ actividad.fecha|date:'d/m/Y' }} · {{ actividad.responsable.get_full_name|default:actividad.responsable.username }} · {{ actividad.item.nombre }}</p></div>
+</div>
+<p><a href="{% url 'gestion:resultados_sgr' %}?anio={{ actividad.fecha|date:'Y' }}&amp;trimestre={{ trimestre }}&amp;responsable={{ actividad.responsable_id }}">Volver a Resultados SGR</a></p>
+<section class="table-card sgr-bloque">
+  <header class="sgr-bloque-cabecera"><h2>Trabajo registrado</h2>
+    <p>{{ actividad.get_pertinencia_display }} · {{ actividad.motivo_puntaje }}</p>
+  </header>
+  <div class="p-3">
+    <p>{{ actividad.descripcion }}</p>
+    {% if actividad.accion %}<p>Acción realizada: {{ actividad.accion }}</p>{% endif %}
+    {% if actividad.respaldo_formal %}<p>Referencia del respaldo: {{ actividad.respaldo_formal }}</p>{% endif %}
+    <ul>{% for evidencia in evidencias %}<li><a href="{% url 'gestion:evidencia_detalle' evidencia.pk %}">Evidencia {{ evidencia.pk }}</a> · {{ evidencia.get_estado_display }}</li>
+      {% empty %}<li>Sin evidencia adjunta.</li>{% endfor %}</ul>
+  </div>
+</section>
+{% if puede_revisar %}
+<section class="table-card sgr-bloque">
+  <header class="sgr-bloque-cabecera"><h2>Registrar decisión</h2>
+    <p>Evalúa si el registro acredita una tarea realizada y corresponde al ítem asignado. La acreditación conserva las demás reglas de puntaje.</p>
+  </header>
+  <form method="post" class="p-3">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for campo in form %}<div class="mb-3">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}
+      {% if campo.help_text %}<div class="field-help" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}
+    <button class="btn btn-primary" type="submit">Guardar decisión</button>
+  </form>
+</section>
+{% endif %}
+<section class="table-card sgr-bloque">
+  <header class="sgr-bloque-cabecera"><h2>Historial de decisiones</h2></header>
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Decisiones de pertinencia">
+    <table class="table">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Revisor</th><th scope="col">Decisión</th><th scope="col">Motivo</th></tr></thead>
+      <tbody>
+      {% for revision in revisiones %}<tr><td>{{ revision.fecha|date:'d/m/Y H:i' }}</td>
+        <td>{{ revision.autor.get_full_name|default:revision.autor.username }}</td>
+        <td>{{ revision.get_estado_anterior_display }} → {{ revision.get_estado_display }}</td><td>{{ revision.motivo }}</td></tr>
+      {% empty %}<tr><td colspan="4">Todavía no se han registrado decisiones.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -44,7 +44,10 @@ def configure_groups():
 def system_permissions(name):
     codenames = [f'{action}_{model}' for model, actions in ROLE_RULES[name].items() for action in actions]
     if name == 'Coordinador':
-        codenames.append('revisar_evidencia')
+        codenames.extend(('revisar_evidencia', 'gestionar_periodossgr', 'view_alertasgr',
+                          'configurar_alertassgr', 'revisar_pertinencia'))
+    if name == 'Delegado Municipal':
+        codenames.append('view_alertasgr')
     condition = Q(content_type__app_label='gestion', codename__in=codenames)
     if name == 'Delegado Municipal':
         condition |= Q(content_type__app_label='cuentas', codename__in=['view_cuentas', 'add_cuentas', 'change_cuentas'])

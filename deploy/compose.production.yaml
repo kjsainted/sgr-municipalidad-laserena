@@ -1,10 +1,11 @@
 services:
   web:
+    image: sgr-municipalidad-laserena:${APP_COMMIT:-local}
     build:
       context: .
       dockerfile: Dockerfile
     env_file: .env
-    environment:
+    environment: &entorno-sgr
       DJANGO_DEBUG: "false"
       DB_ENGINE: django.db.backends.mysql
       USE_SQLITE: "false"
@@ -12,6 +13,7 @@ services:
       DB_PORT: "3306"
       REDIS_URL: redis://redis:6379/0
       TRUST_PROXY_SSL: "true"
+      SGR_OPERACION_DIR: /app/operacion
       APP_COMMIT: ${APP_COMMIT:-local}
     depends_on:
       mysql:
@@ -21,8 +23,53 @@ services:
     volumes:
       - media_data:/app/media
       - static_data:/app/staticfiles
+      - operacion_data:/app/operacion:ro
     expose:
       - "8000"
+    restart: unless-stopped
+  alertas:
+    image: sgr-municipalidad-laserena:${APP_COMMIT:-local}
+    pull_policy: never
+    env_file: .env
+    environment: *entorno-sgr
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - operacion_data:/app/operacion
+    command: ["python", "manage.py", "generar_alertas", "--cada", "900"]
+    restart: unless-stopped
+  monitoreo:
+    image: sgr-municipalidad-laserena:${APP_COMMIT:-local}
+    pull_policy: never
+    env_file: .env
+    environment: *entorno-sgr
+    volumes:
+      - operacion_data:/app/operacion
+      - media_data:/app/media:ro
+    command: ["python", "manage.py", "monitorear_sgr", "--cada", "60"]
+    restart: unless-stopped
+  respaldo:
+    image: mysql:8.4
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:?DB_NAME requerido}
+      DB_USER: ${DB_USER:?DB_USER requerido}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requerido}
+      SGR_BACKUP_OWNER: ${SGR_BACKUP_OWNER:-}
+      SGR_OPERACION_DIR: /estado-sgr
+      SGR_OPERACION_OWNER: "10001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/operacion/respaldar_sgr.sh"]
+    command: ["43200"]
+    volumes:
+      - ./deploy/respaldar_sgr.sh:/operacion/respaldar_sgr.sh:ro
+      - media_data:/media:ro
+      - operacion_data:/estado-sgr
+      - ./.private/backups:/respaldos
     restart: unless-stopped
   nginx:
     image: nginx:1.28-alpine
@@ -40,3 +87,4 @@ services:
 volumes:
   media_data:
   static_data:
+  operacion_data:

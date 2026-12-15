@@ -20,6 +20,8 @@ git diff --quiet && git diff --cached --quiet || {
 }
 export APP_COMMIT
 APP_COMMIT="$(git rev-parse HEAD)"
+export SGR_BACKUP_OWNER
+SGR_BACKUP_OWNER="$(id -u):$(id -g)"
 compose=(docker compose -f compose.yaml -f deploy/compose.production.yaml)
 "${compose[@]}" config --quiet
 mkdir -p .private/backups
@@ -34,7 +36,7 @@ backup_file=".private/backups/mysql-$(date -u +%Y%m%dT%H%M%SZ).sql"
 "${compose[@]}" run --rm --user "$(id -u):$(id -g)" -v "$PWD/.private:/private" web python manage.py provision_superadmin --credentials-file /private/superadmin.json
 "${compose[@]}" run --rm web python manage.py verify_environment --demo --production
 "${compose[@]}" run --rm web python manage.py collectstatic --noinput
-"${compose[@]}" up -d web
+"${compose[@]}" up -d web alertas respaldo monitoreo
 # Recreate the proxy so Docker refreshes its web upstream and configuration mount.
 "${compose[@]}" up -d --force-recreate nginx
 curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused "$public_origin/api/health/"

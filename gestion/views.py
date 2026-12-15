@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import BadRequest, PermissionDenied
+from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
 from django.db.models import Q
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
@@ -22,6 +22,7 @@ from .exportacion import libro_excel
 from .realtime import notify_after_commit
 from .public_views import consulta_publica, schedule_access_email
 from .forms_integrado import CasoSocialForm, OrganizacionForm, GestionTuboForm
+from .periodos import bloquear_delegaciones, rango_registro, verificar_periodos_abiertos
 
 from .forms_cartas import CartaForm
 from .seguimiento import configurar_estado_formulario, registrar_cambio
@@ -97,6 +98,8 @@ def form_view(request, modulo, pk=None):
         # Read and validate the existing row under the same lock used by archive.
         # A stale editor cannot write deleted_at=None over an administrator's archive.
         obj = get_object_or_404(query, pk=pk) if pk else None
+        origen_tubo = rango_registro(obj) if modulo == 'tubo' and obj else None
+        origen_meta = obj.delegacion_id if modulo == 'metas' and obj else None
         estado_anterior = obj.estado if obj and modulo in ('tubo', 'cartas') else None
         form = FORMS[modulo](request.POST if request.method == 'POST' else None,
                              request.FILES if request.method == 'POST' else None,
@@ -107,10 +110,15 @@ def form_view(request, modulo, pk=None):
             try:
                 with transaction.atomic():
                     if modulo == 'tubo':
+                        destino_tubo = rango_registro(form.instance)
+                        rangos = (origen_tubo, destino_tubo) if origen_tubo else (destino_tubo,)
+                        verificar_periodos_abiertos(*rangos)
                         if obj:
                             form.instance.estado = form.cleaned_data['estado']
                         else:
                             form.instance.exige_evidencia = True
+                    elif modulo == 'metas':
+                        bloquear_delegaciones(origen_meta, form.instance.delegacion_id)
                     saved = form.save()
                     if modulo == 'casos' and obj is None and saved.gestion_tubo_id:
                         GestionTubo.objects.filter(pk=saved.gestion_tubo_id).update(exige_evidencia=True)
@@ -124,6 +132,8 @@ def form_view(request, modulo, pk=None):
                             schedule_access_email(request, saved.pk)
             except IntegrityError:
                 form.add_error(None, 'Ya existe un registro con esos datos. Revisa el nombre y vuelve a guardar.')
+            except ValidationError as exc:
+                form.add_error(None, exc)
             else:
                 identificador = getattr(saved, 'folio', '') or getattr(saved, 'codigo', '')
                 # SIN-ID-3-47: tras guardar se confirma con el identificador del registro.
@@ -231,6 +241,10 @@ def archivar(request, modulo, pk):
     try:
         with transaction.atomic():
             obj = get_object_or_404(scoped(request.user, config['model']).select_for_update(), pk=pk)
+            if modulo == 'tubo':
+                verificar_periodos_abiertos(rango_registro(obj))
+            elif modulo == 'metas':
+                bloquear_delegaciones(obj.delegacion_id)
             # Referenced catalogues stay usable until their business records are resolved.
             if modulo in ['tipos', 'subatenciones'] and obj.atencion_set.filter(deleted_at__isnull=True).exists():
                 raise ProtectedError('Registro relacionado', [obj])
@@ -242,6 +256,8 @@ def archivar(request, modulo, pk):
                 notify_after_commit(obj.delegacion_id)
     except ProtectedError:
         messages.error(request, 'Este registro tiene relaciones vigentes. Revisa las atenciones o subatenciones antes de archivarlo.')
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
     else:
         messages.success(request, 'El registro se archivó correctamente.')
     return redirect('gestion:listado', modulo=modulo)

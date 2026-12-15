@@ -1,0 +1,7 @@
+{% if resultado %}
+  {{ resultado.cargo }}<br>
+  {% if resultado.porcentaje != None %}{{ resultado.porcentaje|floatformat:1 }}%{% else %}Sin cumplimiento calculado{% endif %}
+  <span class="field-help"> · Objetivo {{ resultado.semaforo.objetivo|floatformat:1 }}%</span>
+{% else %}
+  —
+{% endif %}

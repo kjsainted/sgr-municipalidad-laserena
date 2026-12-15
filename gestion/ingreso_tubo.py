@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from .models import GestionTubo
+from .periodos import verificar_periodos_abiertos
 
 
 def nombre_disponible(delegacion, base, sufijo):
@@ -23,6 +24,7 @@ def ingresar_al_tubo(*, delegacion, responsable, descripcion, solicitante, telef
     if not (solicitante or '').strip() or not (telefono or '').strip():
         raise ValidationError('Para ingresar al tubo escribe el nombre y el teléfono del usuario.')
     with transaction.atomic():
+        verificar_periodos_abiertos((delegacion.pk, fecha, fecha))
         gestion = GestionTubo(delegacion=delegacion, responsable=responsable, fecha_solicitud=fecha,
                               fecha_compromiso=fecha_compromiso,
                               nombre=nombre_disponible(delegacion, descripcion, sufijo), solicitante=solicitante.strip(),

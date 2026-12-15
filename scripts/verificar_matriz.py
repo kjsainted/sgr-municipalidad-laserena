@@ -159,7 +159,7 @@ def render_markdown(rows):
     content = [
         '# Matriz de trazabilidad del SGR',
         '',
-        'Aplicación revisada en `2477692` el 14 de diciembre de 2026. '
+        'La revisión original corresponde a `2477692` del 14 de diciembre de 2026. '
         'El inventario sigue la Guía SGR, la segunda evaluación, las indicaciones de cierre y las diez reglas de la matriz. '
         'El [suplemento del encargo 4](inventario-encargo-4.csv) incorpora requisitos y mockups de la segunda evaluación.',
         '',
@@ -172,7 +172,7 @@ def render_markdown(rows):
         '',
         '«Ejecución» corresponde a las pruebas o al caso citados en la fila. En una fila Parcial, '
         'una prueba aprobada respalda solo la parte descrita. Los casos con ejecución humana pendiente '
-        'se identifican en la bitácora. La verificación del despliegue de la revisión de cierre está pendiente.',
+        'se identifican en la bitácora, junto con las revisiones verificadas en local y en AWS.',
         '',
         '[Matriz CSV](matriz.csv) · [Decisiones](decisiones.md) · [Bitácora y OWASP](../entrega-final/bitacora-pruebas.md)',
     ]

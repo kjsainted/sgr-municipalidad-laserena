@@ -1,0 +1,57 @@
+<section class="table-card sgr-bloque" aria-labelledby="titulo-sgr-archivado">
+  <header class="sgr-bloque-cabecera">
+    <h2 id="titulo-sgr-archivado">Copia del cierre · {{ delegacion_cerrada.nombre }}</h2>
+    <p>Resultados guardados el {{ cierre.fecha|date:'d/m/Y H:i' }}.</p>
+    {% if request.GET.cierre %}<a href="?anio={{ parametros_periodo.anio }}&amp;trimestre={{ parametros_periodo.trimestre }}&amp;responsable={{ parametros_periodo.responsable }}">Volver a los resultados del período</a>{% endif %}
+  </header>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th scope="col">Funcionario</th><th scope="col">Cargo</th><th scope="col">Cumplimiento final</th><th scope="col">Felicitaciones</th><th scope="col">Reclamos</th></tr></thead>
+      <tbody>
+      {% for fila in equipo_cerrado %}
+        <tr><td>{% if fila.seleccionable %}<a href="?anio={{ parametros_periodo.anio }}&amp;trimestre={{ parametros_periodo.trimestre }}&amp;responsable={{ fila.id }}{% if request.GET.cierre %}&amp;cierre={{ cierre.pk }}{% endif %}">{{ fila.nombre }}</a>{% else %}{{ fila.nombre }}{% endif %}</td>
+          <td>{{ fila.cargo }}</td><td>{{ fila.porcentaje|floatformat:1|default:'—' }}{% if fila.porcentaje != None %}%{% endif %}</td>
+          <td>{{ fila.felicitaciones }}</td><td>{{ fila.reclamos|default_if_none:'Reservado' }}</td></tr>
+      {% empty %}<tr><td colspan="5">Sin funcionarios al cierre.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if detalle_cerrado %}
+<section class="table-card sgr-bloque" aria-labelledby="titulo-items-archivados">
+  <header class="sgr-bloque-cabecera"><h2 id="titulo-items-archivados">Indicadores guardados de {{ detalle_cerrado.nombre }}</h2></header>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th scope="col">Ítem</th><th scope="col">Meta base</th><th scope="col">Meta ajustada</th><th scope="col">Acciones válidas</th><th scope="col">Ponderador</th><th scope="col">Cumplimiento</th></tr></thead>
+      <tbody>
+      {% for fila in detalle_cerrado.indicadores %}
+        <tr><td>{{ fila.meta.nombre }}</td><td>{{ fila.meta.cantidad }}{% if fila.tasa %}% realizado{% endif %}</td>
+          <td>{{ fila.ajustada|floatformat:2 }}{% if fila.tasa %} ingresadas{% endif %}</td><td>{{ fila.cantidad }}</td>
+          <td>{{ fila.meta.ponderador|floatformat:'-2' }}%</td><td>{{ fila.porcentaje|floatformat:1|default:'No aplica' }}{% if fila.porcentaje != None %}%{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="6">Sin indicadores al cierre.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% if salon %}
+<section class="table-card sgr-bloque" aria-labelledby="titulo-delegacion-archivada">
+  <header class="sgr-bloque-cabecera">
+    <h2 id="titulo-delegacion-archivada">Resultado guardado de la delegación</h2>
+    <p>Cumplimiento ponderado: {% if salon.total != None %}{{ salon.total|floatformat:1 }}%{% else %}sin datos{% endif %}.
+      Promedio del equipo: {% if total_equipo != None %}{{ total_equipo|floatformat:1 }}%{% else %}sin datos{% endif %}.</p>
+  </header>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th scope="col">Área</th><th scope="col">Ítem</th><th scope="col">Ponderador</th><th scope="col">Cumplimiento</th><th scope="col">Aporte</th></tr></thead>
+      <tbody>
+      {% for fila in salon.filas %}
+        <tr><td>{{ fila.area }}</td><td>{{ fila.nombre }}</td><td>{{ fila.ponderador|floatformat:'-2' }}%</td>
+          <td>{% if fila.porcentaje != None %}{{ fila.porcentaje|floatformat:1 }}%{% else %}Sin datos{% endif %}</td>
+          <td>{% if fila.ponderado != None %}{{ fila.ponderado|floatformat:2 }}%{% else %}—{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}

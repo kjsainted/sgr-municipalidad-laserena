@@ -62,3 +62,9 @@
 - RNF-005 / RNF-009 · En Resultados SGR, ausencias (con motivo), reclamos y aviso a RRHH de un colega solo los ven el Coordinador, el delegado y quien registra ausencias; el funcionario ve los suyos · Mostrar el detalle a todo el equipo · Equipo
 - SIN-ID-3-47 / SIN-ID-3-63 · La confirmación al guardar muestra el folio o código y el formulario bloquea un segundo envío mientras guarda; estos IDs de 3.pdf no tienen fila propia en la matriz · Ampliar el inventario de la matriz la noche previa · Equipo
 - EP-01..EP-08 · Las épicas no tienen fila en la matriz; su cobertura se lee a través de sus HU (auditoría 14-12) · Agregar ocho filas de épica sin evidencia propia · Equipo
+
+## Rendimiento, monitoreo y pertinencia · 15-12-2026
+
+- RNF-002. Se prueba una carga local reproducible de seis sesiones con datos sintéticos. La validación de rendimiento en la infraestructura municipal queda pendiente.
+- RNF-018. Administración técnica ve las alertas en el panel y en los registros del servicio. El monitor mide la ocupación de volúmenes, las conexiones, los errores HTTP y la ejecución de los trabajos periódicos.
+- SIN-ID-4-6. Coordinación evalúa el trabajo informado y decide sobre su pertinencia para el puntaje. La decisión se fundamenta con evidencia y se conserva en el historial.

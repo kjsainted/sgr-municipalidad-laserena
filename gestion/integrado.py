@@ -165,7 +165,7 @@ def gestiones_contables(gestiones):
 
 def contar_realizadas(gestiones):
     """Aplica la aprobación de evidencia a ambos indicadores del tubo."""
-    from .models import Evidencia, GestionTubo
+    from .models import ActividadSGR, Evidencia, GestionTubo
 
     realizadas = [gestion for gestion in gestiones if gestion.estado == 'Realizado' and con_datos_usuario(gestion)]
     ids = {gestion.pk for gestion in realizadas if isinstance(gestion, GestionTubo) and gestion.pk is not None}
@@ -175,7 +175,8 @@ def contar_realizadas(gestiones):
     aprobadas = Evidencia.objects.filter(estado='aprobada')
     sin_respaldo = set(GestionTubo.all_objects.filter(pk__in=ids, exige_evidencia=True).filter(
         ~Exists(aprobadas.filter(gestion_id=OuterRef('pk'))),
-        ~Exists(aprobadas.filter(actividad__gestion_tubo_id=OuterRef('pk'))),
+        ~Exists(aprobadas.filter(actividad__gestion_tubo_id=OuterRef('pk'))
+                .exclude(actividad__pertinencia=ActividadSGR.Pertinencia.EXCLUIDA)),
     ).values_list('pk', flat=True))
     return sum(getattr(gestion, 'pk', None) not in sin_respaldo for gestion in realizadas)
 

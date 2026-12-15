@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="module-breadcrumb">Gestión municipal / Alertas SGR</div>
+<div class="page-heading"><div><h1>Alertas SGR</h1>
+  <p>{{ pendientes }} alerta{{ pendientes|pluralize }} pendiente{{ pendientes|pluralize }} de revisión.</p></div>
+  <form method="post" action="{% url 'gestion:alertas_actualizar' %}">
+    {% csrf_token %}<button class="btn btn-outline-secondary" type="submit">Actualizar alertas</button>
+  </form>
+</div>
+<nav class="d-flex flex-wrap gap-2 my-3" aria-label="Vistas de alertas">
+  <a class="btn {% if not historial %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'gestion:alertas' %}"{% if not historial %} aria-current="page"{% endif %}>Pendientes</a>
+  <a class="btn {% if historial %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?estado=historial"{% if historial %} aria-current="page"{% endif %}>Historial</a>
+  {% if perms.gestion.configurar_alertassgr %}<a class="btn btn-outline-secondary" href="{% url 'gestion:alertas_configurar' %}">Configurar alertas</a>{% endif %}
+</nav>
+<section class="table-card">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Alertas de tu ámbito">
+    <table class="table">
+      <thead><tr><th scope="col">Situación</th><th scope="col">Responsable</th><th scope="col">Fecha de detección</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+      <tbody>
+      {% for aviso in pagina %}
+        <tr>
+          <td><strong>{{ aviso.get_tipo_display }}</strong><br>{{ aviso.motivo }}</td>
+          <td>{{ aviso.responsable.get_full_name|default:aviso.responsable.username }}<br><span class="field-help">{{ aviso.delegacion.nombre }}</span></td>
+          <td>{{ aviso.detectada_en|date:'d/m/Y H:i' }}</td>
+          <td>{% if aviso.resuelta_en %}Resuelta{% elif aviso.revisada_en %}Revisada{% else %}Pendiente{% endif %}
+            {% if historial and aviso.revisada_en %}<br><span class="field-help">Revisión {{ aviso.revisada_en|date:'d/m/Y H:i' }}</span>{% endif %}
+          </td>
+          <td><a href="{{ aviso.enlace }}">Abrir registro</a>
+            {% if aviso.activa and not aviso.revisada_en %}
+              <form method="post" class="mt-2" action="{% url 'gestion:alerta_revisar' aviso.pk %}">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Marcar revisada</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="estado-vacio">{% if historial %}Todavía no hay alertas registradas.{% else %}No tienes alertas pendientes de revisión.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if pagina.has_other_pages %}
+  <nav class="d-flex gap-3 mt-3" aria-label="Paginación de alertas">
+    {% if pagina.has_previous %}<a href="?{% if historial %}estado=historial&amp;{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}<a href="?{% if historial %}estado=historial&amp;{% endif %}pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

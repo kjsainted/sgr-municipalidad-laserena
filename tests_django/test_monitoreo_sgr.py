@@ -61,9 +61,15 @@ def test_panel_solo_tecnico_y_advierte_si_monitor_deja_de_publicar(client, mundo
 
     operacion.guardar_estado('monitoreo', {
         'fecha': (timezone.now() - timedelta(minutes=4)).isoformat(),
-        'chequeos': [{'nombre': 'Respaldo automático', 'ok': False, 'detalle': 'Falló la última ejecución'}],
+        'chequeos': [
+            {'nombre': 'Base de datos', 'ok': True, 'detalle': 'Con conexión'},
+            {'nombre': 'Respaldo automático', 'ok': False, 'detalle': 'Falló la última ejecución'},
+        ],
     })
     pagina = client.get(url)
+    contenido = pagina.content.decode()
     assert pagina.status_code == 200 and 'no-store' in pagina.headers['Cache-Control']
-    assert 'El monitor dejó de publicar' in pagina.content.decode()
-    assert 'Respaldo automático' in pagina.content.decode()
+    assert 'El monitor dejó de publicar' in contenido
+    assert 'Respaldo automático' in contenido
+    assert '<span class="badge-status activo">Correcto</span>' in contenido
+    assert '<span class="badge-status inactivo">Alerta</span>' in contenido

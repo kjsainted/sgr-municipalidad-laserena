@@ -387,3 +387,38 @@ Ensayo HTTP reproducible con seis sesiones autenticadas simultáneas, 1.800 aten
 La prueba local cumplió los cuatro objetivos. Queda pendiente medir el entorno de producción con el volumen y la concurrencia municipal.
 
 [Prueba de rendimiento](../../tests_django/test_rendimiento_sgr.py) · [Pruebas de monitoreo](../../tests_django/test_monitoreo_sgr.py) · [Pruebas de pertinencia](../../tests_django/test_pertinencia_sgr.py)
+
+<a id="despliegue-aws-del-15-de-diciembre"></a>
+## Despliegue en AWS · 15-12-2026
+
+La instancia SGR de `us-east-1` publicó el commit `f47bd2afc74b078e0ccbf6d643ba959f5101264b` integrado mediante el PR 30. Se aplicaron las migraciones `0020_periodos_sgr`, `0021_alertas_sgr` y `0022_pertinencia_y_rendimiento`.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Candidato de despliegue | 16 pruebas focalizadas aprobadas en MySQL y Redis locales. Matriz de 161 filas verificada. Django y Compose aprobaron sus comprobaciones de configuración. |
+| Punto de recuperación previo | Se restauró en MySQL aislado la copia previa a la actualización. Se verificaron seis referencias de archivos privados en 17 s. También se generó una copia inmediata antes de aplicar las migraciones. |
+| Aplicación y servicios | `GET /api/health/` respondió HTTP 200 con la revisión esperada. Alertas SGR y respaldo automático completaron su primer ciclo. El monitoreo publicó nueve mediciones correctas y se verificaron las sumas SHA-256 del respaldo automático. |
+| Acceso y funciones | Por HTTPS se comprobaron monitoreo, alertas, cierre y comparación de períodos, pertinencia, PWA y conexión WebSocket autenticada. Una sesión descartable confirmó las atribuciones de Coordinación y el rechazo HTTP 403 en el panel técnico. |
+| Acceso de demostración | La clave guardada para `demo_coordinadora` no coincidió con la cuenta activa. La verificación de sus permisos se completó con la sesión de prueba descartable. |
+| Integración continua | GitHub Actions devolvió un fallo administrativo antes de iniciar el trabajo por un bloqueo de facturación. El registro de GitHub quedó sin pasos ejecutados. |
+
+La medición de latencia con carga municipal y la validación de objetivos de recuperación a escala de operación siguen pendientes. [Aplicación en AWS](https://sgr-184-193-118-61.sslip.io/) · [PR 30](https://github.com/kjsainted/sgr-municipalidad-laserena/pull/30) · [Ejecución de GitHub Actions](https://github.com/kjsainted/sgr-municipalidad-laserena/actions/runs/49482038800).
+
+<a id="datos-de-demostracion-15-12-2026"></a>
+## Corrección de los datos de demostración · 15-12-2026
+
+Rama `docs/informe-final-y-datos-demo` (PR 31) sobre `f47bd2a`. Corrige los casos CP-26 y CP-27 del informe final.
+
+| Hallazgo | Causa | Corrección |
+| --- | --- | --- |
+| `seed_demo_flujo --reiniciar` dejaba un hueco en el historial del compromiso del recorrido. | El historial sembrado podía quedar con fecha futura, y el reinicio borraba todo lo de las últimas 24 horas, incluido ese paso. | Los pasos sembrados quedan a las 10:00 y a más tardar el día anterior. El reinicio rehace completo el historial de los dos compromisos del recorrido. |
+| El semáforo de la demostración no mostraba ningún funcionario en rojo. | `seed_presentacion` creaba el ítem «Atención de usuario teléfono y presencial (Apoyo administrativo)» con meta 80 y ponderador 100, y `cargar_matriz_sgr` no corrige ítems existentes. La carga usaba la meta de la matriz (240), así que Tomás quedaba en 71,6 %. Además, las actividades se cargaban una sola vez y los colores se corrían con los días. | El ítem sigue la matriz (240 y 20 %). La carga usa la meta real, trunca bajo el umbral, completa las actividades al avance del día y suma dos felicitaciones sintéticas a Camila. |
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| `tests_django/test_seed_demo_flujo.py` | 10 aprobadas. Incluye el historial tras reiniciar y el semáforo en los días 12, 30, 55, 80 y 90 del trimestre. |
+| Barrido del semáforo, cada cuatro días entre el 7 y el 91, y el día 92 del cuarto trimestre | Verde, naranjo y rojo en todas las fechas medidas. En los primeros días del trimestre, Valeria puede quedar en verde por el redondeo de metas pequeñas. |
+| Regresión completa en MySQL y Redis, sobre la rama del PR 31 | 520 aprobadas y 9 omitidas de 529 casos, sin fallas ni errores, en 286,8 s. |
+| Base local tras `seed_demo_flujo --reiniciar` | Camila 105,4 % (verde), Valeria 58,9 % (naranjo) y Tomás 20,0 % (rojo). TUB-00017 conserva Ingresado → Pendiente → En proceso, sin fechas futuras. |
+
+[Pruebas de los datos de demostración](../../tests_django/test_seed_demo_flujo.py) · [XML de la regresión](informe-fuente/pruebas/suite-2026-12-15-datos-demo.xml)

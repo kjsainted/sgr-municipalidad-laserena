@@ -5,6 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
+import pytest
+
 from django.core.management import call_command
 from django.db import OperationalError
 from django.http import HttpResponse
@@ -15,6 +17,8 @@ from django.utils import timezone
 from gestion import operacion
 
 
+# monitorear_sgr llama a close_old_connections(), que consulta la base real aunque la prueba simule su caída.
+@pytest.mark.django_db
 def test_mide_errores_integraciones_capacidad_y_tareas(settings, tmp_path, monkeypatch, caplog):
     settings.SGR_OPERACION_DIR = tmp_path
     settings.CACHES = {**settings.CACHES, 'operacion': {

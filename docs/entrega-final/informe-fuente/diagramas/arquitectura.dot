@@ -1,0 +1,35 @@
+digraph A {
+graph [rankdir=LR, fontname="Helvetica", nodesep=0.35, ranksep=0.7, pad=0.2];
+node [shape=box, style="rounded,filled", fillcolor="#fbeded", color="#8b1d19", fontname="Helvetica", fontsize=10];
+edge [color="#6e6360", fontname="Helvetica", fontsize=8.5];
+subgraph cluster_cli { label="Clientes"; style="rounded,dashed"; color="#9d918d"; fontsize=10;
+  web [label="Navegador de escritorio\nHTML + CSS + JS"];
+  pwa [label="Teléfono · PWA instalable\nmanifest + service worker\n(cámara del navegador)"];
+}
+gh [label="GitHub\nkjsainted/sgr-municipalidad-laserena\nramas, PR y GitHub Pages", fillcolor="#f1ecea"];
+subgraph cluster_aws { label="Configuración Docker Compose · validada en local el 15-12-2026"; style="rounded"; color="#C41230"; fontsize=10; fontcolor="#8b1d19";
+  nginx [label="Nginx 1.28\nTLS Let's Encrypt · HSTS\nestáticos · /media/ → 404\nproxy HTTP y WebSocket"];
+  app [label="web: Python 3.11 · Daphne 4.2 (ASGI)\nDjango 5.2 + Channels 4.3\nvistas · formularios · permisos\nreglas SGR · exportación Excel", fillcolor="#ffffff"];
+  mysql [label="MySQL 8.4\n24 modelos propios + auth\nrestricciones e índices", shape=cylinder];
+  redis [label="Redis 7.4\ncanales en tiempo real\ncontadores de acceso y 5xx", shape=cylinder];
+  media [label="Volumen media_data\nevidencias y fotos privadas", shape=folder];
+  tareas [label="Servicios periódicos\nalertas: 15 min\nmonitoreo: 1 min\nrespaldo: 12 h", fillcolor="#ffffff"];
+  estado [label="Volumen operacion_data\nestado y última ejecución", shape=folder];
+  copias [label="Copias de MySQL y archivos\nrespaldos privados", shape=folder];
+}
+smtp [label="SMTP · Mailpit en pruebas\ncódigos de recuperación y consulta", fillcolor="#f1ecea"];
+dns [label="sslip.io\nDNS por IP pública", fillcolor="#f1ecea", shape=note];
+web -> nginx [label="HTTPS 443"]; pwa -> nginx [label="HTTPS + WSS"];
+dns -> nginx [style=dotted, arrowhead=none];
+nginx -> app [label="HTTP / WS :8000"];
+app -> mysql [label="ORM · transacciones"]; app -> redis [label="aviso tras commit\nlímites de intentos"];
+app -> media [label="vista autenticada\nno-store, nosniff"]; app -> smtp [label="correo"];
+tareas -> mysql [label="alertas, sonda y copia"];
+tareas -> media [label="copia"];
+tareas -> redis [style=dotted, label="sonda y 5xx"];
+tareas -> estado [label="mediciones"];
+tareas -> copias [label="respaldo"];
+app -> estado [style=dotted, label="lee para el panel técnico", constraint=false];
+redis -> pwa [style=dashed, label="WebSocket: «refrescar panel»", constraint=false];
+gh -> app [style=dashed, label="deploy_ec2.sh\n(main limpio, migrate,\ncollectstatic)"];
+}

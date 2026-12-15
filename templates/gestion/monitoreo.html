@@ -2,18 +2,22 @@
 {% block content %}
 <div class="module-breadcrumb">Mantenedores del sistema / Monitoreo operativo</div>
 <div class="page-heading"><div><h1>Monitoreo operativo</h1>
-  {% if minutos is not None %}<p>Última medición hace {{ minutos }} min</p>{% endif %}
+  {% if minutos is not None %}<p class="text-muted">Última medición hace {{ minutos }} min</p>{% endif %}
 </div></div>
 {% if desactualizado %}<p class="alert alert-warning" role="alert">El monitor dejó de publicar mediciones. Revisa la tarea de monitoreo.</p>{% endif %}
 {% if chequeos %}
 <section class="table-card">
   <div class="table-responsive" tabindex="0" role="region" aria-label="Estado de los servicios">
-    <table class="table">
+    <table class="table records-table sgr-data-table align-middle">
       <thead><tr><th scope="col">Componente</th><th scope="col">Estado</th><th scope="col">Medición</th></tr></thead>
       <tbody>
-      {% for chequeo in chequeos %}<tr><th scope="row">{{ chequeo.nombre }}</th>
-        <td>{% if chequeo.ok %}Correcto{% else %}<strong>Alerta</strong>{% endif %}</td><td>{{ chequeo.detalle }}</td>
-      </tr>{% endfor %}
+      {% for chequeo in chequeos %}
+        <tr>
+          <th class="fw-medium px-3" scope="row">{{ chequeo.nombre }}</th>
+          <td><span class="badge-status {% if chequeo.ok %}activo{% else %}inactivo{% endif %}">{% if chequeo.ok %}Correcto{% else %}Alerta{% endif %}</span></td>
+          <td>{{ chequeo.detalle }}</td>
+        </tr>
+      {% endfor %}
       </tbody>
     </table>
   </div>

@@ -437,3 +437,13 @@ La instancia SGR de `us-east-1` publicó `a1843f8b8769b7ebc552563c44c2c47b193ffb
 | Comprobación pasiva externa | Cabeceras de seguridad, HTTP → HTTPS 301, `/media/` 404, rutas privadas con 302 al ingreso y TLS 1.3. [Salida](informe-fuente/pruebas/aws-2026-12-15.txt). |
 
 Integración continua: GitHub Actions no inició el job del PR 31 por el bloqueo de facturación de la cuenta (0 pasos). La regresión de la rama se ejecutó localmente: 520 aprobadas, 9 omitidas y 0 fallas de 529.
+
+<a id="despliegue-aws-pr34-15-12-2026"></a>
+## Despliegue en AWS del PR 34 · 15-12-2026
+
+La instancia publicó `db8e15f5e2d906c717907b50ac1eb57bd3756730` (fusión del PR 34). El cambio afecta solo a la plantilla del monitoreo operativo: la tabla usa `records-table sgr-data-table` y el estado se muestra como insignia, «Correcto» en verde y «Alerta» en rojo. No trae migraciones ni modifica los datos de demostración. El despliegue incluyó respaldo previo y comprobaciones del entorno.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Pruebas locales | `test_monitoreo_sgr` comprueba las dos insignias. Junto con `test_qa_hallazgos` y `test_client_readonly`: 18 aprobadas. |
+| Comprobación pasiva externa | `GET /api/health/` responde HTTP 200 con `db8e15f`. `/monitoreo/` sin sesión redirige (302) al ingreso. Se mantienen las cabeceras de seguridad, `/media/` 404 y TLS 1.3. [Salida](informe-fuente/pruebas/aws-2026-12-15.txt). |

@@ -49,7 +49,7 @@
 <pre>@@AWS_CABECERAS@@</pre>
 
 <h1 id="s7">7. Trabajo colaborativo</h1>
-<p>El proyecto se gestionó en GitHub (<b>github.com/kjsainted/sgr-municipalidad-laserena</b>, repositorio público). Las cifras de esta sección se obtuvieron el 14-12-2026 con <code>git log</code> sobre <code>origin/main</code> (<code>0aa47aa</code>) y con la API de GitHub (<code>gh</code>). Las cuentas se asocian a integrantes solo cuando el propio historial lo respalda; se omiten los correos personales. Después de ese corte, el 15-12-2026 se integró el PR 30 (rama <code>release/sgr-operacion-2026-12-15</code>, commit <code>790a914</code>, fusión <code>f47bd2a</code> de Harold Concha) y luego el PR 31 (informe y corrección de los datos de demostración, fusión <code>a1843f8</code>), que es la revisión desplegada.</p>
+<p>El proyecto se gestionó en GitHub (<b>github.com/kjsainted/sgr-municipalidad-laserena</b>, repositorio público). Las cifras de esta sección se obtuvieron el 14-12-2026 con <code>git log</code> sobre <code>origin/main</code> (<code>0aa47aa</code>) y con la API de GitHub (<code>gh</code>). Las cuentas se asocian a integrantes solo cuando el propio historial lo respalda; se omiten los correos personales. Después de ese corte, el 15-12-2026 se integró el PR 30 (rama <code>release/sgr-operacion-2026-12-15</code>, commit <code>790a914</code>, fusión <code>f47bd2a</code> de Harold Concha) y luego el PR 31 (informe y corrección de los datos de demostración, fusión <code>a1843f8</code>) y el PR 34 (estilo del monitoreo operativo, fusión <code>db8e15f</code>), que es la revisión desplegada.</p>
 <h2 id="s7-1">7.1 Integrantes y cuentas</h2>
 <table>
   <thead><tr><th>Integrante</th><th>Cuenta GitHub</th><th>Autor en Git</th><th>Respaldo de la asociación</th></tr></thead>
@@ -212,7 +212,7 @@
 <table>
   <thead><tr><th>Componente</th><th>Local (actualización del 15-12-2026)</th><th>Configuración de despliegue</th></tr></thead>
   <tr><td>Python</td><td>3.14.7</td><td>3.11 (<code>python:3.11-slim-bookworm</code>)</td></tr>
-  <tr><td>Django</td><td>5.2.20</td><td>5.2.20 en <code>requirements.txt</code>, en la imagen verificada en Docker local y en AWS desde el 15-12 (revisión vigente <code>a1843f8</code>).</td></tr>
+  <tr><td>Django</td><td>5.2.20</td><td>5.2.20 en <code>requirements.txt</code>, en la imagen verificada en Docker local y en AWS desde el 15-12 (revisión vigente <code>db8e15f</code>).</td></tr>
   <tr><td>Daphne / Channels / channels-redis</td><td>4.2.3 / 4.3.2 / 4.3.0</td><td>Igual (fijado)</td></tr>
   <tr><td>MySQL</td><td>8.4.13 (<code>mysql:8.4</code>)</td><td><code>mysql:8.4</code></td></tr>
   <tr><td>Redis</td><td>7.4.12 (<code>redis:7.4-alpine</code>)</td><td><code>redis:7.4-alpine</code></td></tr>
@@ -270,11 +270,11 @@ REDIS_URL=redis://127.0.0.1:6380/13 python -m pytest -q --junitxml=resultado.xml
   <li>Ejecutar <code>./deploy_ec2.sh https://sgr-184-193-118-61.sslip.io</code> desde <code>main</code> limpio. El script valida la configuración y respalda MySQL antes de migrar. Después verifica el entorno, recopila estáticos, inicia <code>web</code>, <code>alertas</code>, <code>respaldo</code> y <code>monitoreo</code>, recrea Nginx y comprueba <code>/api/health/</code>.</li>
 </ol>
 <p>La configuración actualizada combina <code>compose.yaml</code> y <code>deploy/compose.production.yaml</code>. El servicio web usa el puerto interno 8000, Nginx publica 80/443 y el estado técnico se comparte en <code>operacion_data</code>. El respaldo de MySQL y archivos se publica cada doce horas en <code>.private/backups/operativo/</code>. El monitor registra alertas por integraciones, ocupación desde el 85 % y tareas fallidas o atrasadas.</p>
-<p>La actualización se desplegó el 15-12-2026 en la instancia de us-east-1 con el commit <code>f47bd2a</code> (PR 30). Antes de migrar se restauró en MySQL aislado la copia previa y se generó una copia inmediata; luego se aplicaron las migraciones 0020 a 0022. Los servicios de alertas y respaldo completaron su primer ciclo y el monitoreo publicó nueve mediciones correctas (bitácora de pruebas, «Despliegue en AWS · 15-12-2026»). Ese mismo día se desplegó el PR 31 (<code>a1843f8</code>), sin migraciones: se respaldaron MySQL y los archivos, se actualizó la aplicación y se reinició la demostración con <code>seed_demo_flujo --reiniciar</code>. En AWS, el compromiso en vivo quedó con sus dos transiciones sembradas y sin fechas futuras, y el semáforo del equipo con Camila en verde, Valeria en naranjo y Tomás en rojo.</p>
+<p>La actualización se desplegó el 15-12-2026 en la instancia de us-east-1 con el commit <code>f47bd2a</code> (PR 30). Antes de migrar se restauró en MySQL aislado la copia previa y se generó una copia inmediata; luego se aplicaron las migraciones 0020 a 0022. Los servicios de alertas y respaldo completaron su primer ciclo y el monitoreo publicó nueve mediciones correctas (bitácora de pruebas, «Despliegue en AWS · 15-12-2026»). Ese mismo día se desplegó el PR 31 (<code>a1843f8</code>), sin migraciones: se respaldaron MySQL y los archivos, se actualizó la aplicación y se reinició la demostración con <code>seed_demo_flujo --reiniciar</code>. En AWS, el compromiso en vivo quedó con sus dos transiciones sembradas y sin fechas futuras, y el semáforo del equipo con Camila en verde, Valeria en naranjo y Tomás en rojo. Por último se desplegó el PR 34 (<code>db8e15f</code>), que solo cambia la plantilla del monitoreo operativo: la tabla y las insignias de estado usan el mismo estilo que el resto del sistema.</p>
 <h2 id="s9-10">9.10 Verificación de funcionamiento</h2>
 <table>
   <thead><tr><th>Comprobación</th><th>Resultado del 15-12-2026</th></tr></thead>
-  <tr><td><code>GET /api/health/</code></td><td><code>{"status": "ok", "service": "SGR Django", "commit": "a1843f8b8769…"}</code> · HTTP 200</td></tr>
+  <tr><td><code>GET /api/health/</code></td><td><code>{"status": "ok", "service": "SGR Django", "commit": "db8e15f5e2d9…"}</code> · HTTP 200</td></tr>
   <tr><td>HTTPS y certificado</td><td>TLS 1.3 (TLS_AES_256_GCM_SHA384); Let's Encrypt, válido del 14-12-2026 al 14-03-2027</td></tr>
   <tr><td>HTTP → HTTPS</td><td>301 hacia <code>https://sgr-184-193-118-61.sslip.io/</code></td></tr>
   <tr><td>Ingreso</td><td>HTTP 200 con cabeceras de seguridad (6.6)</td></tr>
@@ -380,7 +380,7 @@ REDIS_URL=redis://127.0.0.1:6380/13 python -m pytest -q --junitxml=resultado.xml
   <tr><td><code>informe-fuente/pruebas/suite-2026-12-14.xml</code> y <code>.txt</code></td><td>Regresión completa del 14-12-2026 (JUnit y salida de consola).</td></tr>
   <tr><td><code>informe-fuente/pruebas/suite-2026-12-15-datos-demo.xml</code></td><td>Regresión completa de la rama del PR 31: 520 aprobadas, 9 omitidas y 0 fallas, de 529.</td></tr>
   <tr><td><code>informe-fuente/pruebas/demo-regresion.xml</code></td><td>Regresión complementaria de la demostración (14 casos).</td></tr>
-  <tr><td><code>informe-fuente/pruebas/aws-2026-12-15.txt</code></td><td>Comprobación pasiva de la instancia AWS tras el despliegue de <code>a1843f8</code> (salud, cabeceras, rutas protegidas, TLS).</td></tr>
+  <tr><td><code>informe-fuente/pruebas/aws-2026-12-15.txt</code></td><td>Comprobación pasiva de la instancia AWS tras el despliegue de <code>db8e15f</code> (salud, cabeceras, rutas protegidas, TLS).</td></tr>
   <tr><td><code>informe-fuente/pruebas/aws-2026-12-14.txt</code></td><td>Comprobación pasiva anterior (revisión <code>ed38d09</code>).</td></tr>
   <tr><td><code>informe-fuente/pruebas/pip-audit-2026-12-15.txt</code></td><td>Auditoría de dependencias Python de la versión desplegada (Django 5.2.20): sin vulnerabilidades conocidas.</td></tr>
   <tr><td><code>informe-fuente/pruebas/pip-audit-2026-12-14.txt</code></td><td>Auditoría anterior (Django 5.2.19, desplegada hasta el 14-12): 7 avisos.</td></tr>
@@ -393,8 +393,8 @@ REDIS_URL=redis://127.0.0.1:6380/13 python -m pytest -q --junitxml=resultado.xml
 <h2 id="s12-4">12.4 Enlace al repositorio</h2>
 <table>
   <tr><td style="width:40mm"><b>Repositorio</b></td><td><a href="https://github.com/kjsainted/sgr-municipalidad-laserena">github.com/kjsainted/sgr-municipalidad-laserena</a> (público)</td></tr>
-  <tr><td><b>Rama de entrega</b></td><td><code>main</code>. Actualización del 15-12: PR 30 (cierre trimestral, alertas y operación) y PR 31 (informe, evidencias y corrección de los datos de demostración).</td></tr>
-  <tr><td><b>Revisión desplegada</b></td><td><code>a1843f8b8769b7ebc552563c44c2c47b193ffb6a</code> (15-12-2026)</td></tr>
+  <tr><td><b>Rama de entrega</b></td><td><code>main</code>. Actualización del 15-12: PR 30 (cierre trimestral, alertas y operación), PR 31 (informe, evidencias y corrección de los datos de demostración) y PR 34 (estilo del monitoreo operativo).</td></tr>
+  <tr><td><b>Revisión desplegada</b></td><td><code>db8e15f5e2d906c717907b50ac1eb57bd3756730</code> (15-12-2026)</td></tr>
   <tr><td><b>Sistema</b></td><td><a href="https://sgr-184-193-118-61.sslip.io">sgr-184-193-118-61.sslip.io</a></td></tr>
   <tr><td><b>Documentación</b></td><td><code>README.md</code>, <code>docs/guia-tecnica.md</code>, <code>docs/trazabilidad/</code>, <code>docs/entrega-final/</code></td></tr>
 </table>

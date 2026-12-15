@@ -62,7 +62,12 @@ COLORES = [('#3f6e3a', '#9cc58f'), ('#2e5a7a', '#9bc4dd'), ('#7a5a2e', '#d8b98b'
 
 def foto_sintetica(titulo, indice):
     """JPEG ficticio generado: no usa fotografías reales."""
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageFont
+    # La fuente por defecto escalable de Pillow incluye tildes; el mapa de bits antiguo no.
+    import unicodedata
+    grande, chica = ImageFont.load_default(size=30), ImageFont.load_default(size=22)
+    # Esa fuente no trae tildes y el contenedor no garantiza otras: el texto de la imagen va sin ellas.
+    plano = lambda texto: ''.join(c for c in unicodedata.normalize('NFD', texto) if unicodedata.category(c) != 'Mn')
     oscuro, claro = COLORES[indice % len(COLORES)]
     imagen = Image.new('RGB', (960, 720), claro)
     dibujo = ImageDraw.Draw(imagen)
@@ -70,8 +75,8 @@ def foto_sintetica(titulo, indice):
     for x in range(0, 960, 80):
         dibujo.line([(x, 430), (480, 250)], fill='#ffffff', width=2)
     dibujo.rectangle([40, 40, 920, 130], fill='#ffffff')
-    dibujo.text((60, 60), f'Foto sintética · {titulo[:48]}', fill='#302526')
-    dibujo.text((60, 95), 'SGR · Municipalidad de La Serena · datos de demostración', fill='#8b1d19')
+    dibujo.text((60, 52), plano(f'Foto sintética · {titulo[:44]}'), fill='#302526', font=grande)
+    dibujo.text((60, 92), plano('SGR · Municipalidad de La Serena · datos de demostración'), fill='#8b1d19', font=chica)
     salida = BytesIO()
     imagen.save(salida, 'JPEG', quality=82)
     return ContentFile(salida.getvalue(), name='sintetica.jpg')

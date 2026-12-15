@@ -22,7 +22,7 @@ Antes, la matriz SGR vivía en una planilla de 24 hojas por trimestre que cada d
 
 La revisión de cierre del 14 de diciembre de 2026 incorpora formularios por secciones, recuperación de contraseña por código, mantenedores de usuarios y roles, y las correcciones del semáforo, los plazos y la revisión de evidencias. La [matriz de trazabilidad](docs/trazabilidad/matriz.md) reúne 161 filas, con 69 completas y verificadas, 81 parciales y 11 pendientes.
 
-La instancia SGR en AWS sirve la revisión `db8e15f` (PR 30, 31 y 34), desplegada y verificada el 15 de diciembre de 2026. Están activos el cierre trimestral, las alertas, el respaldo automático, el monitoreo y la revisión de pertinencia. [Aplicación en AWS](https://sgr-184-193-118-61.sslip.io/) · [Registro del despliegue](docs/entrega-final/bitacora-pruebas.md#despliegue-aws-del-15-de-diciembre).
+La instancia SGR en AWS sirve la revisión `c6210b0` (PR 30, 31, 34 y 36), desplegada y verificada el 15 de diciembre de 2026. Están activos el cierre trimestral, las alertas, el respaldo automático, el monitoreo y la revisión de pertinencia. [Aplicación en AWS](https://sgr-184-193-118-61.sslip.io/) · [Registro del despliegue](docs/entrega-final/bitacora-pruebas.md#despliegue-aws-del-15-de-diciembre).
 
 ---
 

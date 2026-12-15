@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'sgr/resultados.css' %}">{% endblock %}
+{% block content %}
+<div class="module-breadcrumb">Gestión municipal / Resultados SGR</div>
+<div class="page-heading"><div><h1>Comparar trimestres cerrados</h1>
+  <p>Consulta el cumplimiento y los objetivos conservados al cierre de dos períodos de la misma delegación.</p>
+</div></div>
+<form method="get" class="filter-form mb-4">
+  {{ form.non_field_errors }}
+  <div>{{ form.base.label_tag }}{{ form.base }}{{ form.base.errors }}</div>
+  <div>{{ form.comparado.label_tag }}{{ form.comparado }}{{ form.comparado.errors }}</div>
+  {{ form.persona.errors }}
+  <button class="btn btn-primary" type="submit">Comparar</button>
+</form>
+{% for cierre in cierres %}
+<section class="table-card sgr-bloque mb-3" aria-labelledby="periodo-comparado-{{ forloop.counter }}">
+  <header class="sgr-bloque-cabecera">
+    <h2 id="periodo-comparado-{{ forloop.counter }}">{% if forloop.first %}Período base{% else %}Período de comparación{% endif %} · {{ cierre.periodo.inicio|date:'d/m/Y' }} al {{ cierre.periodo.fin|date:'d/m/Y' }}</h2>
+    <p>{{ cierre.periodo.delegacion.nombre }} · Cierre {{ cierre.fecha|date:'d/m/Y H:i' }}</p>
+    <p>Promedio del equipo: {% if cierre.resultados.total_equipo != None %}{{ cierre.resultados.total_equipo|floatformat:1 }}%{% else %}sin datos{% endif %}.
+      Cumplimiento ponderado de la delegación: {% if cierre.resultados.salon and cierre.resultados.salon.total != None %}{{ cierre.resultados.salon.total|floatformat:1 }}%{% else %}sin datos{% endif %}.</p>
+  </header>
+  {% with reglas=cierre.resultados.reglas %}
+    <div class="p-3">
+      {% if reglas %}
+        <strong>{{ reglas.version }}</strong>. Tope por ítem {{ reglas.tope_item|floatformat:'-1' }}%, tope final {{ reglas.tope_final|floatformat:'-1' }}% y umbral ámbar {{ reglas.umbral_semaforo|floatformat:'-1' }}% del objetivo previsto.
+        Felicitación: +{{ reglas.bono|floatformat:'-1' }} puntos, hasta {{ reglas.max_felicitaciones }}. Reclamo: −{{ reglas.descuento|floatformat:'-1' }} puntos.
+      {% else %}
+        Esta copia conserva las metas y los ponderadores de cada ítem. El cierre se registró antes de guardar la versión de las reglas.
+      {% endif %}
+    </div>
+  {% endwith %}
+</section>
+{% endfor %}
+{% if cierres %}
+<section class="table-card sgr-bloque mb-3" aria-labelledby="equipo-comparado">
+  <header class="sgr-bloque-cabecera"><h2 id="equipo-comparado">Cumplimiento por funcionario y cargo</h2></header>
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Comparación de funcionarios">
+    <table class="table">
+      <thead><tr><th scope="col">Funcionario</th><th scope="col">Período base</th><th scope="col">Período de comparación</th><th scope="col">Diferencia</th></tr></thead>
+      <tbody>
+      {% for fila in filas %}
+        <tr>
+          <td><a href="{{ fila.enlace }}#indicadores-comparados">{{ fila.nombre }}</a></td>
+          <td>{% include 'gestion/_resultado_individual_historico.html' with resultado=fila.antes only %}</td>
+          <td>{% include 'gestion/_resultado_individual_historico.html' with resultado=fila.despues only %}</td>
+          <td>{% if fila.diferencia != None %}{% if fila.diferencia > 0 %}+{% endif %}{{ fila.diferencia|floatformat:1 }} puntos porcentuales{% elif fila.cambio_cargo %}Cambio de cargo{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="4">Los cierres seleccionados no registran funcionarios.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% if persona %}
+<h2 id="indicadores-comparados">Indicadores de {{ persona.nombre }}</h2>
+<div class="sgr-bloques-par">
+  {% include 'gestion/_indicadores_historicos.html' with titulo='Período base' resultado=persona.antes only %}
+  {% include 'gestion/_indicadores_historicos.html' with titulo='Período de comparación' resultado=persona.despues only %}
+</div>
+{% endif %}
+{% endblock %}

@@ -416,6 +416,11 @@ class PeriodoSGRForm(forms.Form):
         self.fields['responsable'].widget.attrs['aria-describedby'] = 'id_responsable_errors'
 
 
+class CambioPeriodoSGRForm(PeriodoSGRForm):
+    accion = forms.ChoiceField(choices=(('cierre', 'Cerrar'), ('reapertura', 'Reabrir')))
+    motivo = forms.CharField(max_length=500)
+
+
 class MetaFuncionarioForm(forms.ModelForm):
     """Ajuste individual: las hojas G SOC2, G SOC3, G SOC5 y T OC 3 usan metas o ponderadores propios."""
     quitar = forms.BooleanField(label='Volver a la meta del cargo', required=False,

@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --uid 10001 --create-home sgr
 COPY --chown=sgr:sgr . .
-RUN mkdir -p /app/media /app/staticfiles && chown sgr:sgr /app/media /app/staticfiles
+RUN mkdir -p /app/media /app/staticfiles /app/operacion && chown sgr:sgr /app/media /app/staticfiles /app/operacion && chmod 700 /app/operacion
 USER sgr
 EXPOSE 8000
 CMD ["daphne", "-b", "0.0.0.0", "-p", "8000", "config.asgi:application"]

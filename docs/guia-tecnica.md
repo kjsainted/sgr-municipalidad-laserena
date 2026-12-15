@@ -113,6 +113,51 @@ El modelo implementado está documentado en [diagramas/modelos_django.md](../dia
 
 Al editar se conserva `created_at`; el orden inicial es creación descendente e id descendente. Búsqueda, filtros, orden, tamaño y página se conservan **en sesión, por módulo**. Una consulta nueva vuelve a página 1; una página que ya no existe se ajusta a una válida. El Excel reutiliza la consulta autorizada completa, excluye archivados y credenciales y trata el contenido del usuario como texto, no como fórmulas.
 
+## Cierre trimestral de Resultados SGR
+
+Para cerrar un trimestre, entra como Coordinador con el permiso **Puede cerrar y reabrir períodos SGR**, selecciona el año, el trimestre y un funcionario de la delegación en **Resultados SGR**, y elige **Cerrar período**. Confirma con un motivo. El cierre está disponible a partir del día siguiente al término del trimestre y afecta a toda la delegación seleccionada.
+
+El sistema guarda los resultados del equipo y de la delegación con las metas y los ponderadores aplicados al cierre. La consulta de un trimestre cerrado muestra esa copia. Los cambios de configuración posteriores se aplican a los cálculos de los períodos abiertos. El trimestre cerrado bloquea el registro y revisión de evidencias, las actividades, las ausencias, los reclamos y los cambios del tubo que correspondan a su período de medición.
+
+Para corregir un dato, elige **Reabrir período** e indica el motivo. **Ver períodos cerrados** permite reabrir una delegación aunque ya no tenga funcionarios activos. El historial del período conserva cada cierre y reapertura con su autor, fecha y motivo. El siguiente cierre guarda otra copia con los resultados corregidos.
+
+### Comparar trimestres cerrados
+
+Desde **Resultados SGR → Comparar trimestres cerrados**, Coordinación y los delegados autorizados pueden elegir un período base y uno posterior de la misma delegación. La comparación muestra el resultado de la delegación y la evolución del cumplimiento por funcionario y cargo. Seleccionar un funcionario abre las metas y ponderadores guardados en ambos cierres. Las nuevas copias de cierre conservan la versión de las reglas y sus parámetros, incluidos los topes y el umbral del semáforo.
+
+## Alertas operativas del SGR
+
+**Alertas SGR** muestra avisos de compromisos y cartas con vencimiento hoy o vencidos, evidencia pendiente de revisión, falta de registros y avance por debajo del umbral. Cada aviso indica su motivo, responsable, fecha y enlace. **Marcar revisada** registra la revisión personal y conserva el aviso en el historial. La detección posterior actualiza el estado de las condiciones que se resolvieron.
+
+La configuración inicial asigna las alertas a Coordinación y al Delegado Municipal de la delegación correspondiente. La falta de registros se evalúa con cinco días hábiles disponibles, descontando las ausencias registradas. El aviso de avance se genera por debajo del 60 % del objetivo esperado al día. Coordinación puede publicar otra audiencia o umbral desde **Configurar alertas**. El historial conserva cuándo se registró cada configuración, quién la registró y desde qué fecha tiene vigencia.
+
+En desarrollo, usa **Actualizar alertas** o ejecuta `python manage.py generar_alertas`. Puedes acotar el cálculo con `--delegacion ID` o revisarlo con `--simular`. En la configuración de producción, `deploy_ec2.sh` inicia el servicio `alertas` después de migrar. El servicio actualiza los avisos cada 15 minutos. Consulta sus ejecuciones con `docker compose -f compose.yaml -f deploy/compose.production.yaml logs alertas`.
+
+## Monitoreo operativo
+
+La cuenta de administración técnica puede abrir **Mantenedores del sistema → Monitoreo operativo**. El monitor publica cada minuto el número de respuestas HTTP 5xx en los últimos cinco intervalos de un minuto, la respuesta de MySQL, Redis y SMTP, la ocupación de los volúmenes y el estado de las tareas automáticas. SMTP se prueba con una consulta de disponibilidad al servidor, sin enviar correo.
+
+El panel señala errores HTTP, integraciones indisponibles, ocupación de disco desde el 85 %, fallos de la última ejecución y tareas atrasadas. La alerta de atraso aparece tras 45 minutos para la generación de alertas SGR y tras 14 horas para el respaldo. Si el monitor lleva 3 minutos sin publicar, el panel indica la antigüedad de la medición. El estado y los contadores contienen datos técnicos agregados.
+
+Usa `python manage.py monitorear_sgr` para medir una vez en desarrollo. En Compose, el servicio `monitoreo` guarda la última medición en el volumen privado `operacion_data`. Para consultar las alertas desde el host, incluso si MySQL impide iniciar sesión, ejecuta `docker compose -f compose.yaml -f deploy/compose.production.yaml logs monitoreo`.
+
+## Revisión de pertinencia de una actividad
+
+Desde **Resultados SGR → Actividades del período → Revisión de pertinencia**, Coordinación puede consultar el trabajo informado y sus evidencias, y decidir si acredita la tarea o la excluye del puntaje. La decisión exige un motivo y queda registrada con fecha, revisor y estado anterior. La misma revisión se puede abrir desde el detalle de la evidencia. El responsable puede consultar su historial y la decisión requiere un revisor distinto.
+
+La exclusión evita que la actividad sume puntaje y que sus fotos acrediten un compromiso del tubo. Una acreditación devuelve la actividad a las reglas normales de cálculo, incluida la verificación de evidencia. Los períodos cerrados requieren reapertura para registrar otra decisión. La revisión es un control humano sobre el trabajo informado y su respaldo.
+
+## Medición de rendimiento
+
+La prueba optativa mide por HTTP el registro de una atención, el registro de una actividad SGR, la consulta filtrada de atenciones y el tablero consolidado trimestral. Usa seis sesiones simultáneas, 1.800 atenciones, 1.800 actividades y 50 ítems de una delegación ficticia en el esquema desechable de pytest. Cada operación genera 24 muestras y se comprueba el máximo de 2 s para registros y consulta y de 5 s para el tablero.
+
+```bash
+SGR_RUN_PERFORMANCE=1 REDIS_URL=redis://127.0.0.1:6380/13 \
+  python -m pytest -s -q tests_django/test_rendimiento_sgr.py
+```
+
+Los tiempos corresponden a ese escenario local. La medición con la infraestructura y el volumen municipal sigue pendiente. [Bitácora de rendimiento, monitoreo y pertinencia](entrega-final/bitacora-pruebas.md#rendimiento-monitoreo-y-pertinencia-15-12-2026).
+
 ## Consulta ciudadana por correo
 
 Al crear una atención, el funcionario puede registrar el **Correo del solicitante**. Después de guardar se envían el folio y un código privado, válido por 30 días, con el enlace `/consulta/`. Agregar o cambiar ese correo en una atención existente también envía un código nuevo. Las atenciones sin correo se conservan y pueden seguir registrándose normalmente; para habilitar su consulta pública es necesario agregar el correo.
@@ -222,6 +267,14 @@ python tests_browser/check_public_consultation.py
 El recorrido `check_flows.py` usa seis sesiones independientes y comprueba cambios WebSocket solo en A, filtros, cancelación de SweetAlert, errores en el modal, navegación, portal, foto, entrega SMTP local, recuperación con código de un solo uso y cierre de sesión. Modifica y restaura un nombre ficticio, guarda una foto de prueba en Cliente 1 y restaura su contraseña privada. Ejecutarlo sobre datos de demostración. Las capturas locales se escriben en `output/browser/`, excluido de Git.
 
 Las pruebas controladas de 400/500 viven exclusivamente en `tests_django/error_urls.py` con `DEBUG=False`; no hay rutas de producción para forzar fallos. Ver [docs/evaluacion3/EVALUACION_3_ESTADO.md](evaluacion3/EVALUACION_3_ESTADO.md) para resultados y límites verificados.
+
+## Respaldo de datos y ensayo de restauración
+
+El servicio `respaldo` genera una copia de MySQL y del volumen de archivos privados al arrancar y luego cada doce horas. Las carpetas fechadas se guardan en `.private/backups/operativo/`, con permisos privados y a nombre de la cuenta que ejecutó el despliegue. Cada carpeta contiene el SQL comprimido, el archivo de media, las fechas de la ejecución y las sumas SHA-256. El servicio publica la carpeta cuando termina de escribir y comprobar los archivos. Sus ejecuciones se consultan en `docker compose -f compose.yaml -f deploy/compose.production.yaml logs respaldo`.
+
+Para ensayar una recuperación, ejecuta `sh deploy/verificar_restauracion_sgr.sh RUTA_DEL_RESPALDO` desde el host con acceso al directorio y a Docker. El script comprueba las sumas, importa el SQL en un MySQL temporal aislado y extrae las fotos a un directorio temporal. Luego verifica que todas las referencias a fotos y evidencias de la base restaurada apunten a archivos presentes. La salida registra el tiempo del ensayo. El contenedor temporal se elimina al terminar.
+
+El SQL se toma en una transacción de lectura y los archivos se copian a continuación. Si cambia una foto durante ese intervalo, el ensayo puede detectar que falta en la copia. Usa una copia cuya restauración haya pasado. Para acreditar los objetivos de recuperación de la Guía SGR se requiere medir la frecuencia efectiva de copias, el tiempo de recuperación y comprobar la disponibilidad del respaldo fuera del host en el entorno de operación.
 
 ## AWS: preparación y puesta en marcha
 

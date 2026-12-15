@@ -2,12 +2,21 @@
 from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from cuentas.forms import validated_photo
 from .models import ActividadSGR, Evidencia
 from .senales import notificar
 from .access import authorize, scoped
+from .periodos import rango_registro, verificar_periodos_abiertos
+
+
+def pendientes_vigentes(query):
+    posteriores = Evidencia.objects.filter(pk__gt=OuterRef('pk')).filter(
+        Q(actividad_id=OuterRef('actividad_id')) | Q(gestion_id=OuterRef('gestion_id')),
+    )
+    return query.filter(estado='pendiente').filter(~Exists(posteriores))
 
 
 class EvidenciaForm(forms.Form):
@@ -45,6 +54,7 @@ def enviar(destino, user, archivo, descripcion):
             destino = scoped(user, type(destino)).select_for_update().get(pk=destino.pk)
             if destino.responsable_id != user.pk:
                 raise PermissionDenied
+            verificar_periodos_abiertos(rango_registro(destino))
             field = 'actividad' if isinstance(destino, ActividadSGR) else 'gestion'
             evidence = Evidencia(**{field: destino}, autor=user, archivo=archivo, descripcion=descripcion)
             evidence.save()
@@ -68,6 +78,7 @@ def revisar(evidencia, user, estado, motivo):
         evidencia = Evidencia.objects.select_for_update().get(pk=evidencia.pk)
         if user.pk in (evidencia.autor_id, destino.responsable_id):
             raise PermissionDenied('La revisión debe realizarla otra persona.')
+        verificar_periodos_abiertos(rango_registro(destino))
         if evidencia.estado != 'pendiente':
             raise ValidationError('Esta evidencia ya fue revisada. La decisión se conserva en el historial.')
         if destino.evidencias.first().pk != evidencia.pk:

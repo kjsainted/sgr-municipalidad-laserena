@@ -206,3 +206,6 @@ from .models_integrado import (ActividadSGR, AusenciaSGR, CasoSocial, GestionTub
 from .models_cartas import Carta  # noqa: E402,F401
 from .models_seguimiento import HistorialEstado  # noqa: E402,F401
 from .models_evidencias import Evidencia  # noqa: E402,F401
+from .models_periodos import MovimientoPeriodoSGR, PeriodoSGR  # noqa: E402,F401
+from .models_alertas import AlertaSGR, PoliticaAlertasSGR  # noqa: E402,F401
+from .models_revision import RevisionPertinenciaSGR  # noqa: E402,F401

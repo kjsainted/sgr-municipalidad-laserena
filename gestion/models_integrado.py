@@ -264,12 +264,26 @@ class ActividadSGR(models.Model):
         on_delete=models.SET_NULL, related_name='actividades_verificadas')
     verificado_en = models.DateTimeField(null=True, blank=True, editable=False)
 
+    class Pertinencia(models.TextChoices):
+        SIN_REVISION = 'sin_revision', 'Sin revisión de pertinencia'
+        ACREDITADA = 'acreditada', 'Trabajo acreditado'
+        EXCLUIDA = 'excluida', 'Excluida del puntaje'
+
+    pertinencia = models.CharField(max_length=12, choices=Pertinencia.choices,
+                                   default=Pertinencia.SIN_REVISION, editable=False)
+
     class Meta:
         ordering = ['-fecha', '-pk']
-        permissions = [('validar_delegado', 'Puede informar felicitaciones y registrar ausencias como delegado')]
+        indexes = [models.Index(fields=['delegacion', 'fecha'], name='actividad_sgr_org_fecha')]
+        permissions = [
+            ('validar_delegado', 'Puede informar felicitaciones y registrar ausencias como delegado'),
+            ('revisar_pertinencia', 'Puede revisar la pertinencia de las actividades SGR'),
+        ]
 
     @property
     def motivo_puntaje(self):
+        if self.pertinencia == self.Pertinencia.EXCLUIDA:
+            return 'Sin puntaje: excluida en la revisión de pertinencia.'
         if self.verificacion == 'pendiente':
             return 'Sin puntaje: pendiente de evidencia o revisión del coordinador.'
         if self.verificacion == 'no_valida':

@@ -1,30 +1,31 @@
-from copy import copy
-from datetime import date
-from decimal import Decimal
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Max
+from django.db.models import Count, prefetch_related_objects
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.http import JsonResponse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import authorize, scoped
 from .delegation import has_global_scope
-from .forms_integrado import ActividadSGRForm, AusenciaSGRForm, PeriodoSGRForm, MetaFuncionarioForm, MetaSGRForm, ReclamoSGRForm
-from .integrado import (color_semaforo, resultado_delegacion, resultado_final, resultado_item, semaforo, trimestres_anteriores, limites_trimestre,
-                        CARGOS, DESCUENTO_RECLAMO, MAX_FELICITACIONES)
-from .models import ActividadSGR, AusenciaSGR, GestionTubo, ItemMeta, MetaFuncionario, ReclamoSGR
+from .forms_integrado import ActividadSGRForm, CambioPeriodoSGRForm, AusenciaSGRForm, PeriodoSGRForm, MetaFuncionarioForm, MetaSGRForm, ReclamoSGRForm
+from .integrado import DESCUENTO_RECLAMO, limites_trimestre, semaforo, trimestre_de
+from .models import ActividadSGR, AusenciaSGR, GestionTubo, ItemMeta, MetaFuncionario, MovimientoPeriodoSGR, PeriodoSGR, ReclamoSGR
+from .periodos import bloquear_delegaciones, cambiar_estado_periodo, rango_registro, verificar_periodos_abiertos
+from .resultados import calcular_resultados, total_equipo
 from .ingreso_tubo import ingresar_al_tubo
 from .senales import notificar
 from .seguimiento import ObservacionCambioForm, registrar_cambio, TRANSICIONES_TUBO
 from .plazos import con_plazos, contar_vencidos, etiquetar_plazos
+from .views_historico import puede_consultar_historico
 
 
 @login_required
@@ -75,11 +76,16 @@ def mover(request, pk):
         if not destino or request.POST.get('desde') != obj.estado:
             messages.error(request, 'La gestión cambió de estado. Revisa el tablero antes de continuar.')
         else:
-            anterior = obj.estado
-            obj.estado = destino
-            obj.save(update_fields=['estado', 'updated_at'])
-            registrar_cambio(obj, anterior, request.user, nota.cleaned_data['observacion'])
-            messages.success(request, f'{obj.codigo}: {destino}.')
+            try:
+                verificar_periodos_abiertos(rango_registro(obj))
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0])
+            else:
+                anterior = obj.estado
+                obj.estado = destino
+                obj.save(update_fields=['estado', 'updated_at'])
+                registrar_cambio(obj, anterior, request.user, nota.cleaned_data['observacion'])
+                messages.success(request, f'{obj.codigo}: {destino}.')
     return redirect('gestion:tablero')
 
 
@@ -126,6 +132,7 @@ def registrar(request, ausencia=False, reclamo=False):
             obj.informado_por = request.user
         try:
             with transaction.atomic():
+                verificar_periodos_abiertos(rango_registro(obj))
                 obj.full_clean()
                 obj.save()
                 if model is ActividadSGR and form.cleaned_data.get('ingresar_tubo'):
@@ -149,13 +156,61 @@ def registrar(request, ausencia=False, reclamo=False):
         'form': form, 'sgr_section': True, 'return_url': reverse('gestion:resultados_sgr')})
 
 
-def meta_efectiva(meta, ajuste):
-    """Copia del ítem con la meta y el ponderador individuales del funcionario, si el delegado los ajustó."""
-    if ajuste is None:
-        return meta
-    propia = copy(meta)
-    propia.meta_cantidad, propia.ponderador, propia.ajuste_individual = ajuste.meta_cantidad, ajuste.ponderador, True
-    return propia
+def puede_gestionar_periodos(user):
+    return has_global_scope(user) and user.has_perm('gestion.gestionar_periodossgr')
+
+
+def parametros_periodo(form):
+    return {campo: form.cleaned_data[campo] for campo in ('anio', 'trimestre')} | {
+        'responsable': form.cleaned_data['responsable'].pk,
+    }
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def gestionar_periodo(request):
+    authorize(request.user, ActividadSGR)
+    if not puede_gestionar_periodos(request.user):
+        raise PermissionDenied('El cierre y la reapertura corresponden a Coordinación.')
+    periodos = scoped(request.user, PeriodoSGR).filter(cerrado=True).select_related('delegacion')
+    if request.method == 'GET':
+        pagina = Paginator(periodos.order_by('-inicio', 'delegacion__nombre', 'pk'), 25).get_page(request.GET.get('pagina'))
+        return render(request, 'gestion/periodos_sgr.html', {
+            'titulo': 'Períodos cerrados SGR', 'sgr_section': True, 'pagina': pagina,
+        })
+    if 'periodo' in request.POST:
+        identificador = request.POST['periodo']
+        if len(identificador) > 19 or not identificador.isascii() or not identificador.isdecimal():
+            messages.error(request, 'Selecciona un período válido.')
+            return redirect('gestion:gestionar_periodo')
+        periodo = get_object_or_404(periodos, pk=int(identificador))
+        motivo = request.POST.get('motivo', '').strip()
+        if not motivo or len(motivo) > 500:
+            messages.error(request, 'Escribe el motivo de la reapertura, hasta 500 caracteres.')
+        else:
+            anio, trimestre = trimestre_de(periodo.inicio)
+            try:
+                cambiar_estado_periodo(periodo.delegacion, anio, trimestre, 'reapertura', motivo, request.user, None)
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0])
+            else:
+                messages.success(request, 'Período reabierto. Se conservó la copia del cierre anterior.')
+        return redirect('gestion:gestionar_periodo')
+    form = CambioPeriodoSGRForm(request.POST, user=request.user)
+    if not form.is_valid():
+        messages.error(request, 'Selecciona un período y funcionario válidos e indica el motivo (hasta 500 caracteres).')
+        return redirect('gestion:resultados_sgr')
+    datos = form.cleaned_data
+    try:
+        cambiar_estado_periodo(datos['responsable'].perfil.delegacion, datos['anio'], datos['trimestre'],
+                               datos['accion'], datos['motivo'], request.user, form.fields['responsable'].queryset)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    else:
+        aviso = 'Período cerrado. Se guardaron los resultados del trimestre.' if datos['accion'] == 'cierre' else (
+            'Período reabierto. La copia del cierre anterior sigue disponible en el historial.')
+        messages.success(request, aviso)
+    return redirect(f"{reverse('gestion:resultados_sgr')}?{urlencode(parametros_periodo(form))}")
 
 
 @login_required
@@ -175,81 +230,73 @@ def resultados(request):
     rows, actividades, ausencias, reclamos = [], [], [], []
     total = base = None
     equipo, detalle, objetivo_equipo = [], None, None
-    metricas_delegacion, salon = [], None
+    salon = None
+    ve_sensibles = (has_global_scope(request.user) or request.user.has_perm('gestion.validar_delegado')
+                    or request.user.has_perm('gestion.add_ausenciasgr'))
+    contexto_periodo = {}
+    puede_gestionar = puede_gestionar_periodos(request.user)
+    puede_comparar = puede_consultar_historico(request.user)
     if form.is_valid():
         anio, trimestre = form.cleaned_data['anio'], form.cleaned_data['trimestre']
         inicio, fin = limites_trimestre(anio, trimestre)
         funcionario = form.cleaned_data['responsable']
-        org = funcionario.perfil.delegacion_id
-        metas = list(scoped(request.user, ItemMeta).filter(delegacion_id=org, estado='Activo'))
-        ajustes = {(a.item_id, a.funcionario_id): a for a in MetaFuncionario.objects.filter(item__in=metas)}
-        todos = list(scoped(request.user, ActividadSGR).filter(fecha__range=(inicio, fin)).select_related('item', 'responsable')
-                     .prefetch_related('evidencias'))
-        todas_ausencias = list(scoped(request.user, AusenciaSGR).filter(desde__lte=fin, hasta__gte=inicio))
-        gestiones = list(scoped(request.user, GestionTubo).filter(fecha_solicitud__range=(inicio, fin)).only(
-            'delegacion_id', 'responsable_id', 'estado', 'solicitante', 'solicitante_telefono', 'solicitante_cargo'))
-        todos_reclamos = list(scoped(request.user, ReclamoSGR).filter(fecha__range=(inicio, fin)).select_related('responsable'))
-        # Hoja RECLAMOS: no pueden repetirse más de dos trimestres seguidos (se informa a RRHH).
-        previos = [limites_trimestre(a, t) for a, t in trimestres_anteriores(anio, trimestre, 2)]
-        con_reclamos_previos = [set(scoped(request.user, ReclamoSGR).filter(fecha__range=rango).values_list('responsable_id', flat=True))
-                                for rango in previos]
-        ultimos = dict(scoped(request.user, ActividadSGR).filter(fecha__lte=fin).values('responsable_id')
-                       .annotate(ultimo=Max('fecha')).values_list('responsable_id', 'ultimo'))
-        cargos = dict(CARGOS)
-        objetivo_equipo = semaforo(None, inicio, fin, hoy, [])['objetivo']
-        for user in form.fields['responsable'].queryset.filter(perfil__delegacion_id=org).select_related('perfil'):
-            registros = [a for a in todos if a.responsable_id == user.pk]
-            libres = [a for a in todas_ausencias if a.responsable_id == user.pk]
-            propias = [g for g in gestiones if g.responsable_id == user.pk]
-            quejas = [r for r in todos_reclamos if r.responsable_id == user.pk]
-            metricas = [resultado_item(meta_efectiva(meta, ajustes.get((meta.pk, user.pk))), registros, libres, inicio, fin, propias)
-                        for meta in metas if not meta.cargo_sgr or meta.cargo_sgr == user.perfil.cargo_sgr]
-            metricas_delegacion.extend(metricas)
-            peso = sum(row['meta'].ponderador for row in metricas if row['porcentaje'] is not None)
-            parcial = sum(row['ponderado'] for row in metricas if row['ponderado'] is not None) * 100 / peso if peso else None
-            felicitaciones = sum(1 for a in registros if a.felicitacion and a.puntuable)
-            final = resultado_final(parcial, felicitaciones, len(quejas))
-            luz = semaforo(final, inicio, fin, hoy, libres)
-            for row in metricas:
-                row['color'] = color_semaforo(row['porcentaje'], luz)
-            ultimo = ultimos.get(user.pk)
-            fila = {'funcionario': user, 'cargo': cargos.get(user.perfil.cargo_sgr, 'Sin cargo asignado'),
-                    'base': parcial, 'porcentaje': final, 'felicitaciones': felicitaciones,
-                    'felicitaciones_validas': min(felicitaciones, MAX_FELICITACIONES), 'reclamos': len(quejas),
-                    'semaforo': luz, 'ultimo': ultimo, 'dias_sin_ingreso': (hoy - ultimo).days if ultimo else None,
-                    'ingresos': len(registros),
-                    'diarios': Decimal(len(registros)) / luz['transcurridos'] if luz['transcurridos'] else None,
-                    'rrhh': bool(quejas) and all(user.pk in previo for previo in con_reclamos_previos),
-                    'url_detalle': f'?anio={anio}&trimestre={trimestre}&responsable={user.pk}'}
-            equipo.append(fila)
-            if user.pk == funcionario.pk:
-                rows, actividades, ausencias, reclamos, total, base, detalle = metricas, registros, libres, quejas, final, parcial, fila
-        # Hoja SALON: el equipo listado es toda la delegación, porque el ámbito de cada rol es su delegación.
-        if equipo:
-            salon = resultado_delegacion(metas, metricas_delegacion, [g for g in gestiones if g.delegacion_id == org])
-            salon['semaforo'] = semaforo(salon['total'], inicio, fin, hoy, [])
-            for fila_salon in salon['filas']:
-                fila_salon['color'] = color_semaforo(fila_salon.get('porcentaje'), salon['semaforo'])
-            salon['delegacion'] = funcionario.perfil.delegacion
-    # RNF-005/009: ausencias, reclamos y el aviso a RRHH de un colega solo los ve quien supervisa.
-    ve_sensibles = (has_global_scope(request.user) or request.user.has_perm('gestion.validar_delegado')
-                    or request.user.has_perm('gestion.add_ausenciasgr'))
+        delegacion = funcionario.perfil.delegacion
+        periodo = PeriodoSGR.objects.filter(delegacion=delegacion, inicio=inicio).first()
+        contexto_periodo = {
+            'periodo': periodo, 'parametros_periodo': parametros_periodo(form),
+            'inicio_periodo': inicio, 'fin_periodo': fin,
+            'puede_gestionar_periodo': puede_gestionar and fin < hoy,
+            'movimientos_periodo': periodo.movimientos.select_related('autor').defer('resultados') if periodo and puede_gestionar else (),
+        }
+        copia_historica = request.GET.get('cierre', '')
+        archivos = periodo.movimientos.filter(accion=MovimientoPeriodoSGR.Accion.CIERRE) if periodo else None
+        cierre = None
+        if (archivos is not None and puede_gestionar and len(copia_historica) <= 19
+                and copia_historica.isascii() and copia_historica.isdecimal()):
+            cierre = get_object_or_404(archivos, pk=int(copia_historica))
+        elif periodo and periodo.cerrado:
+            cierre = archivos.first()
+        if cierre:
+            datos = cierre.resultados
+            cerrados = datos['equipo']
+            seleccionables = set(form.fields['responsable'].queryset.filter(
+                perfil__delegacion_id=delegacion.pk).values_list('pk', flat=True))
+            for fila in cerrados:
+                fila['seleccionable'] = fila['id'] in seleccionables
+                if not ve_sensibles and fila['id'] != request.user.pk:
+                    fila['reclamos'] = None
+            seleccionado = next((fila for fila in cerrados if fila['id'] == funcionario.pk), None)
+            return render(request, 'gestion/resultados_sgr.html', {
+                'titulo': 'Resultados SGR', 'sgr_section': True, 'filter_form': form,
+                'cierre': cierre, 'delegacion_cerrada': delegacion,
+                'equipo_cerrado': cerrados, 'detalle_cerrado': seleccionado,
+                'salon': datos['salon'], 'total_equipo': datos['total_equipo'],
+                'puede_gestionar_periodos': puede_gestionar, 'puede_comparar_periodos': puede_comparar, **contexto_periodo,
+            })
+        equipo, detalles, salon, objetivo_equipo = calcular_resultados(
+            delegacion.pk, form.fields['responsable'].queryset, anio, trimestre, hoy,
+        )
+        if funcionario.pk in detalles:
+            rows, actividades, ausencias, reclamos, detalle = detalles[funcionario.pk]
+            prefetch_related_objects(actividades, 'evidencias')
+            total, base = detalle['porcentaje'], detalle['base']
+        if salon:
+            salon['delegacion'] = delegacion
     for fila_equipo in equipo:
         if not ve_sensibles and fila_equipo['funcionario'].pk != request.user.pk:
             fila_equipo.update(reclamos=None, rrhh=False)
     ve_detalle_sensible = ve_sensibles or (detalle is not None and detalle['funcionario'].pk == request.user.pk)
     if not ve_detalle_sensible:
         ausencias, reclamos = [], []
-    valores = [r['porcentaje'] for r in equipo if r['porcentaje'] is not None]
-    total_equipo = sum(valores) / len(valores) if valores else None
-    luz_equipo = semaforo(total_equipo, inicio, fin, hoy, []) if form.is_valid() else None
-    equipo.sort(key=lambda r: (r['porcentaje'] is None, -(r['porcentaje'] or 0)))
+    promedio_equipo = total_equipo(equipo)
+    luz_equipo = semaforo(promedio_equipo, inicio, fin, hoy, []) if form.is_valid() else None
     resumen = {color: sum(1 for r in equipo if r['semaforo']['color'] == color) for color in ('verde', 'naranjo', 'rojo')}
     return render(request, 'gestion/resultados_sgr.html', {'titulo': 'Resultados SGR', 'sgr_section': True, 'filter_form': form,
         'resultados': rows, 'actividades': actividades, 'ausencias': ausencias, 'reclamos': reclamos, 'total': total, 'base': base,
-        'detalle': detalle, 'equipo': equipo, 'total_equipo': total_equipo, 'resumen_semaforo': resumen,
+        'detalle': detalle, 'equipo': equipo, 'total_equipo': promedio_equipo, 'resumen_semaforo': resumen,
         'objetivo_equipo': objetivo_equipo, 'salon': salon, 'luz_equipo': luz_equipo,
-        've_detalle_sensible': ve_detalle_sensible, 'puede_configurar_metas': puede_configurar_metas(request.user)})
+        've_detalle_sensible': ve_detalle_sensible, 'puede_configurar_metas': puede_configurar_metas(request.user),
+        'puede_gestionar_periodos': puede_gestionar, 'puede_comparar_periodos': puede_comparar, **contexto_periodo})
 
 
 def puede_configurar_metas(user):
@@ -259,6 +306,7 @@ def puede_configurar_metas(user):
 
 
 @login_required
+@transaction.atomic
 def configurar_meta(request, pk):
     if request.method not in ('GET', 'POST'):
         from django.http import HttpResponseNotAllowed
@@ -266,9 +314,11 @@ def configurar_meta(request, pk):
     authorize(request.user, ItemMeta, 'change')
     if not puede_configurar_metas(request.user):
         raise PermissionDenied('La configuración corresponde al coordinador o al delegado.')
-    obj = get_object_or_404(scoped(request.user, ItemMeta), pk=pk)
+    items = scoped(request.user, ItemMeta)
+    obj = get_object_or_404(items.select_for_update() if request.method == 'POST' else items, pk=pk)
     form = MetaSGRForm(request.POST if request.method == 'POST' else None, instance=obj)
     if request.method == 'POST' and form.is_valid():
+        bloquear_delegaciones(obj.delegacion_id)
         form.save()
         messages.success(request, 'Meta y ponderador actualizados.')
         return redirect('gestion:resultados_sgr')
@@ -285,6 +335,11 @@ def verificar_actividad(request, pk):
     if not request.user.has_perm('gestion.validar_delegado'):
         raise PermissionDenied('La verificación corresponde al delegado.')
     actividad = get_object_or_404(scoped(request.user, ActividadSGR).select_for_update(), pk=pk)
+    try:
+        verificar_periodos_abiertos(rango_registro(actividad))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect('gestion:resultados_sgr')
     if actividad.verificacion == 'pendiente' or actividad.evidencias.exists():
         raise PermissionDenied('Esta actividad requiere revisión de su evidencia por el coordinador.')
     estado = request.POST.get('verificacion')
@@ -307,6 +362,7 @@ def verificar_actividad(request, pk):
 
 
 @login_required
+@transaction.atomic
 def meta_funcionario(request, pk, user_pk):
     """Ajuste individual de meta y ponderador de un ítem para un funcionario (lo configura el delegado)."""
     if request.method not in ('GET', 'POST'):
@@ -315,7 +371,8 @@ def meta_funcionario(request, pk, user_pk):
     authorize(request.user, ItemMeta, 'change')
     if not puede_configurar_metas(request.user):
         raise PermissionDenied('La configuración corresponde al coordinador o al delegado.')
-    item = get_object_or_404(scoped(request.user, ItemMeta), pk=pk)
+    items = scoped(request.user, ItemMeta)
+    item = get_object_or_404(items.select_for_update() if request.method == 'POST' else items, pk=pk)
     funcionario = get_object_or_404(get_user_model().objects.filter(is_active=True, perfil__delegacion_id=item.delegacion_id)
                                     .exclude(groups__name='Cliente'), pk=user_pk)
     ajuste = MetaFuncionario.objects.filter(item=item, funcionario=funcionario).first()
@@ -326,6 +383,7 @@ def meta_funcionario(request, pk, user_pk):
     volver = (f"{reverse('gestion:resultados_sgr')}?anio={hoy.year}&trimestre={(hoy.month - 1) // 3 + 1}"
               f"&responsable={funcionario.pk}")
     if request.method == 'POST' and form.is_valid():
+        bloquear_delegaciones(item.delegacion_id)
         if form.cleaned_data.get('quitar'):
             if ajuste:
                 ajuste.delete()

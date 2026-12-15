@@ -317,3 +317,73 @@ Rama `feature/cierre-auditoria`. Código de aplicación probado `2477692`. La ma
 La regresión acredita el semáforo, la configuración de metas por el Coordinador, la fecha de compromiso, el folio de confirmación, el acceso a evidencia desde Resultados y la visibilidad de los datos del equipo según permisos. Las pruebas optativas se registran aparte de la corrida general.
 
 La verificación de AWS corresponde al commit `8ab66e5` del 13 de diciembre. Siguen pendientes la verificación del despliegue de la revisión de cierre y la prueba de instalación y cámara en un teléfono físico.
+
+<a id="cierre-trimestral-y-dependencias-15-12-2026"></a>
+## Cierre trimestral y dependencias · 15-12-2026
+
+La validación local usó Django 5.2.20, MySQL y Redis. La migración `gestion.0020_periodos_sgr` quedó aplicada en MySQL local y se comprobó el permiso de cierre y reapertura del grupo Coordinador.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Regresión completa en MySQL y Redis | 502 aprobadas y 8 omitidas de 510 casos, sin fallas ni errores. |
+| Cierre y reapertura | Cuatro pruebas aprobadas. Cubren la conservación de metas y resultados tras cambiar una meta, el bloqueo de escrituras y evidencias, el motivo y autor de la reapertura, el ámbito y la reapertura de una delegación sin funcionarios activos. |
+| Navegación en Chromium a 390 px | Coordinación pudo consultar un trimestre, abrir el formulario de cierre y navegar a la lista de períodos cerrados. |
+| Esquema y configuración | `manage.py check` pasó y `makemigrations --check --dry-run` confirmó que el modelo coincide con la migración. |
+| Dependencias fijadas | `pip-audit -r requirements.txt` no encontró vulnerabilidades conocidas en el catálogo consultado. |
+
+Los casos de cierre están en [test_cierre_periodos_sgr.py](../../tests_django/test_cierre_periodos_sgr.py). El lanzamiento anterior en AWS se documenta en [Entrega final](README.md#despliegue-verificado-el-14-de-diciembre).
+
+<a id="alertas-operativas-y-comparacion-historica-15-12-2026"></a>
+## Alertas operativas y comparación histórica · 15-12-2026
+
+La migración `gestion.0021_alertas_sgr` quedó aplicada en MySQL local. La generación para la delegación sintética creó seis avisos y la repetición creó cero. Dos ciclos del comando periódico también conservaron el conjunto de avisos.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Alertas y configuración | Cuatro pruebas aprobadas. Comprueban las cuatro causas, las evidencias vigentes, ausencia justificada, destinatario, ámbito, marca de revisión y vigencia de configuración. |
+| Comparación de trimestres | Dos pruebas aprobadas. Comprueban el uso de las metas, objetivos y reglas guardadas y la selección de períodos dentro de la delegación autorizada. |
+| Navegación a 390 px | Chromium abrió la bandeja con avisos, la configuración y la comparación desde Resultados SGR sin desbordamiento horizontal. |
+| Configuración de operación | Compose validó el servicio periódico y su imagen compartida con la aplicación. El comando completó dos ciclos contra MySQL local. |
+| Regresión completa | 508 aprobadas y 8 omitidas de 516 casos, sin fallas ni errores, en 288,90 s. |
+
+[Casos de alertas](../../tests_django/test_alertas_sgr.py) · [Casos de comparación](../../tests_django/test_historico_sgr.py)
+
+## Respaldo y recuperación · 15-12-2026
+
+#### DEMO-11 · Restaurar MySQL y archivos privados en un entorno aislado
+
+- **Entorno** Docker local, MySQL 8.4, esquema real de Django y datos sintéticos. Se crearon una foto de perfil y una evidencia vinculada al tubo.
+- **Pasos** Generar una copia con `deploy/respaldar_sgr.sh`, verificar sus sumas y restaurarla con `deploy/verificar_restauracion_sgr.sh`. Repetir con un archivo alterado, simular un fallo de autenticación en el origen y comprobar una copia que tiene un archivo ausente.
+- **Esperado** Restaurar el esquema y verificar las dos referencias de media. El verificador debe rechazar la corrupción y los archivos ausentes. Una falla de MySQL debe dejar intacto el conjunto de copias publicadas.
+- **Obtenido** Ensayo aprobado. Se restauró MySQL y se verificaron dos referencias a archivos privados en 8 s. El verificador rechazó el archivo alterado y detectó el archivo ausente. La autenticación fallida no publicó una carpeta incompleta.
+- **Alcance** La periodicidad de doce horas quedó configurada en Compose. Los objetivos de recuperación para el ambiente de operación requieren validación con sus datos y su infraestructura.
+
+<a id="rendimiento-monitoreo-y-pertinencia-15-12-2026"></a>
+## Rendimiento, monitoreo y pertinencia · 15-12-2026
+
+Se aplicó `gestion.0022_pertinencia_y_rendimiento` en MySQL local. La migración crea el historial de revisión, añade un índice por delegación y fecha y concede al Coordinador el permiso de pertinencia.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Revisión de pertinencia | Tres pruebas aprobadas. Verifican motivo y autor, ajuste del puntaje y su restitución, respaldo de la actividad vinculada al tubo, ámbito de delegación, prohibición de autorrevisión y protección del trimestre cerrado. |
+| Monitoreo automático | Dos pruebas aprobadas. Verifican el conteo real en Redis, alertas por fallos simulados de MySQL y SMTP, ocupación de disco, tareas atrasadas o fallidas, antigüedad del monitor y acceso restringido del panel. |
+| Imagen de despliegue en Docker local | La imagen se construyó y el monitor leyó el mismo volumen privado que la tarea de alertas y el respaldo. Comprobó MySQL 8.4, Redis y SMTP de Mailpit. Un fallo de autenticación en la base sintética activó la alerta de respaldo. Tras un respaldo correcto, las nueve mediciones quedaron en estado correcto. |
+| Redis inaccesible | El monitor publicó la alerta y mostró el contador HTTP como indisponible. MySQL y SMTP siguieron reportando su estado. |
+| Navegación a 390 px | Chromium abrió el panel técnico y la revisión de pertinencia con sus respectivos permisos. La cuenta de Coordinación recibió HTTP 403 al abrir el panel de monitoreo. |
+| Regresión ampliada | 521 pruebas aprobadas en 480 s, incluida la prueba de rendimiento y los recorridos optativos de navegador y WebSocket. La prueba de ayudas de formulario requirió configurar `SGR_QA_OUTPUT` para guardar las capturas. Al repetir ese caso junto con las cinco pruebas de monitoreo y pertinencia, las seis aprobaron en 9,44 s. Los 522 casos quedaron aprobados entre ambas ejecuciones. |
+| Esquema y configuración | Django informó cero problemas en el chequeo de despliegue y confirmó que no hay cambios de modelo pendientes de migrar. Compose y los scripts de despliegue y respaldo pasaron la validación de sintaxis. |
+
+### Tiempos bajo carga local
+
+Ensayo HTTP reproducible con seis sesiones autenticadas simultáneas, 1.800 atenciones, 1.800 actividades y 50 ítems sintéticos en una delegación del esquema desechable de pytest. Se midió la lectura completa de la respuesta y se incluyeron las redirecciones posteriores al registro. La prueba confirmó que los 48 registros nuevos quedaron guardados. El entorno usó MySQL y Redis locales, Django 5.2.20 y Python 3.14.7.
+
+| Operación | Muestras | Percentil 95 | Máximo | Objetivo |
+| --- | ---: | ---: | ---: | ---: |
+| Registro de atención | 24 | 0,272 s | 0,275 s | 2 s |
+| Registro de actividad SGR | 24 | 0,413 s | 0,438 s | 2 s |
+| Consulta filtrada | 24 | 0,343 s | 0,345 s | 2 s |
+| Tablero consolidado del trimestre | 24 | 0,498 s | 0,509 s | 5 s |
+
+La prueba local cumplió los cuatro objetivos. Queda pendiente medir el entorno de producción con el volumen y la concurrencia municipal.
+
+[Prueba de rendimiento](../../tests_django/test_rendimiento_sgr.py) · [Pruebas de monitoreo](../../tests_django/test_monitoreo_sgr.py) · [Pruebas de pertinencia](../../tests_django/test_pertinencia_sgr.py)

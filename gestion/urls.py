@@ -5,6 +5,10 @@ from . import views_integrado
 from . import views_tablero
 from . import views_funcionarios
 from . import views_evidencias
+from . import views_alertas
+from . import views_historico
+from . import views_operacion
+from . import views_revision
 from . import pwa
 from . import autocompletar
 
@@ -22,11 +26,19 @@ urlpatterns = [
     path('tubo/<int:pk>/avanzar/', views_integrado.mover, name='tubo_mover'),
     path('funcionarios/rut/', views_funcionarios.rut_funcionario, name='rut_funcionario'),
     path('sgr/', views_integrado.resultados, name='resultados_sgr'),
+    path('alertas/', views_alertas.bandeja, name='alertas'),
+    path('monitoreo/', views_operacion.monitoreo, name='monitoreo'),
+    path('alertas/actualizar/', views_alertas.generar, name='alertas_actualizar'),
+    path('alertas/configurar/', views_alertas.configurar, name='alertas_configurar'),
+    path('alertas/<int:pk>/revisar/', views_alertas.marcar_revisada, name='alerta_revisar'),
+    path('sgr/periodo/', views_integrado.gestionar_periodo, name='gestionar_periodo'),
+    path('sgr/historico/', views_historico.comparar_periodos, name='comparar_periodos'),
     path('sgr/actividad/', views_integrado.registrar, name='actividad_crear'),
     path('sgr/ausencia/', views_integrado.registrar, {'ausencia': True}, name='ausencia_crear'),
     path('sgr/reclamo/', views_integrado.registrar, {'reclamo': True}, name='reclamo_crear'),
     path('sgr/items/', views_integrado.items_actividad, name='items_actividad'),
     path('sgr/actividad/<int:pk>/verificar/', views_integrado.verificar_actividad, name='actividad_verificar'),
+    path('sgr/actividad/<int:pk>/pertinencia/', views_revision.revisar_pertinencia, name='actividad_pertinencia'),
     path('sgr/meta/<int:pk>/funcionario/<int:user_pk>/', views_integrado.meta_funcionario, name='meta_funcionario'),
     path('sgr/meta/<int:pk>/', views_integrado.configurar_meta, name='meta_configurar'),
     path('', views.inicio, name='inicio'),

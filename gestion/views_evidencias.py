@@ -2,14 +2,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .access import authorize, scoped
-from .evidencias import EvidenciaForm, RevisionForm, enviar, revisar
+from .evidencias import EvidenciaForm, RevisionForm, enviar, pendientes_vigentes, revisar
 from .models import ActividadSGR, Evidencia, GestionTubo
 
 
@@ -40,12 +40,10 @@ def movil(request):
     pendientes = Evidencia.objects.none()
     can_review = request.user.has_perm('gestion.revisar_evidencia')
     if can_review:
-        pendientes = Evidencia.objects.filter(estado='pendiente').filter(
+        pendientes = pendientes_vigentes(Evidencia.objects.filter(
             Q(actividad__in=scoped(request.user, ActividadSGR))
-            | Q(gestion__in=scoped(request.user, GestionTubo))).select_related('actividad', 'gestion', 'autor')
-        posteriores = Evidencia.objects.filter(pk__gt=OuterRef('pk')).filter(
-            Q(actividad_id=OuterRef('actividad_id')) | Q(gestion_id=OuterRef('gestion_id')))
-        pendientes = pendientes.annotate(reemplazada=Exists(posteriores)).filter(reemplazada=False)
+            | Q(gestion__in=scoped(request.user, GestionTubo)),
+        )).select_related('actividad', 'gestion', 'autor')
     return render(request, 'gestion/movil.html', {'titulo': 'Trabajo en terreno',
         'actividades': Paginator(actividades, 10).get_page(request.GET.get('actividades')),
         'gestiones': Paginator(gestiones, 10).get_page(request.GET.get('gestiones')),
@@ -63,9 +61,13 @@ def enviar_evidencia(request, tipo, pk):
     authorize(request.user, type(destino), 'add' if tipo == 'actividad' else 'change')
     form = EvidenciaForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
-        evidence = enviar(destino, request.user, **form.cleaned_data)
-        messages.success(request, 'Evidencia enviada. El coordinador debe revisarla.')
-        return redirect('gestion:evidencia_detalle', pk=evidence.pk)
+        try:
+            evidence = enviar(destino, request.user, **form.cleaned_data)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, 'Evidencia enviada. El coordinador debe revisarla.')
+            return redirect('gestion:evidencia_detalle', pk=evidence.pk)
     return render(request, 'gestion/evidencia_enviar.html', {'titulo': 'Adjuntar evidencia',
         'destino': destino, 'form': form, 'evidencias': destino.evidencias.select_related('autor', 'revisado_por')})
 

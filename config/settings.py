@@ -62,7 +62,11 @@ CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'
           'autenticacion': {'BACKEND': 'django.core.cache.backends.redis.RedisCache',
               'LOCATION': os.environ.get('REDIS_URL', 'redis://127.0.0.1:6380/0'),
               'KEY_PREFIX': 'sgr-autenticacion',
-              'OPTIONS': {'socket_connect_timeout': 2, 'socket_timeout': 2}}}
+              'OPTIONS': {'socket_connect_timeout': 2, 'socket_timeout': 2}},
+          'operacion': {'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+              'LOCATION': os.environ.get('REDIS_URL', 'redis://127.0.0.1:6380/0'),
+              'KEY_PREFIX': 'sgr-operacion',
+              'OPTIONS': {'socket_connect_timeout': 0.25, 'socket_timeout': 0.25}}}
 
 INSTALLED_APPS = ['daphne',
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
@@ -71,6 +75,7 @@ INSTALLED_APPS = ['daphne',
 ]
 
 MIDDLEWARE = [
+    'gestion.operacion.ErroresHTTPMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -109,6 +114,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static', ('municipal', BASE_DIR / 'assets' / 'municipal')]
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
+SGR_OPERACION_DIR = Path(os.environ.get('SGR_OPERACION_DIR', BASE_DIR / '.private' / 'operacion'))
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'cuentas:login'
 LOGIN_REDIRECT_URL = 'gestion:inicio'

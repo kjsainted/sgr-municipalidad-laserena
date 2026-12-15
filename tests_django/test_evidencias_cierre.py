@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from gestion.models import ActividadSGR, CasoSocial, Evidencia, GestionTubo, ItemMeta
 
-MAX_PHOTO_BYTES = 2 * 1024 * 1024
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
 @pytest.fixture
@@ -81,7 +81,7 @@ def test_foto_grande_se_reduce_y_se_envia_desde_el_formulario(formulario_movil, 
 @pytest.mark.django_db(transaction=True)
 def test_foto_grande_indecodificable_muestra_mensaje_sin_post(formulario_movil, tmp_path):
     foto = tmp_path / 'foto-indecodificable.png'
-    foto.write_bytes(b'x' * (3 * 1024 * 1024 + 1))
+    foto.write_bytes(b'x' * (MAX_PHOTO_BYTES + 1))
     posts = []
     with formulario_movil as (page, expect):
         page.on('request', lambda request: posts.append(request.url) if request.method == 'POST' else None)

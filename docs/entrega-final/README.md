@@ -9,8 +9,8 @@ El informe incluye la actualización validada en local el 15 de diciembre, con l
 
 La ruta `/movil/` es una **PWA web instalable** con acceso autenticado y uso en línea.
 Permite adjuntar fotografías JPEG o PNG a una actividad o un compromiso del tubo. El navegador intenta
-reducir a JPEG las fotos que superan 2 MiB o 1600 px de lado mayor. Si la preparación falla, muestra
-un aviso. El servidor valida el archivo de hasta 2 MiB y lo recodifica, descartando nombres originales y metadatos.
+reducir a JPEG las fotos que superan 5 MiB o 1600 px de lado mayor. Si la preparación falla, muestra
+un aviso. El servidor valida el archivo de hasta 5 MiB y lo recodifica, descartando nombres originales y metadatos.
 El archivo se sirve exclusivamente por una vista privada. Nginx sigue bloqueando `/media/`.
 
 El responsable envía la evidencia. El coordinador, con `gestion.revisar_evidencia`, decide si la aprueba o

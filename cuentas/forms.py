@@ -22,10 +22,11 @@ from gestion.delegation import active_delegation
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 
-def validated_photo(upload):
+def validated_photo(upload, max_bytes=MAX_PHOTO_BYTES):
     """Decode the complete file and rewrite pixels, removing supplied names and metadata."""
-    if upload.size > MAX_PHOTO_BYTES:
-        raise ValidationError('La foto debe pesar hasta 2 MiB.')
+    limite = f'La foto debe pesar hasta {max_bytes // (1024 * 1024)} MiB.'
+    if upload.size > max_bytes:
+        raise ValidationError(limite)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
@@ -41,8 +42,8 @@ def validated_photo(upload):
                 pixels = ImageOps.exif_transpose(image).convert('RGB')
                 output = BytesIO()
                 pixels.save(output, format=image_format)
-        if output.tell() > MAX_PHOTO_BYTES:
-            raise ValidationError('La foto debe pesar hasta 2 MiB. Reduce su tamaño.')
+        if output.tell() > max_bytes:
+            raise ValidationError(f'{limite} Reduce su tamaño.')
         return ContentFile(output.getvalue(), name='foto.' + ('jpg' if image_format == 'JPEG' else 'png'))
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombWarning, Image.DecompressionBombError) as exc:
         raise ValidationError('No pudimos leer la foto completa. Selecciona un JPEG o PNG válido.') from exc

@@ -37,8 +37,8 @@
 <div class="ficha"><h4>CU-06 · Adjuntar evidencia</h4><table>
 <tr><td>Actores</td><td>Funcionario responsable de la actividad o del compromiso.</td></tr>
 <tr><td>Precondición</td><td>La persona es la responsable del destino y este pertenece a su ámbito.</td></tr>
-<tr><td>Flujo principal</td><td>1. Desde «Trabajo en terreno» o el detalle, pulsa «Adjuntar evidencia». 2. Toma la foto con la cámara o elige un archivo; el navegador la reduce si supera 2 MiB o 1600 px. 3. Escribe una descripción y envía. 4. El servidor decodifica y recodifica la imagen, le asigna un nombre aleatorio y la guarda en el volumen privado.</td></tr>
-<tr><td>Alternativos / errores</td><td>Archivo que no es imagen, mayor a 2 MiB o destino ajeno: rechazado. Si el guardado falla, el archivo se elimina.</td></tr>
+<tr><td>Flujo principal</td><td>1. Desde «Trabajo en terreno» o el detalle, pulsa «Adjuntar evidencia». 2. Toma la foto con la cámara o elige un archivo; el navegador la reduce si supera 5 MiB o 1600 px. 3. Escribe una descripción y envía. 4. El servidor decodifica y recodifica la imagen, le asigna un nombre aleatorio y la guarda en el volumen privado.</td></tr>
+<tr><td>Alternativos / errores</td><td>Archivo que no es imagen, mayor a 5 MiB o destino ajeno: rechazado. Si el guardado falla, el archivo se elimina.</td></tr>
 <tr><td>Postcondición</td><td>Envío «Pendiente de revisión». Un reenvío crea una fila nueva y conserva el anterior.</td></tr>
 <tr><td>Pruebas</td><td><code>test_archivo_falso_o_grande_rechazado</code>, <code>test_foto_grande_se_reduce_y_se_envia_desde_el_formulario</code></td></tr></table></div>
 <div class="ficha"><h4>CU-07 · Revisar evidencia</h4><table>

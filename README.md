@@ -193,7 +193,7 @@ El sistema está preparado para AWS EC2 con Nginx, HTTPS de Let's Encrypt, MySQL
 - **Cada delegación ve lo suyo.** El servidor filtra cada consulta, detalle, edición, exportación y aviso en tiempo real por delegación. Lo ajeno responde «no encontrado».
 - **Permisos por acción.** Ver, crear, editar y archivar se conceden por rol. El navegador no decide la delegación, el responsable, el folio ni el puntaje.
 - **Datos personales cuidados.** La consulta pública no muestra nombre, RUT ni descripción. Los avisos en tiempo real no llevan datos del registro. Las fotos de perfil no tienen dirección pública: las ve su dueño, el delegado que administra la cuenta y la administración técnica.
-- **Validaciones del lado del servidor.** RUT con dígito verificador, fechas de la semana abierta, teléfonos, fotos JPEG o PNG de hasta 2 MiB revisadas por completo y protección CSRF en cada formulario.
+- **Validaciones del lado del servidor.** RUT con dígito verificador, fechas de la semana abierta, teléfonos, fotos JPEG o PNG revisadas por completo (evidencias de hasta 5 MiB y foto de perfil de hasta 2 MiB) y protección CSRF en cada formulario.
 - **Sin secretos en Git.** Contraseñas, credenciales de correo, respaldos y cuentas de prueba viven en `.env` y `.private/`, ambos excluidos.
 
 ---

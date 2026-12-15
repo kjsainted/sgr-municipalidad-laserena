@@ -2,6 +2,7 @@
 import json
 import os
 import secrets
+from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
@@ -15,6 +16,7 @@ from cuentas.models import Perfil
 from cuentas.roles import configure_groups
 from gestion.models import ActividadSGR, Atencion, Delegacion, GestionTubo, ItemMeta, TipoAtencion, SubAtencion
 from gestion.integrado import titulo_item
+from gestion.management.commands.cargar_matriz_sgr import MATRIZ
 
 
 class Command(BaseCommand):
@@ -49,10 +51,13 @@ class Command(BaseCommand):
                     raise CommandError(f'{alias} ya existe fuera del ámbito de demostración; no se modificó.')
                 users[alias] = user
             users['demo_delegado'].user_permissions.add(Permission.objects.get(codename='validar_delegado'))
+            # Misma meta y ponderador que la matriz SGR: cargar_matriz_sgr no corrige un ítem que ya existe.
+            hoja, filas = MATRIZ['administrativo']
+            _, peso, meta, unidad = next(f for f in filas if f[0] == 'ATENCIÓN DE USUARIO TELÉFONO Y PRESENCIAL')
             item, _ = ItemMeta.all_objects.get_or_create(delegacion=org,
-                nombre=titulo_item('administrativo', 'ATENCIÓN DE USUARIO TELÉFONO Y PRESENCIAL'), defaults={'unidad_medida': 'Atenciones',
-                    'meta_cantidad': 80, 'cargo_sgr': 'administrativo',
-                    'descripcion': 'Realizar 80 atenciones telefónicas o presenciales durante el trimestre.'})
+                nombre=titulo_item('administrativo', 'ATENCIÓN DE USUARIO TELÉFONO Y PRESENCIAL'), defaults={'unidad_medida': unidad,
+                    'meta_cantidad': meta, 'ponderador': Decimal(peso) * 100, 'cargo_sgr': 'administrativo',
+                    'descripcion': f'Matriz SGR, {hoja}.'})
             gestion, _ = GestionTubo.all_objects.get_or_create(delegacion=org, nombre='Orientación para una solicitud vecinal',
                 defaults={'responsable': users['demo_funcionaria'], 'solicitante': 'Valentina Muñoz',
                     'solicitante_telefono': '900000001', 'descripcion': 'Confirmar antecedentes y orientar sobre el trámite municipal.',

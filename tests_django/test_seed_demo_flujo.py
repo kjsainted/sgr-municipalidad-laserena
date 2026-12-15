@@ -79,3 +79,59 @@ def test_reiniciar_deja_el_recorrido_como_al_inicio(client, entorno, settings):
     assert not GestionTubo.objects.filter(pk=ensayo.pk).exists()
     assert GestionTubo.objects.filter(nombre='Orientación para una solicitud vecinal').exists()
     assert GestionTubo.objects.get(nombre=COMPROMISO_A_REVISAR).evidencias.get().estado == 'pendiente'
+
+
+def cadena(gestion):
+    return [(h.estado_anterior, h.estado_nuevo) for h in gestion.historial_estados.order_by('fecha', 'pk')]
+
+
+def test_historial_sembrado_en_el_pasado_y_restaurado_al_reiniciar(client, entorno):
+    """CP-26: el reinicio quita lo hecho en vivo y conserva (o repone) el recorrido sembrado."""
+    from gestion.models import HistorialEstado
+    preparar(entorno)
+    ahora = timezone.now()
+    assert not HistorialEstado.objects.filter(gestion_tubo__delegacion__nombre=DELEGACION, fecha__gt=ahora).exists()
+    en_vivo = GestionTubo.objects.get(nombre=COMPROMISO_EN_VIVO)
+    sembrada = [('Ingresado', 'Pendiente'), ('Pendiente', 'En proceso')]
+    assert cadena(en_vivo) == sembrada
+    # Ensayo en vivo: cierre del compromiso y una base que ya perdió un paso sembrado (estado previo al arreglo).
+    HistorialEstado.objects.create(gestion_tubo=en_vivo, estado_anterior='En proceso', estado_nuevo='Realizado',
+                                   autor=en_vivo.responsable, observacion='Cierre en vivo')
+    GestionTubo.objects.filter(pk=en_vivo.pk).update(estado='Realizado')
+    en_vivo.historial_estados.filter(estado_nuevo='En proceso').delete()
+    preparar(entorno, '--reiniciar')
+    en_vivo.refresh_from_db()
+    assert en_vivo.estado == 'En proceso' and cadena(en_vivo) == sembrada
+    assert all(h.fecha <= timezone.now() for h in en_vivo.historial_estados.all())
+    assert cadena(GestionTubo.objects.get(nombre=COMPROMISO_A_REVISAR)) == sembrada
+
+
+@pytest.mark.parametrize('dia', [12, 30, 55, 80, 90])
+def test_semaforo_del_equipo_muestra_los_tres_colores(entorno, monkeypatch, dia):
+    """CP-27: verde, naranjo y rojo en cualquier momento del trimestre, no solo el día de la carga."""
+    from datetime import date, datetime, time, timedelta
+    from django.utils import timezone as tz
+    from gestion.resultados import calcular_resultados
+    hoy = date(2026, 10, 1) + timedelta(days=dia - 1)
+    fijo = tz.make_aware(datetime.combine(hoy, time(12, 0)))
+    monkeypatch.setattr(tz, 'now', lambda: fijo)
+    preparar(entorno)
+    org = Delegacion.objects.get(nombre=DELEGACION)
+    equipo = get_user_model().objects.filter(username__in=['demo_funcionaria', 'demo_social', 'demo_administrativo'])
+    filas, *_ = calcular_resultados(org.pk, equipo, 2026, 4, hoy)
+    colores = {f['funcionario'].username: f['semaforo']['color'] for f in filas}
+    assert colores == {'demo_funcionaria': 'verde', 'demo_social': 'naranjo', 'demo_administrativo': 'rojo'}
+
+
+def test_items_de_la_demo_siguen_la_matriz(entorno):
+    """El ítem que crea seed_presentacion usa la meta y el ponderador de la matriz SGR."""
+    from decimal import Decimal
+    from gestion.integrado import titulo_item
+    from gestion.management.commands.cargar_matriz_sgr import MATRIZ
+    from gestion.models import ItemMeta
+    preparar(entorno)
+    org = Delegacion.objects.get(nombre=DELEGACION)
+    for cargo in ('administrativo', 'social', 'organizaciones'):
+        for nombre, peso, meta, _ in MATRIZ[cargo][1]:
+            item = ItemMeta.objects.get(delegacion=org, nombre=titulo_item(cargo, nombre))
+            assert (item.meta_cantidad, item.ponderador) == (meta, Decimal(peso) * 100), item.nombre

@@ -8,8 +8,9 @@ import json
 import os
 import secrets
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 from io import BytesIO
-from math import ceil
+from math import ceil, floor
 from pathlib import Path
 
 from django.conf import settings
@@ -30,11 +31,13 @@ from gestion.models import (ActividadSGR, Atencion, Delegacion, Evidencia, Gesti
 DELEGACION = 'Centro (demostración)'
 MARCA = ' · demostración'
 EQUIPO = {
-    # alias: (nombre, apellido, cargo, rol, ritmo respecto del objetivo al día)
+    # alias: (nombre, apellido, cargo, rol, ritmo respecto del objetivo al día). Con las felicitaciones de
+    # FELICITACIONES, Camila queda en verde, Valeria en naranjo y Tomás bajo el umbral (rojo) en todo el trimestre.
     'demo_funcionaria': ('Camila', 'Rojas', 'organizaciones', 'Operador / Funcionario', 1.08),
     'demo_social': ('Valeria', 'Pinto', 'social', 'Operador / Funcionario', 0.72),
     'demo_administrativo': ('Tomás', 'Herrera', 'administrativo', 'Operador / Funcionario', 0.35),
 }
+FELICITACIONES = {'demo_funcionaria': 2}
 VECINOS = ['Marta Ríos', 'Jorge Lagos', 'Ana Villalobos', 'Pedro Castillo', 'Rosa Fuentealba', 'Luis Cárcamo',
            'Elena Saavedra', 'Andrés Molina', 'Paula Contreras', 'Hugo Reyes', 'Sofía Bravo', 'Raúl Espinoza']
 # Compromisos del tubo: (nombre, estado, responsable, días de compromiso desde hoy, foto: None | 'aprobada' | 'pendiente').
@@ -56,6 +59,7 @@ COMPROMISO_EN_VIVO = 'Limpieza de canal de regadío, sector norte'
 COMPROMISO_A_REVISAR = 'Mantención de plaza Los Naranjos'
 # Compromiso que crea seed_presentacion y usa el guion del 13-12: se conserva al reiniciar.
 COMPROMISO_PRESENTACION = 'Orientación para una solicitud vecinal'
+EQUIPO_CARGOS = sorted({datos[2] for datos in EQUIPO.values()})
 FLUJO = ['Ingresado', 'Pendiente', 'En proceso', 'Realizado']
 COLORES = [('#3f6e3a', '#9cc58f'), ('#2e5a7a', '#9bc4dd'), ('#7a5a2e', '#d8b98b'), ('#5c3f6e', '#c3a7d6')]
 
@@ -114,6 +118,7 @@ class Command(BaseCommand):
             org = Delegacion.objects.get(nombre=DELEGACION)
             if not ItemMeta.objects.filter(delegacion=org, nombre=titulo_item('social', TUBO)).exists():
                 call_command('cargar_matriz_sgr', delegacion=org.pk, aplicar=True, stdout=open(os.devnull, 'w'))
+            self.alinear_matriz(org)
             usuarios = self.equipo(org, claves, nuevas_claves)
             if reiniciar:
                 self.reiniciar(org, usuarios)
@@ -162,37 +167,71 @@ class Command(BaseCommand):
         dv = 11 - total % 11
         return cuerpo + '-' + ('0' if dv == 11 else 'K' if dv == 10 else str(dv))
 
+    @staticmethod
+    def alinear_matriz(org):
+        """Los ítems de la delegación de demostración con la meta y el ponderador de la matriz SGR.
+
+        seed_presentacion creaba «Atención de usuario…» con meta 80 y ponderador 100, y cargar_matriz_sgr no
+        corrige un ítem existente; eso inflaba el resultado de Tomás (CP-27)."""
+        for cargo in EQUIPO_CARGOS:
+            hoja, filas = MATRIZ[cargo]
+            for nombre, peso, meta, _ in filas:
+                ItemMeta.objects.filter(delegacion=org, nombre=titulo_item(cargo, nombre)).exclude(
+                    meta_cantidad=meta, ponderador=Decimal(peso) * 100).update(
+                    meta_cantidad=meta, ponderador=Decimal(peso) * 100, descripcion=f'Matriz SGR, {hoja}.')
+
     def actividades(self, org, usuarios):
         """Actividades del trimestre con ritmos distintos: verde, naranjo y rojo en el semáforo del equipo.
 
         Es una carga inicial histórica, como la de una migración: se inserta en bloque porque el registro diario
         (ActividadSGR.save) solo admite la semana abierta. Se respeta el tope de 7 actividades por día.
+        Cada ejecución completa lo que falta hasta el avance de hoy, así los colores no se corren con los días.
         """
         from gestion.integrado import AREAS_VERIFICACION
         hoy = timezone.localdate()
         inicio, fin = limites_trimestre(hoy.year, (hoy.month - 1) // 3 + 1)
         transcurridos, totales = dias_habiles(inicio, hoy), dias_habiles(inicio, fin)
-        avance = len(transcurridos) / len(totales) if totales else 1
+        if not transcurridos:
+            return
+        avance = len(transcurridos) / len(totales)
+        delegado = usuarios['demo_delegado']
         for alias, (_, _, cargo, _, ritmo) in EQUIPO.items():
             usuario = usuarios[alias]
-            if ActividadSGR.objects.filter(responsable=usuario, descripcion__endswith=MARCA, fecha__gte=inicio).exists():
-                continue
-            por_dia, nuevas = {}, []
-            for nombre, _, meta, _ in MATRIZ[cargo][1]:
-                if nombre in (TUBO, 'EMERGENCIA') or not meta or not transcurridos:
+            propias = ActividadSGR.objects.filter(responsable=usuario, fecha__range=(inicio, fin))
+            por_dia = {}
+            for fecha in propias.values_list('fecha', flat=True):
+                por_dia[fecha] = por_dia.get(fecha, 0) + 1
+            sembradas = propias.filter(descripcion__endswith=MARCA)
+            # Bajo el umbral se trunca, para que una meta de 1 no dé 100 % a quien va en rojo.
+            redondeo = floor if ritmo < 0.6 else ceil
+            nuevas = []
+
+            def agregar(n, item, nombre, **extra):
+                fecha = transcurridos[(n * 7 + len(nombre)) % len(transcurridos)]
+                while por_dia.get(fecha, 0) >= 7:
+                    fecha = transcurridos[(transcurridos.index(fecha) + 1) % len(transcurridos)]
+                por_dia[fecha] = por_dia.get(fecha, 0) + 1
+                vecino = VECINOS[(n + len(nombre)) % len(VECINOS)]
+                nuevas.append(ActividadSGR(
+                    delegacion=org, responsable=usuario, item=item, cargo=cargo, fecha=fecha, es_accion=True,
+                    descripcion=f'{nombre.capitalize()} con {vecino}{MARCA}', solicitante_nombre=vecino,
+                    solicitante_telefono=f'9{40000000 + n:08d}',
+                    created_at=timezone.make_aware(datetime.combine(fecha, time(9, 30))), **extra))
+
+            items = []
+            for nombre, _, _, _ in MATRIZ[cargo][1]:
+                if nombre in (TUBO, 'EMERGENCIA'):
                     continue
                 item = ItemMeta.objects.get(delegacion=org, nombre=titulo_item(cargo, nombre))
-                for n in range(min(ceil(meta * avance * ritmo), meta * 2)):
-                    fecha = transcurridos[(n * 7 + len(nombre)) % len(transcurridos)]
-                    while por_dia.get(fecha, 0) >= 7:
-                        fecha = transcurridos[(transcurridos.index(fecha) + 1) % len(transcurridos)]
-                    por_dia[fecha] = por_dia.get(fecha, 0) + 1
-                    vecino = VECINOS[(n + len(nombre)) % len(VECINOS)]
-                    nuevas.append(ActividadSGR(
-                        delegacion=org, responsable=usuario, item=item, cargo=cargo, fecha=fecha, es_accion=True,
-                        descripcion=f'{nombre.capitalize()} con {vecino}{MARCA}', solicitante_nombre=vecino,
-                        solicitante_telefono=f'9{40000000 + n:08d}',
-                        created_at=timezone.make_aware(datetime.combine(fecha, time(9, 30)))))
+                items.append(item)
+                objetivo = min(redondeo(item.meta_cantidad * avance * ritmo), item.meta_cantidad * 2)
+                hechas = sembradas.filter(item=item, felicitacion=False).count()
+                for n in range(hechas, objetivo):
+                    agregar(n, item, nombre)
+            felicitadas = sembradas.filter(felicitacion=True).count()
+            for n in range(felicitadas, FELICITACIONES.get(alias, 0)):
+                agregar(n, items[0], 'Felicitación de la junta de vecinos', felicitacion=True, informado_por=delegado,
+                        respaldo_formal='Carta de la junta de vecinos al delegado (dato de demostración).')
             ActividadSGR.objects.bulk_create(nuevas, batch_size=200)
             area = AREAS_VERIFICACION.get(cargo, 'SGR')
             for pk, fecha in ActividadSGR.objects.filter(responsable=usuario, descripcion__endswith=MARCA,
@@ -214,7 +253,7 @@ class Command(BaseCommand):
                     fecha_solicitud=solicitud, fecha_compromiso=hoy + timedelta(days=dias), origen='EXT',
                     solicitante=vecino, solicitante_telefono=f'9{50000000 + indice:08d}', territorio='Centro',
                     apoyo='Dirección de Operaciones' if indice % 2 else 'Dirección de Aseo y Ornato')
-                self.historial(gestion, estado, responsable, solicitud, dias)
+                self.historial(gestion, estado, responsable, solicitud)
             if foto and not gestion.evidencias.exists():
                 evidencia = Evidencia(gestion=gestion, autor=responsable, descripcion=f'Trabajo realizado: {nombre.lower()}',
                                       archivo=foto_sintetica(nombre, indice))
@@ -225,12 +264,17 @@ class Command(BaseCommand):
                         motivo='Respaldo correcto (revisión de demostración).')
 
     @staticmethod
-    def historial(gestion, estado, autor, solicitud, dias):
-        """Cambios de estado con fechas pasadas, para que el tubo muestre el recorrido de cada compromiso."""
+    def historial(gestion, estado, autor, solicitud):
+        """Cambios de estado con fechas pasadas, para que el tubo muestre el recorrido de cada compromiso.
+
+        Los pasos van a las 10:00, cada dos días desde la solicitud o más seguidos si no caben: el último queda a
+        más tardar ayer, nunca con fecha futura (CP-26)."""
         pasos = FLUJO[:FLUJO.index(estado) + 1]
         momento = timezone.make_aware(datetime.combine(solicitud, time(10, 0)))
+        disponibles = (timezone.localdate() - timedelta(days=1) - solicitud).days
+        paso = timedelta(days=min(2, max(1, disponibles // max(1, len(pasos) - 1))))
         for anterior, nuevo in zip(pasos, pasos[1:]):
-            momento += timedelta(days=2)
+            momento += paso
             HistorialEstado.objects.create(gestion_tubo=gestion, estado_anterior=anterior, estado_nuevo=nuevo,
                                            autor=autor, fecha=momento, fecha_objetivo=gestion.fecha_compromiso,
                                            observacion=f'Avance a {nuevo.lower()} (dato de demostración).')
@@ -248,20 +292,31 @@ class Command(BaseCommand):
             defaults={'familia': 'territorial', 'subfamilia': 'Junta de vecinos', 'socios_activos': 42,
                       'domicilio': 'Pasaje Los Aromos 120', 'descripcion': 'Organización ficticia para la demostración.'})
 
-    @staticmethod
-    def reiniciar(org, usuarios):
-        """Vuelve al inicio del recorrido: quita la foto subida en vivo y archiva los compromisos de ensayo."""
+    @classmethod
+    def reiniciar(cls, org, usuarios):
+        """Vuelve al inicio del recorrido: quita lo hecho en vivo, repone el historial sembrado y archiva los ensayos.
+
+        El historial de los dos compromisos del recorrido se rehace completo: antes se borraba lo de las últimas
+        24 horas, que también alcanzaba a un paso sembrado (CP-26). Las actividades sembradas del trimestre se
+        regeneran al avance de hoy, salvo las que ya tienen una revisión de pertinencia."""
+        hoy = timezone.localdate()
         nombres = [c[0] for c in COMPROMISOS] + [COMPROMISO_PRESENTACION]
-        en_vivo = GestionTubo.all_objects.filter(delegacion=org, nombre=COMPROMISO_EN_VIVO).first()
-        a_revisar = GestionTubo.all_objects.filter(delegacion=org, nombre=COMPROMISO_A_REVISAR).first()
-        for gestion in (en_vivo, a_revisar):
+        datos = {c[0]: c for c in COMPROMISOS}
+        for nombre in (COMPROMISO_EN_VIVO, COMPROMISO_A_REVISAR):
+            gestion = GestionTubo.all_objects.filter(delegacion=org, nombre=nombre).first()
             if gestion is None:
                 continue
             for evidencia in gestion.evidencias.all():
                 evidencia.archivo.delete(save=False)
                 evidencia.delete()
-            nuevos = gestion.historial_estados.filter(fecha__gt=timezone.now() - timedelta(days=1))
-            nuevos.delete()
-            GestionTubo.all_objects.filter(pk=gestion.pk).update(estado='En proceso', deleted_at=None)
+            _, estado, alias, dias, _ = datos[nombre]
+            gestion.historial_estados.all().delete()
+            GestionTubo.all_objects.filter(pk=gestion.pk).update(
+                estado=estado, responsable=usuarios[alias], fecha_compromiso=hoy + timedelta(days=dias), deleted_at=None)
+            gestion.refresh_from_db()
+            cls.historial(gestion, estado, usuarios[alias], gestion.fecha_solicitud)
+        inicio, fin = limites_trimestre(hoy.year, (hoy.month - 1) // 3 + 1)
+        ActividadSGR.objects.filter(delegacion=org, responsable__username__in=list(EQUIPO), fecha__range=(inicio, fin),
+                                    descripcion__endswith=MARCA, revisiones_pertinencia__isnull=True).delete()
         ensayo = GestionTubo.objects.filter(delegacion=org).exclude(nombre__in=nombres)
         ensayo.update(deleted_at=timezone.now())

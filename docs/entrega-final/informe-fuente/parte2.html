@@ -241,7 +241,7 @@ python manage.py showmigrations gestion cuentas</pre>
   <thead><tr><th>Comando</th><th>Qué carga</th></tr></thead>
   <tr><td><code>python manage.py seed_demo</code></td><td>Conjunto histórico ficticio de demostración (delegaciones, catálogos, registros).</td></tr>
   <tr><td><code>python manage.py seed_presentacion</code></td><td>Delegación «Centro (demostración)» y cuentas demo de los seis roles; las claves se guardan en <code>.private/presentacion.json</code> con permisos 600.</td></tr>
-  <tr><td><code>python manage.py seed_demo_flujo [--reiniciar] [--nuevas-claves]</code></td><td>Recorrido del compromiso: equipo con distintos ritmos, doce compromisos en los cuatro estados, fotos sintéticas. Integrado en <code>main</code> con el PR 30. La corrección del 15-12 (historial al reiniciar y semáforo con verde, naranjo y rojo) está en la versión de trabajo.</td></tr>
+  <tr><td><code>python manage.py seed_demo_flujo [--reiniciar] [--nuevas-claves]</code></td><td>Recorrido del compromiso: equipo con distintos ritmos, doce compromisos en los cuatro estados, fotos sintéticas. Integrado en <code>main</code> con el PR 30. La corrección del 15-12 (historial al reiniciar y semáforo con verde, naranjo y rojo) llega con el PR 31.</td></tr>
   <tr><td><code>python manage.py cargar_matriz_sgr --delegacion ID --aplicar</code></td><td>Ítems, metas y ponderadores de la matriz SGR por cargo.</td></tr>
   <tr><td><code>python manage.py cargar_catalogo_social --todas --aplicar</code></td><td>Catálogo de atención social.</td></tr>
   <tr><td><code>python manage.py importar_organizaciones "base JJVV.xlsx" --todas --aplicar</code></td><td>Organizaciones comunitarias (la base entregada suma 2.687).</td></tr>
@@ -331,7 +331,7 @@ REDIS_URL=redis://127.0.0.1:6380/13 python -m pytest -q --junitxml=resultado.xml
 <p>La matriz reúne @@N_COMPLETO@@ requisitos completos (@@PCT_COMPLETO@@ %), @@N_PARCIAL@@ parciales (@@PCT_PARCIAL@@ %) y @@N_PENDIENTE@@ pendientes, de 161 filas. La actualización verificó la revisión de pertinencia, el monitoreo técnico, el cierre trimestral con comparación histórica y las alertas persistentes. Rendimiento y recuperación tienen ensayos locales aprobados y mantienen su validación de producción pendiente. La actualización está desplegada en AWS desde el 15 de diciembre.</p>
 <h2 id="s11-2">11.2 Limitaciones identificadas</h2>
 <ul>
-  <li><b>Datos de demostración en AWS.</b> La corrección del 15-12 de <code>seed_demo_flujo</code> (historial al reiniciar y semáforo con los tres colores) está en la versión de trabajo y aún no se despliega.</li>
+  <li><b>Datos de demostración en AWS.</b> La corrección del 15-12 de <code>seed_demo_flujo</code> (historial al reiniciar y semáforo con los tres colores) se integra con el PR 31 y requiere desplegarse y reiniciar la demostración en AWS.</li>
   <li><b>Teléfono físico:</b> la PWA y la cámara se probaron con un teléfono emulado; falta instalarlas y probarlas en un dispositivo real. No hay aplicación nativa ni trabajo sin conexión.</li>
   <li><b>Correo:</b> los códigos se comprobaron en Mailpit; no se ha verificado la entrega a un buzón externo.</li>
   <li><b>Requisitos parciales.</b> Resta agregar períodos con fechas personalizadas, definir la vigencia futura de cambios de indicadores y verificar recuperación y rendimiento con el volumen municipal. El Anexo A detalla las demás brechas.</li>
@@ -379,7 +379,7 @@ REDIS_URL=redis://127.0.0.1:6380/13 python -m pytest -q --junitxml=resultado.xml
   <tr><td><code>informe-fuente/pruebas/operacion-2026-12-15.xml</code></td><td>Seis casos aprobados de monitoreo, revisión de pertinencia y rendimiento en la repetición para este informe.</td></tr>
   <tr><td><code>informe-fuente/pruebas/rendimiento-2026-12-15.csv</code></td><td>Máximos y percentiles del ensayo HTTP de la sección 10.3.</td></tr>
   <tr><td><code>informe-fuente/pruebas/suite-2026-12-14.xml</code> y <code>.txt</code></td><td>Regresión completa del 14-12-2026 (JUnit y salida de consola).</td></tr>
-  <tr><td><code>informe-fuente/pruebas/suite-2026-12-15-datos-demo.xml</code></td><td>Regresión completa con la corrección de los datos de demostración: 520 aprobadas, 9 omitidas y 0 fallas, de 529.</td></tr>
+  <tr><td><code>informe-fuente/pruebas/suite-2026-12-15-datos-demo.xml</code></td><td>Regresión completa de la rama del PR 31: 520 aprobadas, 9 omitidas y 0 fallas, de 529.</td></tr>
   <tr><td><code>informe-fuente/pruebas/demo-regresion.xml</code></td><td>Regresión complementaria de la demostración (14 casos).</td></tr>
   <tr><td><code>informe-fuente/pruebas/aws-2026-12-15.txt</code></td><td>Comprobación pasiva de la instancia AWS tras el despliegue de <code>f47bd2a</code> (salud, cabeceras, rutas protegidas, TLS).</td></tr>
   <tr><td><code>informe-fuente/pruebas/aws-2026-12-14.txt</code></td><td>Comprobación pasiva anterior (revisión <code>ed38d09</code>).</td></tr>
@@ -394,7 +394,7 @@ REDIS_URL=redis://127.0.0.1:6380/13 python -m pytest -q --junitxml=resultado.xml
 <h2 id="s12-4">12.4 Enlace al repositorio</h2>
 <table>
   <tr><td style="width:40mm"><b>Repositorio</b></td><td><a href="https://github.com/kjsainted/sgr-municipalidad-laserena">github.com/kjsainted/sgr-municipalidad-laserena</a> (público)</td></tr>
-  <tr><td><b>Rama de entrega</b></td><td><code>main</code> · <code>f47bd2afc74b078e0ccbf6d643ba959f5101264b</code> (PR 30)</td></tr>
+  <tr><td><b>Rama de entrega</b></td><td><code>main</code>. Código desplegado: <code>f47bd2a</code> (PR 30). Informe, evidencias y corrección de los datos de demostración: PR 31 (rama <code>docs/informe-final-y-datos-demo</code>).</td></tr>
   <tr><td><b>Revisión desplegada</b></td><td><code>f47bd2afc74b078e0ccbf6d643ba959f5101264b</code> (15-12-2026)</td></tr>
   <tr><td><b>Sistema</b></td><td><a href="https://sgr-184-193-118-61.sslip.io">sgr-184-193-118-61.sslip.io</a></td></tr>
   <tr><td><b>Documentación</b></td><td><code>README.md</code>, <code>docs/guia-tecnica.md</code>, <code>docs/trazabilidad/</code>, <code>docs/entrega-final/</code></td></tr>

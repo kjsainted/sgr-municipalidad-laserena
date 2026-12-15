@@ -407,7 +407,7 @@ La medición de latencia con carga municipal y la validación de objetivos de re
 <a id="datos-de-demostracion-15-12-2026"></a>
 ## Corrección de los datos de demostración · 15-12-2026
 
-Versión de trabajo sobre `f47bd2a`, sin desplegar. Corrige los casos CP-26 y CP-27 del informe final.
+Rama `docs/informe-final-y-datos-demo` (PR 31) sobre `f47bd2a`. Corrige los casos CP-26 y CP-27 del informe final.
 
 | Hallazgo | Causa | Corrección |
 | --- | --- | --- |
@@ -418,7 +418,7 @@ Versión de trabajo sobre `f47bd2a`, sin desplegar. Corrige los casos CP-26 y CP
 | --- | --- |
 | `tests_django/test_seed_demo_flujo.py` | 10 aprobadas. Incluye el historial tras reiniciar y el semáforo en los días 12, 30, 55, 80 y 90 del trimestre. |
 | Barrido del semáforo, cada cuatro días entre el 7 y el 91, y el día 92 del cuarto trimestre | Verde, naranjo y rojo en todas las fechas medidas. En los primeros días del trimestre, Valeria puede quedar en verde por el redondeo de metas pequeñas. |
-| Regresión completa en MySQL y Redis | 520 aprobadas y 9 omitidas de 529 casos, sin fallas ni errores, en 266,5 s. |
+| Regresión completa en MySQL y Redis, sobre la rama del PR 31 | 520 aprobadas y 9 omitidas de 529 casos, sin fallas ni errores, en 286,8 s. |
 | Base local tras `seed_demo_flujo --reiniciar` | Camila 105,4 % (verde), Valeria 58,9 % (naranjo) y Tomás 20,0 % (rojo). TUB-00017 conserva Ingresado → Pendiente → En proceso, sin fechas futuras. |
 
 [Pruebas de los datos de demostración](../../tests_django/test_seed_demo_flujo.py) · [XML de la regresión](informe-fuente/pruebas/suite-2026-12-15-datos-demo.xml)

@@ -254,8 +254,8 @@ CASOS = [
  ('CP-23', 'Cabeceras y TLS en AWS', 'HSTS, DENY, nosniff, cookies Secure, TLS 1.2+', 'Todo presente; TLS 1.3 (14-12 y 15-12)', 'Exitosa', '<code>pruebas/aws-2026-12-15.txt</code>'),
  ('CP-24', 'Dependencias sin vulnerabilidades conocidas', '0 avisos en pip-audit', '0 avisos con Django 5.2.20, desplegado en AWS el 15-12. El 14-12 hubo 7 avisos con Django 5.2.19.', 'Exitosa', '<code>pruebas/pip-audit-2026-12-15.txt</code> · antecedente <code>pip-audit-2026-12-14.txt</code>'),
  ('CP-25', 'Regresión con Django 5.2.20 (parche)', 'Sin fallas', '498 aprobadas y 8 omitidas, de 506 (316,1 s)', 'Exitosa', '<code>django-5.2.20.xml</code> (validación local previa al despliegue)'),
- ('CP-26', '<code>seed_demo_flujo --reiniciar</code> conserva el historial sembrado', 'El compromiso en vivo mantiene Ingresado→Pendiente→En proceso, sin fechas futuras', 'Falló el 14-12 (se borraba un paso sembrado). Tras la corrección del 15-12, el reinicio repone la cadena completa con fechas pasadas', 'Exitosa', '<code>test_historial_sembrado_en_el_pasado_y_restaurado_al_reiniciar</code> (versión de trabajo, sin desplegar)'),
- ('CP-27', 'Datos demo con los tres colores del semáforo', 'Un funcionario en verde, uno en naranjo y uno en rojo', 'Falló el 14-12 (sin rojo). Tras la corrección del 15-12: verde, naranjo y rojo en cinco días del trimestre (12, 30, 55, 80 y 90)', 'Exitosa', 'Fig. 8.13 · <code>test_semaforo_del_equipo_muestra_los_tres_colores</code> (versión de trabajo, sin desplegar)'),
+ ('CP-26', '<code>seed_demo_flujo --reiniciar</code> conserva el historial sembrado', 'El compromiso en vivo mantiene Ingresado→Pendiente→En proceso, sin fechas futuras', 'Falló el 14-12 (se borraba un paso sembrado). Tras la corrección del 15-12, el reinicio repone la cadena completa con fechas pasadas', 'Exitosa', '<code>test_historial_sembrado_en_el_pasado_y_restaurado_al_reiniciar</code> (PR 31)'),
+ ('CP-27', 'Datos demo con los tres colores del semáforo', 'Un funcionario en verde, uno en naranjo y uno en rojo', 'Falló el 14-12 (sin rojo). Tras la corrección del 15-12: verde, naranjo y rojo en cinco días del trimestre (12, 30, 55, 80 y 90)', 'Exitosa', 'Fig. 8.13 · <code>test_semaforo_del_equipo_muestra_los_tres_colores</code> (PR 31)'),
  ('CP-28', 'PWA y cámara en teléfono físico', 'Instalación y foto real', '—', 'No ejecutada', 'DEMO-01'),
  ('CP-29', 'Correo a buzón externo', 'Código recibido fuera de Mailpit', '—', 'No ejecutada', 'Bitácora'),
  ('CP-30', 'Rendimiento (2 s / 5 s)', 'Registros y consultas en hasta 2 s. Tablero en hasta 5 s.', 'Los cuatro recorridos cumplieron sus objetivos con seis sesiones concurrentes en el ensayo local.', 'Exitosa', 'RNF-002 · sección 10.3'),
@@ -299,7 +299,7 @@ HIST = [
  ('15-12', '<b>Regresión ampliada</b>', 'Rama local · migración 0022', '<b>521</b>', '1', '0', '0', '480,0'),
  ('15-12', 'Repetición de la prueba de capturas y cinco casos de monitoreo y pertinencia', 'Rama local · migración 0022', '6', '0', '0', '0', '9,44'),
  ('15-12', 'Repetición para el informe (monitoreo, pertinencia y carga HTTP)', 'Rama local · migración 0022', '6', '0', '0', '0', '12,20'),
- ('15-12 04:24', 'Regresión con la corrección de los datos demo (CP-26 y CP-27)', 'Versión de trabajo sobre <code>f47bd2a</code>', '520', '0', '0', '9', '266,5'),
+ ('15-12 04:47', 'Regresión con la corrección de los datos demo (CP-26 y CP-27)', 'Rama del PR 31 sobre <code>f47bd2a</code>', '520', '0', '0', '9', '286,8'),
 ]
 T['TABLA_HISTORIAL'] = tabla(['Fecha', 'Ejecución', 'Código', 'Aprobadas', 'Fallidas', 'Errores', 'Omitidas', 'Tiempo (s)'], [list(h) for h in HIST], 'compacta') + \
     '<p>La regresión del 15-12 dejó un caso pendiente por la falta de un directorio de capturas. Su repetición aprobó. La cobertura total fue de 522 casos distintos, con las pruebas optativas de navegador, tiempo real y carga activadas.</p>'

@@ -6,7 +6,7 @@
   const input = form.elements.archivo;
   const button = form.querySelector('[type="submit"]');
   const error = document.querySelector('#evidence-photo-error');
-  const maxBytes = 2 * 1024 * 1024;
+  const maxBytes = 5 * 1024 * 1024;
   const maxSide = 1600;
   let preparedFile = null;
 

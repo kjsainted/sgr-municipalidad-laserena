@@ -33,7 +33,7 @@
   <li><b>Reglas en el modelo</b> (<code>clean()</code> y <code>save()</code>): la validación se repite aunque el registro se cree fuera del formulario. Además, restricciones de base de datos (sección 5.8).</li>
   <li><b>ORM parametrizado</b>: no se construye SQL con texto del usuario. Los parámetros de orden se aceptan solo desde una lista permitida.</li>
   <li><b>Escape de plantillas</b> contra XSS (<code>test_nombres_aleatorios_y_escape_xss</code>) y escritura de celdas como texto en Excel (<code>test_excel_preserves_user_input_as_text_…</code>).</li>
-  <li><b>Límites de carga</b>: 3 MiB por petición y 2 MiB por archivo; el texto largo tiene contador y límite (<code>test_descripcion_y_observaciones_respetan_su_limite</code>).</li>
+  <li><b>Límites de carga</b>: 6 MiB por petición en Nginx, 5 MiB por evidencia y 2 MiB por foto de perfil; el texto largo tiene contador y límite (<code>test_descripcion_y_observaciones_respetan_su_limite</code>).</li>
 </ul>
 <h2 id="s6-6">6.6 Protección de datos y archivos</h2>
 <table>
@@ -115,7 +115,7 @@
 <figure class="media"><img src="img/app/m-f1-registrar-actividad.png"><figcaption><b>Figura 8.6.</b> Formulario de actividad SGR.</figcaption></figure>
 <h3>Adjuntar evidencia y cerrar el compromiso</h3>
 <div class="paso"><div class="n">1</div><p>Abra el compromiso (o la actividad) y pulse <span class="btn">Adjuntar evidencia</span>. Solo la persona responsable ve este botón.</p></div>
-<div class="paso"><div class="n">2</div><p>Elija o tome la foto (JPEG o PNG, hasta 2 MiB), escriba qué muestra y pulse <span class="btn">Enviar evidencia</span>. Queda «Pendiente de revisión».</p></div>
+<div class="paso"><div class="n">2</div><p>Elija o tome la foto (JPEG o PNG, hasta 5 MiB), escriba qué muestra y pulse <span class="btn">Enviar evidencia</span>. Queda «Pendiente de revisión».</p></div>
 <div class="paso"><div class="n">3</div><p>Cuando la coordinadora la apruebe, pulse <span class="btn">Realizar</span> en la tarjeta. Si la rechaza, lea el motivo y use <span class="btn">Enviar nueva evidencia</span>.</p></div>
 <div class="fila">
   <figure><img src="img/flujo/12-adjuntar.jpg"><figcaption><b>Figura 8.7.</b> «Adjuntar evidencia» en el detalle.</figcaption></figure>
@@ -192,7 +192,7 @@
 <div class="paso"><div class="n">3</div><p>Envíe la evidencia. La coordinadora la ve de inmediato en la web y, al aprobarla, el teléfono muestra «Aprobada». Al pulsar <span class="btn">Realizar</span> en el teléfono, la tarjeta pasa sola a «Realizado» en las pantallas web de la delegación.</p></div>
 <div class="fila">
   <figure><img src="img/movil/m2-compromiso.png" style="max-height:88mm"><figcaption><b>Figura 8.24.</b> Mis compromisos.</figcaption></figure>
-  <figure><img src="img/movil/m3-subir.png" style="max-height:88mm"><figcaption><b>Figura 8.25.</b> Foto y envío.</figcaption></figure>
+  <figure><img src="img/movil/m3-subir.png" style="max-height:88mm"><figcaption><b>Figura 8.25.</b> Foto y envío. Captura tomada antes de elevar el límite a 5 MiB.</figcaption></figure>
   <figure><img src="img/movil/m5-aprobada.png" style="max-height:88mm"><figcaption><b>Figura 8.26.</b> Aprobada.</figcaption></figure>
   <figure><img src="img/movil/m7-resultados.png" style="max-height:88mm"><figcaption><b>Figura 8.27.</b> Resultado.</figcaption></figure>
 </div>

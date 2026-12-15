@@ -7,7 +7,7 @@
 <form id="evidence-upload" method="post" enctype="multipart/form-data">{% csrf_token %}
 {% if form.errors %}<div role="alert" class="alert alert-danger">Revisa los campos indicados. {{ form.non_field_errors }}</div>{% endif %}
 {% for field in form %}<div class="form-field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>{% endfor %}
-<p id="evidence-photo-error" role="alert" class="alert alert-danger" tabindex="-1" hidden>No pudimos reducir esta foto. Elige otra foto JPEG o PNG de hasta 2 MiB.</p>
+<p id="evidence-photo-error" role="alert" class="alert alert-danger" tabindex="-1" hidden>No pudimos reducir esta foto. Elige otra foto JPEG o PNG de hasta 5 MiB.</p>
 <button class="btn btn-primary" type="submit">Enviar evidencia</button></form></section>
 <h2>Historial de envíos</h2><ul>{% for e in evidencias %}<li><a href="{% url 'gestion:evidencia_detalle' e.pk %}">{{ e.descripcion }}</a> · {{ e.get_estado_display }} · {{ e.created_at|date:'d/m/Y H:i' }}</li>{% empty %}<li>Sin evidencias enviadas.</li>{% endfor %}</ul>{% endblock %}
 {% block extra_js %}<script src="{% static 'sgr/evidencias.js' %}" defer></script>{% endblock %}

@@ -11,6 +11,8 @@ from .senales import notificar
 from .access import authorize, scoped
 from .periodos import rango_registro, verificar_periodos_abiertos
 
+MAX_EVIDENCIA_BYTES = 5 * 1024 * 1024
+
 
 def pendientes_vigentes(query):
     posteriores = Evidencia.objects.filter(pk__gt=OuterRef('pk')).filter(
@@ -21,13 +23,13 @@ def pendientes_vigentes(query):
 
 class EvidenciaForm(forms.Form):
     archivo = forms.FileField(label='Fotografía de la evidencia',
-        help_text='JPEG o PNG de hasta 2 MiB. Puedes tomar una foto con la cámara o elegir un archivo.',
+        help_text='JPEG o PNG de hasta 5 MiB. Puedes tomar una foto con la cámara o elegir un archivo.',
         widget=forms.FileInput(attrs={'accept': 'image/jpeg,image/png', 'capture': 'environment', 'class': 'form-control'}))
     descripcion = forms.CharField(label='Descripción de la evidencia', max_length=500,
         widget=forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}))
 
     def clean_archivo(self):
-        return validated_photo(self.cleaned_data['archivo'])
+        return validated_photo(self.cleaned_data['archivo'], MAX_EVIDENCIA_BYTES)
 
 
 class RevisionForm(forms.Form):

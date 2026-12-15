@@ -1,4 +1,5 @@
 from io import BytesIO
+from random import Random
 
 import pytest
 from PIL import Image
@@ -95,13 +96,26 @@ def test_no_se_puede_aprobar_envio_antiguo(client, mundo, actividad):
 
 
 @pytest.mark.parametrize('upload', [lambda: SimpleUploadedFile('foto.png', b'<script>alert(1)</script>', 'image/png'),
-                                  lambda: SimpleUploadedFile('foto.png', b'x' * (2 * 1024 * 1024 + 1), 'image/png')])
+                                  lambda: SimpleUploadedFile('foto.png', b'x' * (5 * 1024 * 1024 + 1), 'image/png')])
 def test_archivo_falso_o_grande_rechazado(client, mundo, actividad, upload):
     client.force_login(mundo['users']['editor_a'])
     r = client.post(reverse('gestion:evidencia_enviar', args=['actividad', actividad.pk]),
                     {'archivo': upload(), 'descripcion': 'Visita municipal'})
     assert r.status_code == 200 and 'archivo' in r.context['form'].errors
     assert Evidencia.objects.count() == 0
+
+
+def test_foto_de_entre_2_y_5_mib_se_acepta(client, mundo, actividad):
+    lado = 1100
+    stream = BytesIO()
+    Image.frombytes('RGB', (lado, lado), Random(5).randbytes(lado * lado * 3)).save(stream, 'PNG')
+    assert 3 * 1024 * 1024 < len(stream.getvalue()) < 5 * 1024 * 1024
+    client.force_login(mundo['users']['editor_a'])
+    r = client.post(reverse('gestion:evidencia_enviar', args=['actividad', actividad.pk]),
+        {'archivo': SimpleUploadedFile('foto.png', stream.getvalue(), 'image/png'), 'descripcion': 'Visita municipal'})
+    assert r.status_code == 302
+    evidencia = Evidencia.objects.get()
+    assert 3 * 1024 * 1024 < evidencia.archivo.size < 5 * 1024 * 1024
 
 
 def test_nombres_aleatorios_y_escape_xss(client, mundo, actividad):

@@ -77,7 +77,7 @@
   <tr><td>Que cada funcionario entre con su propia cuenta y vea solo su delegación</td><td>Ingreso con usuario o correo, contraseña con hash, límite de intentos, roles de acceso y filtrado de cada consulta por la delegación activa.</td><td>RNF-004, RNF-005, RF-001, RF-002</td><td><span class="tag C">Completo</span> autenticación · <span class="tag P">Parcial</span> autorización</td></tr>
   <tr><td>Recuperar el acceso sin depender del soporte</td><td>Recuperación en tres pasos con código de seis dígitos enviado al correo: vigencia de 10 minutos, reenvío a los 45 s y bloqueo tras cinco fallos.</td><td>Indicaciones de cierre, HU de acceso</td><td><span class="tag C">Completo</span></td></tr>
   <tr><td>Registrar el trabajo diario según el cargo</td><td>Formulario de actividad SGR que carga solo los ítems del cargo, exige nombre y teléfono del vecino, aplica el tope de 7 ingresos diarios y el cierre semanal, y asigna un código único inmutable.</td><td>RF-003, RF-009, RF-010, RF-011, reglas 1–5</td><td><span class="tag C">Completo</span></td></tr>
-  <tr><td>Respaldar lo realizado con una fotografía</td><td>Evidencia JPEG/PNG de hasta 2 MiB, privada, desde el teléfono o el computador. La foto se reduce en el navegador si es grande.</td><td>RF-012, RNF-017</td><td><span class="tag P">Parcial</span> (falta PDF)</td></tr>
+  <tr><td>Respaldar lo realizado con una fotografía</td><td>Evidencia JPEG/PNG de hasta 5 MiB, privada, desde el teléfono o el computador. La foto se reduce en el navegador si es grande.</td><td>RF-012, RNF-017</td><td><span class="tag P">Parcial</span> (falta PDF)</td></tr>
   <tr><td>Que alguien distinto valide la evidencia</td><td>Revisión del coordinador: aprobar o rechazar con motivo obligatorio, sin autorrevisión y solo sobre el último envío.</td><td>RF-013, RF-014</td><td><span class="tag P">Parcial</span> (falta «solicitar corrección») · <span class="tag C">Completo</span> puntaje</td></tr>
   <tr><td>Seguir las solicitudes vecinales hasta resolverlas</td><td>Tubo de trabajo con cuatro estados, arrastre de tarjetas, fecha de compromiso, aviso de vencimiento, historial con autor y avance por colaborador.</td><td>RF-016 a RF-020</td><td><span class="tag C">Completo</span></td></tr>
   <tr><td>Seguir los casos del gestor social</td><td>Casos sociales con hasta tres gestiones, plazos de visita, informe y beneficio, y máximo de tres devoluciones.</td><td>RF-015</td><td><span class="tag P">Parcial</span></td></tr>
@@ -137,7 +137,7 @@
   <figure><img src="img/app/v04-actividad.png"><figcaption><b>Figura 4.11.</b> Actividad SGR sin ítem y con fecha de una semana ya cerrada.</figcaption></figure>
 </div>
 <div class="fila">
-  <figure><img src="img/app/v05-archivo-invalido.png"><figcaption><b>Figura 4.12.</b> Evidencia que no es una imagen real: el servidor decodifica el archivo y lo rechaza.</figcaption></figure>
+  <figure><img src="img/app/v05-archivo-invalido.png"><figcaption><b>Figura 4.12.</b> Evidencia que no es una imagen real: el servidor decodifica el archivo y lo rechaza. Captura tomada antes de elevar el límite a 5 MiB.</figcaption></figure>
   <figure><img src="img/app/v06-rechazo-sin-motivo.png"><figcaption><b>Figura 4.13.</b> Rechazo de evidencia sin motivo: la observación es obligatoria.</figcaption></figure>
 </div>
 <div class="fila">

@@ -225,7 +225,7 @@ env = [l for l in (RAIZ / '.env.example').read_text().splitlines()]
 T['ENV_EJEMPLO'] = e('\n'.join(env))
 pa = (AQUI / 'pruebas/pip-audit-2026-12-14.txt').read_text().strip()
 pa20 = (AQUI / 'pruebas/pip-audit-2026-12-15.txt').read_text().strip()
-T['PIPAUDIT'] = e('# 15-12 · versión desplegada en AWS (Django 5.2.20, f47bd2a)\n$ pip-audit -r requirements.txt\n' + '\n'.join(pa20.splitlines()[1:])
+T['PIPAUDIT'] = e('# 15-12 · versión desplegada en AWS (Django 5.2.20)\n$ pip-audit -r requirements.txt\n' + '\n'.join(pa20.splitlines()[1:])
                   + '\n\n# 14-12 · antecedente (Django 5.2.19, revisión ed38d09)\n$ pip-audit -r requirements.txt\n' + '\n'.join(pa.splitlines()[1:]))
 
 CASOS = [
@@ -254,8 +254,8 @@ CASOS = [
  ('CP-23', 'Cabeceras y TLS en AWS', 'HSTS, DENY, nosniff, cookies Secure, TLS 1.2+', 'Todo presente; TLS 1.3 (14-12 y 15-12)', 'Exitosa', '<code>pruebas/aws-2026-12-15.txt</code>'),
  ('CP-24', 'Dependencias sin vulnerabilidades conocidas', '0 avisos en pip-audit', '0 avisos con Django 5.2.20, desplegado en AWS el 15-12. El 14-12 hubo 7 avisos con Django 5.2.19.', 'Exitosa', '<code>pruebas/pip-audit-2026-12-15.txt</code> · antecedente <code>pip-audit-2026-12-14.txt</code>'),
  ('CP-25', 'Regresión con Django 5.2.20 (parche)', 'Sin fallas', '498 aprobadas y 8 omitidas, de 506 (316,1 s)', 'Exitosa', '<code>django-5.2.20.xml</code> (validación local previa al despliegue)'),
- ('CP-26', '<code>seed_demo_flujo --reiniciar</code> conserva el historial sembrado', 'El compromiso en vivo mantiene Ingresado→Pendiente→En proceso, sin fechas futuras', 'Falló el 14-12 (se borraba un paso sembrado). Tras la corrección del 15-12, el reinicio repone la cadena completa con fechas pasadas', 'Exitosa', '<code>test_historial_sembrado_en_el_pasado_y_restaurado_al_reiniciar</code> (PR 31)'),
- ('CP-27', 'Datos demo con los tres colores del semáforo', 'Un funcionario en verde, uno en naranjo y uno en rojo', 'Falló el 14-12 (sin rojo). Tras la corrección del 15-12: verde, naranjo y rojo en cinco días del trimestre (12, 30, 55, 80 y 90)', 'Exitosa', 'Fig. 8.13 · <code>test_semaforo_del_equipo_muestra_los_tres_colores</code> (PR 31)'),
+ ('CP-26', '<code>seed_demo_flujo --reiniciar</code> conserva el historial sembrado', 'El compromiso en vivo mantiene Ingresado→Pendiente→En proceso, sin fechas futuras', 'Falló el 14-12 (se borraba un paso sembrado). Tras la corrección del 15-12, el reinicio repone la cadena completa con fechas pasadas, también en AWS (<code>a1843f8</code>)', 'Exitosa', '<code>test_historial_sembrado_en_el_pasado_y_restaurado_al_reiniciar</code> (PR 31) · AWS 15-12'),
+ ('CP-27', 'Datos demo con los tres colores del semáforo', 'Un funcionario en verde, uno en naranjo y uno en rojo', 'Falló el 14-12 (sin rojo). Tras la corrección del 15-12: verde, naranjo y rojo en cinco días del trimestre (12, 30, 55, 80 y 90) y en AWS tras desplegar <code>a1843f8</code>', 'Exitosa', 'Fig. 8.13 · <code>test_semaforo_del_equipo_muestra_los_tres_colores</code> (PR 31) · AWS 15-12'),
  ('CP-28', 'PWA y cámara en teléfono físico', 'Instalación y foto real', '—', 'No ejecutada', 'DEMO-01'),
  ('CP-29', 'Correo a buzón externo', 'Código recibido fuera de Mailpit', '—', 'No ejecutada', 'Bitácora'),
  ('CP-30', 'Rendimiento (2 s / 5 s)', 'Registros y consultas en hasta 2 s. Tablero en hasta 5 s.', 'Los cuatro recorridos cumplieron sus objetivos con seis sesiones concurrentes en el ensayo local.', 'Exitosa', 'RNF-002 · sección 10.3'),
@@ -336,7 +336,7 @@ OBJ = [
  ('Respaldar con evidencia revisada por el coordinador', 'Cumplido parcialmente', 'Flujo completo web + móvil; faltan PDF como evidencia y «solicitar corrección» (RF-012, RF-013).'),
  ('Calcular cumplimiento y semáforo', 'Cumplido parcialmente', 'Cálculo por ítem, funcionario, equipo y delegación. Copias auditadas y comparación de trimestres. Queda definir vigencias futuras de indicadores.'),
  ('Proteger el acceso por rol y delegación', 'Cumplido', 'Sección 6 y OWASP A01 a A08 aprobados, incluida la actualización de Django desplegada (A06).'),
- ('Desplegar en AWS y documentar', 'Cumplido', 'HTTPS 200 con f47bd2a el 15-12, con migraciones, alertas, respaldo y monitoreo en operación. Falta medir carga y recuperación con volumen municipal.'),
+ ('Desplegar en AWS y documentar', 'Cumplido', 'HTTPS 200 con a1843f8 el 15-12, con migraciones, alertas, respaldo y monitoreo en operación. Falta medir carga y recuperación con volumen municipal.'),
 ]
 T['TABLA_OBJETIVOS'] = tabla(['Objetivo específico', 'Grado', 'Sustento'], [[e(a), tag(b), e(c)] for a, b, c in OBJ], '', ['38%', '18%', None])
 DEMO = [('DEMO-01', 'Instalar la PWA y adjuntar una foto a una actividad', 'Pendiente (teléfono físico)'), ('DEMO-02', 'Rechazar, reenviar y aprobar', 'Pendiente'),

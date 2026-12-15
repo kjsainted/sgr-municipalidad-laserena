@@ -422,3 +422,18 @@ Rama `docs/informe-final-y-datos-demo` (PR 31) sobre `f47bd2a`. Corrige los caso
 | Base local tras `seed_demo_flujo --reiniciar` | Camila 105,4 % (verde), Valeria 58,9 % (naranjo) y Tomás 20,0 % (rojo). TUB-00017 conserva Ingresado → Pendiente → En proceso, sin fechas futuras. |
 
 [Pruebas de los datos de demostración](../../tests_django/test_seed_demo_flujo.py) · [XML de la regresión](informe-fuente/pruebas/suite-2026-12-15-datos-demo.xml)
+
+<a id="despliegue-aws-pr31-15-12-2026"></a>
+## Despliegue en AWS del PR 31 · 15-12-2026
+
+La instancia SGR de `us-east-1` publicó `a1843f8b8769b7ebc552563c44c2c47b193ffb6a` (fusión del PR 31). El despliegue no trae migraciones.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Preparación | Antes de actualizar se reprodujeron en AWS ambos síntomas: Tomás en naranjo y un paso con fecha futura en el compromiso en vivo. Las siete claves demo guardadas en el host coincidieron con sus cuentas, incluida `demo_coordinadora`. |
+| Respaldo | Copia de MySQL y del volumen de archivos antes de actualizar. |
+| Aplicación | Despliegue por SSM con código de salida 0. `GET /api/health/` respondió HTTP 200 con `a1843f8`. Pasaron las comprobaciones de Django y del entorno. |
+| Datos de demostración | Tras `seed_demo_flujo --reiniciar`, el compromiso en vivo tiene sus dos transiciones sembradas, sin fechas futuras (CP-26). El semáforo muestra a Camila en verde, a Valeria en naranjo y a Tomás en rojo (CP-27). Se conservaron las claves vigentes. |
+| Comprobación pasiva externa | Cabeceras de seguridad, HTTP → HTTPS 301, `/media/` 404, rutas privadas con 302 al ingreso y TLS 1.3. [Salida](informe-fuente/pruebas/aws-2026-12-15.txt). |
+
+Integración continua: GitHub Actions no inició el job del PR 31 por el bloqueo de facturación de la cuenta (0 pasos). La regresión de la rama se ejecutó localmente: 520 aprobadas, 9 omitidas y 0 fallas de 529.

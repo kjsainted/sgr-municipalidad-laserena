@@ -1,0 +1,119 @@
+<p>Cada ficha describe el caso de uso según su implementación. «Ámbito» significa que el servidor filtra y autoriza cada operación por la delegación de la cuenta o la elegida por un rol comunal. Las pruebas citadas se ejecutaron en las validaciones locales del 14 y 15 de diciembre de 2026.</p>
+<div class="ficha"><h4>CU-01 · Iniciar sesión</h4><table>
+<tr><td>Actores</td><td>Todos los roles con cuenta.</td></tr>
+<tr><td>Precondición</td><td>Cuenta activa. Sesión no iniciada.</td></tr>
+<tr><td>Flujo principal</td><td>1. Escribe usuario o correo y contraseña. 2. El sistema reserva un intento en Redis y valida el hash de la contraseña. 3. Carga perfil, rol y delegación. 4. Abre la sesión (8 h) y dirige al inicio según el rol (el cliente va a «Mis atenciones»).</td></tr>
+<tr><td>Alternativos / errores</td><td>Credenciales inválidas: mensaje neutro, sin revelar si la cuenta existe. Cinco fallos por cuenta o 20 por IP en 15 min: pausa de 15 minutos. Cuenta inactiva: acceso denegado.</td></tr>
+<tr><td>Postcondición</td><td>Sesión autenticada. Ningún privilegio proviene del navegador.</td></tr>
+<tr><td>Pruebas</td><td><code>test_limite_intentos</code> (15), <code>test_login_destinations</code> (6)</td></tr></table></div>
+<div class="ficha"><h4>CU-02 · Recuperar contraseña</h4><table>
+<tr><td>Actores</td><td>Cualquier usuario con correo registrado.</td></tr>
+<tr><td>Precondición</td><td>Sin sesión. El correo pertenece a una cuenta activa (el sistema no lo revela).</td></tr>
+<tr><td>Flujo principal</td><td>1. Pulsa «Recuperar contraseña» y escribe su correo. 2. El sistema responde con un mensaje genérico y, si la cuenta existe, envía un código de seis dígitos fuera de la petición. 3. Ingresa el código (vigencia de 10 minutos). 4. Define y confirma la nueva contraseña según las reglas visibles. 5. La pausa de ingreso se libera.</td></tr>
+<tr><td>Alternativos / errores</td><td>Código incorrecto: se cuentan los fallos; al quinto se invalida. Reenvío solo después de 45 s. Límites por IP y por cuenta en Redis.</td></tr>
+<tr><td>Postcondición</td><td>Contraseña cambiada (hash). El código se consume y no puede reutilizarse.</td></tr>
+<tr><td>Pruebas</td><td><code>test_recuperacion_codigo</code> (7), <code>test_cinco_fallos_invalidan_el_codigo_y_el_sexto_no_lo_recupera</code></td></tr></table></div>
+<div class="ficha"><h4>CU-03 · Registrar atención ciudadana</h4><table>
+<tr><td>Actores</td><td>Operador / Funcionario, Delegado, Coordinador.</td></tr>
+<tr><td>Precondición</td><td>Permiso de alta; delegación activa; tipos y subatenciones configurados.</td></tr>
+<tr><td>Flujo principal</td><td>1. Abre «Atenciones ciudadanas» → «Crear registro». 2. Ingresa nombre, RUT y correo del solicitante, tipo, subatención y descripción. 3. El sistema valida el RUT, la coherencia tipo/subatención y el ámbito. 4. Guarda con folio único (ATN-AAAA-nnnn). 5. Si hay correo, puede enviar el código privado de consulta.</td></tr>
+<tr><td>Alternativos / errores</td><td>RUT inválido, subatención de otro tipo o datos faltantes: error junto al campo, sin guardar.</td></tr>
+<tr><td>Postcondición</td><td>Atención visible en el listado de la delegación y consultable por el vecino.</td></tr>
+<tr><td>Pruebas</td><td><code>test_crud</code> (21), <code>test_attention_formats_saved_rut_and_guides_unpunctuated_input</code></td></tr></table></div>
+<div class="ficha"><h4>CU-04 · Registrar actividad SGR</h4><table>
+<tr><td>Actores</td><td>Operador / Funcionario (y el Delegado para un funcionario designado).</td></tr>
+<tr><td>Precondición</td><td>Cargo municipal asignado; ítems activos del cargo; fecha dentro de la semana abierta.</td></tr>
+<tr><td>Flujo principal</td><td>1. «Resultados SGR» o «Trabajo en terreno» → «Registrar actividad». 2. Elige ítem (solo los de su cargo), fecha, descripción y acción realizada. 3. Ingresa nombre y teléfono del vecino. 4. Puede marcar «ingresar al tubo» con fecha de compromiso (extiende a CU-05). 5. Guarda: recibe código ÁREA-MMDD-id y queda pendiente de evidencia.</td></tr>
+<tr><td>Alternativos / errores</td><td>Octavo ingreso del día, fecha de semana cerrada o ítem ajeno al cargo: rechazado. Sin teléfono: se guarda, pero no suma. Solicitud del delegado: «otra gestión».</td></tr>
+<tr><td>Postcondición</td><td>Actividad registrada con su motivo de puntaje visible. Suma solo con evidencia aprobada.</td></tr>
+<tr><td>Pruebas</td><td><code>test_reglas_decididas</code>, <code>test_tope_ingreso_hoy_no_se_elude_con_fechas_distintas</code>, <code>test_codigo_se_guarda_una_vez_y_es_unico</code></td></tr></table></div>
+<div class="ficha"><h4>CU-05 · Gestionar compromiso en el tubo</h4><table>
+<tr><td>Actores</td><td>Operador / Funcionario, Delegado.</td></tr>
+<tr><td>Precondición</td><td>Permiso de cambio; compromiso de su ámbito.</td></tr>
+<tr><td>Flujo principal</td><td>1. «Tubo de trabajo» → «Nueva gestión»: título, solicitante, teléfono, responsable y fecha de compromiso. 2. La tarjeta aparece en Ingresado. 3. Se mueve con el botón o arrastrándola: Pendiente → En proceso → Realizado, con observación opcional. 4. Cada cambio queda en el historial con autor y fecha. 5. Las demás pantallas de la delegación se actualizan solas.</td></tr>
+<tr><td>Alternativos / errores</td><td>Fecha de compromiso anterior a la solicitud o nombre repetido: error. Otro usuario cambió el estado antes: se pide recargar, sin duplicar la transición. Fecha vencida: tarjeta marcada «Vencido».</td></tr>
+<tr><td>Postcondición</td><td>Estado e historial conservados. Un compromiso nuevo suma una vez al quedar Realizado con evidencia aprobada.</td></tr>
+<tr><td>Pruebas</td><td><code>test_tablero_dnd</code> (26), <code>test_plazos_tableros</code> (23), <code>test_historial_estados</code> (10)</td></tr></table></div>
+<div class="ficha"><h4>CU-06 · Adjuntar evidencia</h4><table>
+<tr><td>Actores</td><td>Funcionario responsable de la actividad o del compromiso.</td></tr>
+<tr><td>Precondición</td><td>La persona es la responsable del destino y este pertenece a su ámbito.</td></tr>
+<tr><td>Flujo principal</td><td>1. Desde «Trabajo en terreno» o el detalle, pulsa «Adjuntar evidencia». 2. Toma la foto con la cámara o elige un archivo; el navegador la reduce si supera 2 MiB o 1600 px. 3. Escribe una descripción y envía. 4. El servidor decodifica y recodifica la imagen, le asigna un nombre aleatorio y la guarda en el volumen privado.</td></tr>
+<tr><td>Alternativos / errores</td><td>Archivo que no es imagen, mayor a 2 MiB o destino ajeno: rechazado. Si el guardado falla, el archivo se elimina.</td></tr>
+<tr><td>Postcondición</td><td>Envío «Pendiente de revisión». Un reenvío crea una fila nueva y conserva el anterior.</td></tr>
+<tr><td>Pruebas</td><td><code>test_archivo_falso_o_grande_rechazado</code>, <code>test_foto_grande_se_reduce_y_se_envia_desde_el_formulario</code></td></tr></table></div>
+<div class="ficha"><h4>CU-07 · Revisar evidencia</h4><table>
+<tr><td>Actores</td><td>Coordinador (permiso <code>revisar_evidencia</code>).</td></tr>
+<tr><td>Precondición</td><td>Existe un envío pendiente (resultado de CU-06) que es el último de su destino. El revisor no es el autor ni el responsable.</td></tr>
+<tr><td>Flujo principal</td><td>1. «Trabajo en terreno» → «Evidencias por revisar» → «Revisar evidencia». 2. Revisa foto, descripción, autor y destino. 3. Elige Aprobar o Rechazar; al rechazar escribe el motivo. 4. «Guardar revisión».</td></tr>
+<tr><td>Alternativos / errores</td><td>Autorrevisión, envío reemplazado o decisión repetida: denegado. Rechazo sin motivo: error.</td></tr>
+<tr><td>Postcondición</td><td>Decisión con revisor y fecha, no editable. La actividad o el compromiso se recalculan en Resultados SGR.</td></tr>
+<tr><td>Pruebas</td><td><code>test_no_autorrevision_incluso_con_permiso</code>, <code>test_no_se_puede_aprobar_envio_antiguo</code>, <code>test_rechazo_motivo_reenvio_y_decision_inmutable</code></td></tr></table></div>
+<div class="ficha"><h4>CU-08 · Consultar resultados y semáforo</h4><table>
+<tr><td>Actores</td><td>Funcionario (su resultado), Delegado y Consultor (su delegación), Coordinador (comuna).</td></tr>
+<tr><td>Precondición</td><td>Permiso de consulta; año y trimestre válidos.</td></tr>
+<tr><td>Flujo principal</td><td>1. «Resultados SGR». 2. Elige año, trimestre y funcionario (según rol). 3. El sistema calcula meta ajustada por ausencias, acciones válidas, ponderador, cumplimiento por ítem (tope 120 %), felicitaciones y reclamos (0–150 %) y semáforo contra el objetivo al día. 4. Muestra el resumen del equipo y el resultado de la delegación (SALON).</td></tr>
+<tr><td>Alternativos / errores</td><td>Sin cargo o sin meta aplicable: se informa «No aplica», sin inventar un porcentaje.</td></tr>
+<tr><td>Postcondición</td><td>El trimestre abierto muestra el resultado calculado y se actualiza ante cambios. El trimestre cerrado consulta la copia auditada del cierre.</td></tr>
+<tr><td>Pruebas</td><td><code>test_sgr_completo</code> (8), <code>test_salon_delegacion</code> (14), <code>test_integrado</code> (15)</td></tr></table></div>
+<div class="ficha"><h4>CU-09 · Registrar ausencias, reclamos y verificar actividades</h4><table>
+<tr><td>Actores</td><td>Delegado Municipal.</td></tr>
+<tr><td>Precondición</td><td>Funcionario de su delegación.</td></tr>
+<tr><td>Flujo principal</td><td>1. «Resultados SGR» → «Registrar ausencia» (motivo y rango de fechas) o «Registrar reclamo» (medio escrito, contacto y situación). 2. Registra la verificación del delegado en las actividades habilitadas. 3. Informa felicitaciones con respaldo formal. La pertinencia se revisa en CU-16.</td></tr>
+<tr><td>Alternativos / errores</td><td>Funcionario de otra delegación o reclamo sin medio escrito: rechazado.</td></tr>
+<tr><td>Postcondición</td><td>Meta ajustada (ausencias), −30 % por reclamo, +10 % por felicitación (máx. 3).</td></tr>
+<tr><td>Pruebas</td><td><code>test_reclamo_solo_lo_registra_el_delegado_y_valida_delegacion</code>, <code>test_actividad_y_ausencia_vistas_respetan_ambito_y_atribucion</code></td></tr></table></div>
+<div class="ficha"><h4>CU-10 · Configurar ítems y metas</h4><table>
+<tr><td>Actores</td><td>Coordinador, Delegado, Superadministrador.</td></tr>
+<tr><td>Precondición</td><td>Permiso sobre ItemMeta en el ámbito.</td></tr>
+<tr><td>Flujo principal</td><td>1. «Ítems y metas» → crear o editar: cargo, nombre, unidad, meta, ponderador e indicador. 2. Desde Resultados SGR, ajustar la meta de un funcionario específico. 3. El cálculo usa la meta individual si existe.</td></tr>
+<tr><td>Alternativos / errores</td><td>Nombre repetido en la delegación o meta negativa: rechazado por restricción.</td></tr>
+<tr><td>Postcondición</td><td>Las metas vigentes se aplican en los trimestres abiertos y las copias de cierres conservan sus parámetros. La vigencia futura de cambios de indicadores queda parcial (HU-25).</td></tr>
+<tr><td>Pruebas</td><td><code>test_meta_individual_del_funcionario_reemplaza_la_del_cargo</code></td></tr></table></div>
+<div class="ficha"><h4>CU-11 · Administrar usuarios y roles</h4><table>
+<tr><td>Actores</td><td>Superadministrador (global), Delegado (cuentas locales).</td></tr>
+<tr><td>Precondición</td><td>Permiso de administración de cuentas.</td></tr>
+<tr><td>Flujo principal</td><td>1. «Usuarios»: buscar, filtrar por estado, exportar. 2. «Crear usuario»: datos, cargo municipal, rol y delegación base; contraseña validada. 3. Activar o desactivar. 4. «Roles y permisos»: crear un rol con alcance (comuna, delegación o solo lectura) y su matriz de permisos.</td></tr>
+<tr><td>Alternativos / errores</td><td>Un delegado solo asigna roles locales cuyos permisos ya posee. Retirar un rol con cuentas lo suspende en vez de borrarlo.</td></tr>
+<tr><td>Postcondición</td><td>Cuentas y roles vigentes; contraseñas guardadas como hash.</td></tr>
+<tr><td>Pruebas</td><td><code>test_roles_crud</code> (12), <code>test_usuarios_listado</code> (3), <code>test_delegado_solo_asigna_roles_locales_con_permisos_propios</code></td></tr></table></div>
+<div class="ficha"><h4>CU-12 · Consultar atención (portal o folio + código)</h4><table>
+<tr><td>Actores</td><td>Cliente con cuenta; ciudadano sin cuenta.</td></tr>
+<tr><td>Precondición</td><td>Cuenta propietaria, o folio y código privado recibido por correo.</td></tr>
+<tr><td>Flujo principal</td><td>Con cuenta: «Mis atenciones», filtro por fechas y detalle de la atención propia. Sin cuenta: «Consultar una atención sin cuenta», ingresar folio y código, ver estado y antecedentes.</td></tr>
+<tr><td>Alternativos / errores</td><td>Atención ajena o código incorrecto: no se revela información.</td></tr>
+<tr><td>Postcondición</td><td>Información limitada al acceso concedido.</td></tr>
+<tr><td>Pruebas</td><td><code>test_public_consultation</code> (17), <code>test_client_readonly</code> (11), <code>test_portal_dates</code> (7)</td></tr></table></div>
+<div class="ficha"><h4>CU-13 · Gestionar casos sociales y cartas</h4><table>
+<tr><td>Actores</td><td>Funcionario (gestor social; oficina de partes), Delegado.</td></tr>
+<tr><td>Precondición</td><td>Permiso del módulo; ámbito.</td></tr>
+<tr><td>Flujo principal</td><td>Casos: registrar el caso del usuario, vincular actividades de visita, informe y beneficio; el sistema calcula los plazos. Cartas: registrar la carta recibida, encargado, pronunciamiento y derivación; seguirla en el «Tubo de cartas».</td></tr>
+<tr><td>Alternativos / errores</td><td>Más de tres devoluciones de un caso: rechazado por restricción.</td></tr>
+<tr><td>Postcondición</td><td>Casos y cartas con su historial y plazos visibles.</td></tr>
+<tr><td>Pruebas</td><td><code>test_casos_sociales</code> (16), <code>test_cartas</code> (16), <code>test_tablero_cartas</code> (17)</td></tr></table></div>
+<div class="ficha"><h4>CU-14 · Buscar y exportar a Excel</h4><table>
+<tr><td>Actores</td><td>Todos los roles internos con permiso de consulta.</td></tr>
+<tr><td>Precondición</td><td>Permiso de vista del módulo.</td></tr>
+<tr><td>Flujo principal</td><td>1. Abre el listado. 2. Busca y filtra por estado, tipo, orden y tamaño de página. 3. «Exportar Excel» descarga el conjunto autorizado con los mismos filtros y la identidad municipal.</td></tr>
+<tr><td>Alternativos / errores</td><td>Texto que una planilla podría interpretar como fórmula: se escribe como celda de texto.</td></tr>
+<tr><td>Postcondición</td><td>Archivo .xlsx limitado al ámbito de la cuenta.</td></tr>
+<tr><td>Pruebas</td><td><code>test_exportacion_excel</code>, <code>test_excel_preserves_user_input_as_text_instead_of_executable_formula</code></td></tr></table></div>
+<div class="ficha"><h4>CU-15 · Cerrar, reabrir y comparar trimestres</h4><table>
+<tr><td>Actores</td><td>Coordinación para cierre y reapertura. Roles con permiso para consultar la comparación.</td></tr>
+<tr><td>Flujo principal</td><td>Seleccione un trimestre finalizado de la delegación, registre el motivo y cierre. Para comparar, elija dos cierres de la misma delegación. Para corregir el registro operativo, reabra el trimestre con motivo.</td></tr>
+<tr><td>Resultado</td><td>Copia de resultados y parámetros aplicados al cierre. El historial identifica el autor, la fecha y el motivo de cada movimiento.</td></tr>
+<tr><td>Pruebas</td><td><code>test_cierre_periodos_sgr</code> y <code>test_historico_sgr</code></td></tr></table></div>
+<div class="ficha"><h4>CU-16 · Revisar la pertinencia de una actividad</h4><table>
+<tr><td>Actores</td><td>Coordinación emite la decisión. La persona responsable consulta su historial.</td></tr>
+<tr><td>Flujo principal</td><td>En un trimestre abierto, abra la revisión de otra persona, contraste la actividad con su evidencia e indique si acredita o excluye el trabajo, con su motivo.</td></tr>
+<tr><td>Resultado</td><td>La exclusión retira el puntaje y el aporte de las evidencias a un compromiso vinculado. La acreditación aplica las reglas normales de cómputo.</td></tr>
+<tr><td>Pruebas</td><td><code>test_pertinencia_sgr</code></td></tr></table></div>
+<div class="ficha"><h4>CU-17 · Consultar y revisar alertas SGR</h4><table>
+<tr><td>Actores</td><td>Destinatarios autorizados de cada delegación. Coordinación configura la audiencia y los umbrales.</td></tr>
+<tr><td>Flujo principal</td><td>Abra la bandeja, consulte motivo, responsable, fecha y registro afectado. Marque el aviso como revisado.</td></tr>
+<tr><td>Resultado</td><td>La revisión personal queda registrada. Un nuevo ciclo resuelve las condiciones que dejaron de cumplirse y conserva el historial.</td></tr>
+<tr><td>Pruebas</td><td><code>test_alertas_sgr</code></td></tr></table></div>
+<div class="ficha"><h4>CU-18 · Consultar el monitoreo operativo</h4><table>
+<tr><td>Actor</td><td>Superadministrador.</td></tr>
+<tr><td>Flujo principal</td><td>Abra «Monitoreo operativo». Consulte la antigüedad de la medición y el detalle de errores HTTP, integraciones, disco y tareas automáticas.</td></tr>
+<tr><td>Resultado</td><td>El panel muestra las alertas y el servicio las registra en su salida técnica.</td></tr>
+<tr><td>Pruebas</td><td><code>test_monitoreo_sgr</code></td></tr></table></div>

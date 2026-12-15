@@ -1,0 +1,18 @@
+........................................................................ [ 14%]
+........................................................................ [ 28%]
+........................................................................ [ 42%]
+........................................................................ [ 56%]
+........................................................................ [ 71%]
+.................................................s...................... [ 85%]
+....ssssss......................s....................................... [ 99%]
+..                                                                       [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests_django/test_ayudas_formularios.py:99: Capturas optativas en BD aislada.
+SKIPPED [1] tests_django/test_qa_navegador.py:90: QA completo optativo: SGR_RUN_FULL_QA=1.
+SKIPPED [1] tests_django/test_qa_navegador.py:113: QA completo optativo: SGR_RUN_FULL_QA=1.
+SKIPPED [1] tests_django/test_qa_navegador.py:163: QA completo optativo: SGR_RUN_FULL_QA=1.
+SKIPPED [1] tests_django/test_qa_navegador.py:237: QA completo optativo: SGR_RUN_FULL_QA=1.
+SKIPPED [1] tests_django/test_qa_navegador.py:284: QA completo optativo: SGR_RUN_FULL_QA=1.
+SKIPPED [1] tests_django/test_qa_navegador.py:327: QA completo optativo: SGR_RUN_FULL_QA=1.
+SKIPPED [1] tests_django/test_realtime_navegador.py:21: QA ASGI optativo: SGR_RUN_REALTIME_QA=1.
+498 passed, 8 skipped in 316.10s (0:05:16)

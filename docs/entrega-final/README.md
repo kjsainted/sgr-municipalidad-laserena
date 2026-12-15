@@ -1,7 +1,9 @@
 # Entrega final · validación local
 
-Versión documental del 14 de diciembre de 2026. Equipo: Keoni Vergara, Claudio Romo y Harold Concha.
+Versión documental del 15 de diciembre de 2026. Equipo: Keoni Vergara, Claudio Romo y Harold Concha.
 Docente: Jorge Cortes. Asignatura: Proyecto Integrado. Sección: TIHI43-P2-C1.
+
+El informe incluye la actualización validada en local el 15 de diciembre, con la [matriz vigente](../trazabilidad/matriz.md). La aplicación se desplegó posteriormente en AWS con la revisión `f47bd2a`. La [bitácora del despliegue](bitacora-pruebas.md#despliegue-aws-del-15-de-diciembre) documenta la restauración de la copia previa, las migraciones y las comprobaciones de la versión publicada.
 
 ## Alcance verificado
 
@@ -100,7 +102,7 @@ No revertir la migración 0017 con evidencias reales sin un plan de conservació
 
 ## Documentos
 
-- `informe-final.pdf` y su fuente `informe-final.md`: documentación consolidada y estado real.
+- [Informe final en PDF](informe-final.pdf): documentación consolidada y evidencias de los doce puntos de la pauta. [Fuentes del informe](informe-fuente/) reúne las plantillas, el generador, los diagramas y los resultados de pruebas. [Borrador anterior](informe-final.md).
 - `presentacion.pptx`: ocho diapositivas con notas para una exposición de 10 minutos.
 - `guion-10-minutos.md`: reparto de intervención, demostración y preparación de preguntas.
 - `diagramas/`: arquitectura, requerimientos, casos de uso, clases y modelo de datos vigente.

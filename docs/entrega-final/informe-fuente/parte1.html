@@ -1,0 +1,237 @@
+<section class="portada">
+  <div class="logos">
+    <img class="inacap" src="img/logo/inacap.svg" alt="INACAP">
+    <img class="ls" src="img/logo/logo-la-serena-horizontal.svg" alt="Ilustre Municipalidad de La Serena">
+  </div>
+  <div class="centro">
+    <div class="eyebrow">Informe final del proyecto</div>
+    <h1 class="titulo">SGR · Sistema de Gestión de Resultados</h1>
+    <div class="sub">Plataforma web y móvil (PWA) para las delegaciones municipales de La Serena</div>
+    <table>
+      <tr><td>Proyecto</td><td>SGR · Sistema de Gestión de Resultados para la Coordinación de Delegaciones de la Ilustre Municipalidad de La Serena</td></tr>
+      <tr><td>Asignatura</td><td>Proyecto Integrado</td></tr>
+      <tr><td>Sección</td><td>TIHI43-P2-C1</td></tr>
+      <tr><td>Integrantes</td><td>Keoni Vergara · Claudio Romo · Harold Concha</td></tr>
+      <tr><td>Docente</td><td>Jorge Cortés</td></tr>
+      <tr><td>Sede</td><td>INACAP La Serena</td></tr>
+      <tr><td>Fecha</td><td>@@FECHA@@</td></tr>
+    </table>
+  </div>
+  <div class="pie">Actualización desplegada en AWS el 15 de diciembre de 2026 (commit <code>f47bd2a</code>, PR 30) y comprobada ese mismo día. Repositorio: github.com/kjsainted/sgr-municipalidad-laserena. Las capturas de demostración usan datos ficticios.</div>
+</section>
+
+<section class="indice">
+  <h1 id="indice" style="break-before:auto">1. Portada e índice</h1>
+  <div class="toc">@@TOC@@</div>
+</section>
+
+<h1 id="s2">2. Resumen ejecutivo</h1>
+<h2 id="s2-1">2.1 Problema municipal</h2>
+<p>La Coordinación de Delegaciones de la Ilustre Municipalidad de La Serena mide el trabajo de sus seis delegaciones territoriales mediante la matriz SGR (Sistema de Gestión de Resultados). Antes del proyecto, la matriz se llevaba en una planilla de 24 hojas por trimestre que cada delegación completaba a mano. El tubo de trabajo, la lista de solicitudes vecinales por resolver, se seguía con colores y texto tachado. Las reglas de la coordinación (máximo siete ingresos diarios, cierre semanal, sin teléfono del vecino no hay puntaje, tope de 120 % por ítem, entre otras) no podían hacerse cumplir. Consolidar el resultado de cada funcionario, del equipo y de la delegación exigía trabajo manual y no permitía saber a tiempo quién iba atrasado.</p>
+<h2 id="s2-2">2.2 Objetivos</h2>
+<p><b>Objetivo general.</b> Reunir en un sistema web, accesible también desde el teléfono, el registro de atenciones, actividades y compromisos de las delegaciones, su seguimiento hasta el cierre y el cálculo del cumplimiento de la matriz SGR. Las reglas de negocio se validan en el servidor.</p>
+<ol>
+  <li>Registrar atenciones ciudadanas, actividades SGR por cargo, casos sociales y cartas, con códigos únicos y ámbito por delegación.</li>
+  <li>Seguir cada compromiso en un tubo de trabajo por estados (Ingresado → Pendiente → En proceso → Realizado), con plazos, historial y aviso de vencimiento.</li>
+  <li>Respaldar el trabajo con evidencia fotográfica privada, revisada por el coordinador antes de sumar puntaje.</li>
+  <li>Calcular automáticamente el cumplimiento por ítem, por funcionario, por equipo y por delegación, con semáforo contra el objetivo esperado al día.</li>
+  <li>Proteger el acceso con roles, permisos y restricción por delegación, y permitir a la ciudadanía consultar sus atenciones sin exponer datos de terceros.</li>
+  <li>Desplegar el sistema en AWS con HTTPS y documentar instalación, pruebas y trazabilidad.</li>
+</ol>
+<h2 id="s2-3">2.3 Usuarios</h2>
+<table>
+  <thead><tr><th>Rol de acceso</th><th>Quién es</th><th>Qué hace en el sistema</th></tr></thead>
+  <tr><td><b>Operador / Funcionario</b></td><td>Funcionario de una delegación (organizaciones comunitarias, gestor social, apoyo administrativo y otros cargos).</td><td>Atiende vecinos, registra actividades de su cargo, avanza compromisos del tubo, adjunta evidencias y consulta su resultado.</td></tr>
+  <tr><td><b>Delegado Municipal</b></td><td>Jefatura de la delegación.</td><td>Dirige su equipo: compromisos, metas, ausencias, reclamos, felicitaciones, verificación de actividades y cuentas locales.</td></tr>
+  <tr><td><b>Coordinador</b></td><td>Coordinación de Delegaciones (alcance comunal).</td><td>Revisa evidencias y la pertinencia del trabajo registrado, configura ítems y metas y gestiona el cierre y la reapertura de trimestres.</td></tr>
+  <tr><td><b>Consultor</b></td><td>Persona que solo necesita leer.</td><td>Busca, filtra y exporta la información de su delegación, sin modificarla.</td></tr>
+  <tr><td><b>Cliente</b></td><td>Vecina o vecino con cuenta.</td><td>Ve solo sus propias atenciones. Sin cuenta, consulta una atención con folio y código privado enviado por correo.</td></tr>
+  <tr><td><b>Superadministrador</b></td><td>Soporte técnico.</td><td>Administra delegaciones, cuentas, roles y permisos con alcance global. Consulta el monitoreo operativo.</td></tr>
+</table>
+<h2 id="s2-4">2.4 Alcance de la solución</h2>
+<p><b>Incluye:</b> aplicación web Django con 13 módulos (atenciones ciudadanas, consulta pública, tubo de trabajo, cartas de oficina de partes, casos sociales, actividades SGR, resultados SGR, organizaciones comunitarias, ítems y metas, catálogos, delegaciones, usuarios y roles, mi perfil); aplicación web instalable en el teléfono (PWA) para el trabajo en terreno; actualización en tiempo real entre pantallas mediante WebSocket; recuperación de contraseña por código; exportación a Excel; despliegue en AWS EC2 con HTTPS.</p>
+<p>La actualización local incorpora alertas persistentes, cierre y reapertura auditados de trimestres, comparación histórica, respaldos automáticos, monitoreo técnico y revisión de pertinencia. Los registros, las consultas y el tablero cumplieron sus objetivos de latencia en el ensayo local. La PWA utiliza el navegador y requiere conexión a Internet.</p>
+<h2 id="s2-5">2.5 Estado de la entrega</h2>
+<div class="kpis">
+  <div class="kpi"><b>161</b><span>requisitos trazados: @@N_COMPLETO@@ completos, @@N_PARCIAL@@ parciales, @@N_PENDIENTE@@ pendientes</span></div>
+  <div class="kpi"><b>522 / 522</b><span>casos aprobados entre la regresión ampliada y la repetición del 15-12-2026</span></div>
+  <div class="kpi"><b>HTTP 200</b><span>AWS, comprobado el 15-12-2026 · commit f47bd2a · TLS 1.3</span></div>
+  <div class="kpi"><b>@@N_COMMITS@@</b><span>commits en main y @@N_PR@@ pull requests</span></div>
+</div>
+<p>La actualización del 15 de diciembre se verificó en MySQL 8.4 y Redis 7.4 locales, con datos sintéticos, y se desplegó ese día en AWS (revisión <code>f47bd2a</code>, Django 5.2.20 y migraciones 0020 a 0022). Siguen pendientes la medición con carga municipal y la prueba de instalación y cámara en un teléfono físico.</p>
+
+<h1 id="s3">3. Requerimientos y funcionalidades</h1>
+<h2 id="s3-1">3.1 Fuentes y criterio de clasificación</h2>
+<p>Los requisitos provienen de cinco fuentes del cliente y de la asignatura: la <b>Guía SGR</b> (requisitos funcionales RF, no funcionales RNF, reglas RN, criterios de aceptación CA e historias de usuario HU), la <b>segunda evaluación</b> (tabla A1, lista A4, comportamiento y mockups), las <b>indicaciones de cierre</b> y las <b>diez reglas de la matriz</b> que la Coordinación envió a los equipos. La matriz canónica (<code>docs/trazabilidad/matriz.csv</code>, 161 filas) enlaza cada requisito con el código que lo implementa, la prueba que lo cubre y la brecha que falta.</p>
+<table>
+  <thead><tr><th>Estado</th><th>Criterio</th></tr></thead>
+  <tr><td><span class="tag C">Completo</span></td><td>El requisito está implementado en su totalidad y una prueba ejecutada lo respalda.</td></tr>
+  <tr><td><span class="tag P">Parcialmente implementado</span></td><td>Existe una implementación funcional, pero falta una parte del criterio de aceptación. La matriz indica qué falta («falta: …»). Una prueba aprobada solo respalda la parte descrita.</td></tr>
+  <tr><td><span class="tag X">Pendiente</span></td><td>No hay implementación que cumpla el criterio. Pueden existir señales parciales, pero no satisfacen el requisito.</td></tr>
+</table>
+@@TABLA_ESTADOS_GRUPO@@
+<h2 id="s3-2">3.2 Relación entre necesidades del cliente y funcionalidades</h2>
+<p>La tabla agrupa las necesidades planteadas por la Coordinación de Delegaciones y las funcionalidades que las atienden. El estado de cada fila resume el de sus requisitos en la matriz.</p>
+<table>
+  <thead><tr><th style="width:24%">Necesidad del cliente</th><th>Funcionalidad implementada</th><th style="width:16%">Requisitos</th><th style="width:12%">Estado</th></tr></thead>
+  <tr><td>Que cada funcionario entre con su propia cuenta y vea solo su delegación</td><td>Ingreso con usuario o correo, contraseña con hash, límite de intentos, roles de acceso y filtrado de cada consulta por la delegación activa.</td><td>RNF-004, RNF-005, RF-001, RF-002</td><td><span class="tag C">Completo</span> autenticación · <span class="tag P">Parcial</span> autorización</td></tr>
+  <tr><td>Recuperar el acceso sin depender del soporte</td><td>Recuperación en tres pasos con código de seis dígitos enviado al correo: vigencia de 10 minutos, reenvío a los 45 s y bloqueo tras cinco fallos.</td><td>Indicaciones de cierre, HU de acceso</td><td><span class="tag C">Completo</span></td></tr>
+  <tr><td>Registrar el trabajo diario según el cargo</td><td>Formulario de actividad SGR que carga solo los ítems del cargo, exige nombre y teléfono del vecino, aplica el tope de 7 ingresos diarios y el cierre semanal, y asigna un código único inmutable.</td><td>RF-003, RF-009, RF-010, RF-011, reglas 1–5</td><td><span class="tag C">Completo</span></td></tr>
+  <tr><td>Respaldar lo realizado con una fotografía</td><td>Evidencia JPEG/PNG de hasta 2 MiB, privada, desde el teléfono o el computador. La foto se reduce en el navegador si es grande.</td><td>RF-012, RNF-017</td><td><span class="tag P">Parcial</span> (falta PDF)</td></tr>
+  <tr><td>Que alguien distinto valide la evidencia</td><td>Revisión del coordinador: aprobar o rechazar con motivo obligatorio, sin autorrevisión y solo sobre el último envío.</td><td>RF-013, RF-014</td><td><span class="tag P">Parcial</span> (falta «solicitar corrección») · <span class="tag C">Completo</span> puntaje</td></tr>
+  <tr><td>Seguir las solicitudes vecinales hasta resolverlas</td><td>Tubo de trabajo con cuatro estados, arrastre de tarjetas, fecha de compromiso, aviso de vencimiento, historial con autor y avance por colaborador.</td><td>RF-016 a RF-020</td><td><span class="tag C">Completo</span></td></tr>
+  <tr><td>Seguir los casos del gestor social</td><td>Casos sociales con hasta tres gestiones, plazos de visita, informe y beneficio, y máximo de tres devoluciones.</td><td>RF-015</td><td><span class="tag P">Parcial</span></td></tr>
+  <tr><td>Saber al día quién cumple</td><td>Resultados SGR por ítem, funcionario, equipo y delegación (hoja SALON), con meta ajustada por ausencias, topes de 120 % y 150 %, felicitaciones y reclamos, y semáforo verde/naranjo/rojo.</td><td>RF-022 a RF-031, reglas 7–10</td><td><span class="tag P">Parcial</span> (topes y umbrales fijos en código)</td></tr>
+  <tr><td>Configurar metas sin programar</td><td>Ítems y metas por cargo y metas individuales por funcionario.</td><td>RF-004, RF-006, RF-007</td><td><span class="tag P">Parcial</span> (sin versionado por período)</td></tr>
+  <tr><td>Informar al vecino sin crearle cuenta</td><td>Consulta pública con folio y código privado enviado por correo; portal «Mis atenciones» para el cliente con cuenta.</td><td>Segunda evaluación, RF-032</td><td><span class="tag C">Completo</span></td></tr>
+  <tr><td>Exportar la información</td><td>Exportación a Excel con los filtros aplicados e identidad municipal; los valores se guardan como texto para evitar fórmulas.</td><td>RF-033, RNF-016</td><td><span class="tag P">Parcial</span></td></tr>
+  <tr><td>Trabajar varias personas a la vez</td><td>Avisos en tiempo real tras cada cambio confirmado (WebSocket), bloqueo de filas al revisar evidencias y detección de cambios concurrentes en el tubo.</td><td>RF-034, RNF-003</td><td><span class="tag P">Parcial</span></td></tr>
+  <tr><td>Recibir alertas, cerrar períodos y auditar cambios</td><td>Bandeja de alertas con destinatario y marca de revisión. El cierre trimestral guarda una copia de resultados por delegación. La reapertura exige motivo y queda en el historial.</td><td>RF-037, RN-013, HU-28, RNF-008</td><td><span class="tag C">Completo</span> alertas y regla de cierre. <span class="tag P">Parcial</span> períodos personalizados y auditoría general.</td></tr>
+  <tr><td>Operar con respaldo, monitoreo y rendimiento medidos</td><td>Copias de MySQL y archivos cada doce horas, panel técnico con alertas y ensayo de latencia con seis sesiones simultáneas.</td><td>RNF-002, RNF-010, RNF-018</td><td><span class="tag C">Completo</span> monitoreo. <span class="tag P">Parcial</span> desempeño y recuperación en producción.</td></tr>
+  <tr><td>Acreditar el trabajo que aporta al puntaje</td><td>Coordinación revisa la actividad y su evidencia, registra el motivo y acredita o excluye con historial de la decisión.</td><td>SIN-ID-4-6</td><td><span class="tag C">Completo</span> control humano de pertinencia.</td></tr>
+</table>
+<h2 id="s3-3">3.3 Requisitos completos</h2>
+<p>Los @@N_COMPLETO@@ requisitos completos cuentan con pruebas ejecutadas. La matriz vigente indica la fecha de verificación y enlaza al código y a las pruebas. El Anexo A resume el alcance de cada fila.</p>
+@@LISTA_COMPLETOS@@
+<h2 id="s3-4">3.4 Requisitos parcialmente implementados</h2>
+<p>Los @@N_PARCIAL@@ requisitos parciales funcionan en la parte descrita, pero no cumplen todo su criterio de aceptación. La tabla resume la brecha principal de cada uno; la descripción completa está en el Anexo A.</p>
+@@TABLA_PARCIALES@@
+<h2 id="s3-5">3.5 Requisitos pendientes</h2>
+@@TABLA_PENDIENTES@@
+
+<h1 id="s4">4. Diseño de interfaces</h1>
+<p>Las capturas de esta sección documentan el recorrido del 14 de diciembre de 2026 con Chromium y datos ficticios de «Centro (demostración)». Las pantallas nuevas del 15 de diciembre se muestran en el manual por perfil, sección 8.</p>
+<h2 id="s4-1">4.1 Navegación</h2>
+<p>Todas las pantallas comparten una estructura fija: <b>cabecera</b> roja con el logo municipal, el selector o indicador de delegación activa y la cuenta con su rol; <b>menú lateral</b> agrupado en «Gestión municipal» y «Mantenedores del sistema»; <b>franja de período</b> (trimestre en curso, avance del período y plazo de ingreso semanal) y <b>miga de pan</b> sobre el título. El menú se construye según los permisos del rol: el funcionario no ve los mantenedores; el coordinador y el superadministrador eligen la delegación desde la cabecera.</p>
+<figure><img src="img/app/n02-inicio-funcionaria.png"><figcaption><b>Figura 4.1.</b> Inicio de la funcionaria (Operador / Funcionario): menú lateral sin mantenedores y delegación fija con candado. 1366 × 860 px.</figcaption></figure>
+<div class="fila">
+  <figure><img src="img/app/n03-inicio-coordinadora.png"><figcaption><b>Figura 4.2.</b> Coordinadora: «Todas las delegaciones» y mantenedores (delegaciones, ítems y metas, catálogos).</figcaption></figure>
+  <figure><img src="img/app/n04-inicio-superadmin.png"><figcaption><b>Figura 4.3.</b> Superadministrador: además, Usuarios y Roles y permisos.</figcaption></figure>
+</div>
+<table>
+  <thead><tr><th>Grupo del menú</th><th>Opciones</th><th>Roles que lo ven</th></tr></thead>
+  <tr><td>Gestión municipal</td><td>Inicio, Atenciones ciudadanas, Casos sociales, Organizaciones, Tubo de trabajo, Trabajo en terreno, Cartas, Tubo de cartas, Resultados SGR</td><td>Funcionario, Delegado, Coordinador, Consultor (solo lectura), Superadministrador</td></tr>
+  <tr><td>Mantenedores del sistema</td><td>Delegaciones, Ítems y metas, Tipos de atención, Subatenciones, Usuarios, Roles y permisos</td><td>Según permiso: Coordinador, Delegado (Usuarios, Ítems y metas), Superadministrador</td></tr>
+  <tr><td>Portal ciudadano</td><td>Mis atenciones</td><td>Cliente</td></tr>
+</table>
+<p>Los listados ofrecen búsqueda, filtros, orden, tamaño de página y exportación a Excel con los filtros aplicados. Los tableros del tubo y de cartas permiten arrastrar tarjetas o usar el botón de cada tarjeta. Desde cualquier registro se vuelve con «Volver al listado». Los formularios de alta se abren en una ventana modal por secciones.</p>
+<figure><img src="img/app/n06-listado-tubo.png"><figcaption><b>Figura 4.4.</b> Listado del tubo con miga de pan, aviso de conexión en tiempo real, filtros, exportación y paginación. 1366 × 860 px.</figcaption></figure>
+
+<h2 id="s4-2">4.2 Identidad visual</h2>
+<p>La interfaz aplica la identidad de la Ilustre Municipalidad de La Serena: escudo y logotipo en la cabecera y en el ingreso, rojo institucional como color principal y fondo blanco patrimonial. La tipografía de interfaz es <b>DM Sans</b> y los títulos destacados usan <b>Playfair Display</b>. La base de componentes es Bootstrap 5.3.3, adaptada con hojas propias (<code>static/sgr/app.css</code> y siguientes). Los estados se comunican con color y texto a la vez (por ejemplo, «Vencido», «VERDE», «NARANJO»), de modo que no dependen solo del color.</p>
+<div class="swatches">@@PALETA@@</div>
+<div class="fila">
+  <figure><img src="img/app/n01-login.png"><figcaption><b>Figura 4.5.</b> Ingreso con logotipo municipal, ayudas bajo cada campo y accesos a recuperación y consulta sin cuenta.</figcaption></figure>
+  <figure><img src="img/app/m-p1-consulta-publica.png"><figcaption><b>Figura 4.6.</b> Consulta ciudadana sin cuenta con la misma identidad.</figcaption></figure>
+</div>
+<figure class="media"><img src="img/flujo/07-tubo-ingresado.jpg"><figcaption><b>Figura 4.7.</b> Tarjetas del tubo: código, solicitante, responsable, apoyo, fecha de compromiso y aviso de plazo. El borde amarillo es un realce agregado a la captura para este informe.</figcaption></figure>
+
+<h2 id="s4-3">4.3 Validaciones</h2>
+<p>Cada formulario valida en dos niveles. En el navegador, los campos obligatorios, los formatos y los contadores de caracteres avisan antes de enviar. En el servidor, los formularios de Django repiten todas las reglas: un dato inválido nunca se guarda, aunque el navegador se omita. Los errores aparecen en un resumen al inicio («Revisa los datos antes de guardar») y junto a cada campo, con un texto que explica cómo corregirlo. Las capturas siguientes se obtuvieron enviando datos inválidos a propósito; ninguno de esos envíos creó registros.</p>
+<div class="fila">
+  <figure><img src="img/app/v01-tubo-vacio.png"><figcaption><b>Figura 4.8.</b> Validación en el navegador: campo obligatorio vacío.</figcaption></figure>
+  <figure><img src="img/app/v02-tubo-fechas.png"><figcaption><b>Figura 4.9.</b> Validación en el servidor: fecha fuera de la semana abierta, compromiso anterior a la solicitud y teléfono inválido.</figcaption></figure>
+</div>
+<div class="fila">
+  <figure><img src="img/app/v03-atencion-rut.png"><figcaption><b>Figura 4.10.</b> RUT con dígito verificador incorrecto en una atención ciudadana.</figcaption></figure>
+  <figure><img src="img/app/v04-actividad.png"><figcaption><b>Figura 4.11.</b> Actividad SGR sin ítem y con fecha de una semana ya cerrada.</figcaption></figure>
+</div>
+<div class="fila">
+  <figure><img src="img/app/v05-archivo-invalido.png"><figcaption><b>Figura 4.12.</b> Evidencia que no es una imagen real: el servidor decodifica el archivo y lo rechaza.</figcaption></figure>
+  <figure><img src="img/app/v06-rechazo-sin-motivo.png"><figcaption><b>Figura 4.13.</b> Rechazo de evidencia sin motivo: la observación es obligatoria.</figcaption></figure>
+</div>
+<div class="fila">
+  <figure><img src="img/app/v07-login-error.png"><figcaption><b>Figura 4.14.</b> Credenciales incorrectas: mensaje neutro que no revela si la cuenta existe y advierte la pausa de 15 minutos.</figcaption></figure>
+  <figure><img src="img/flujo/error-nombre.jpg"><figcaption><b>Figura 4.15.</b> Unicidad: no se admite un segundo compromiso con el mismo nombre en la delegación.</figcaption></figure>
+</div>
+
+<h2 id="s4-4">4.4 Adaptabilidad a distintos dispositivos y resoluciones</h2>
+<p>El diseño es adaptable (responsive), con puntos de quiebre definidos en <code>static/sgr/app.css</code>. Hasta 1100 px el menú lateral se angosta. Bajo 768 px el menú se convierte en una barra horizontal de botones sobre el contenido, la cabecera se reorganiza, las fichas de detalle pasan a una columna y las ventanas modales ocupan casi toda la pantalla. Las tablas anchas se desplazan dentro de su panel y los tableros apilan sus columnas. También se respetan las preferencias del sistema de movimiento reducido y de alto contraste. Para comprobarlo se abrieron las mismas pantallas en cuatro anchos y se midió el ancho del documento con el navegador. En ningún caso superó el ancho de la ventana, es decir, no hubo desplazamiento horizontal de la página.</p>
+@@TABLA_ADAPTABILIDAD@@
+<div class="fila">
+  <figure><img src="img/app/a-tubo-375.png" style="max-height:105mm"><figcaption><b>Figura 4.16.</b> Tubo, teléfono 375 × 812.</figcaption></figure>
+  <figure><img src="img/app/a-tubo-768.png" style="max-height:105mm"><figcaption><b>Figura 4.17.</b> Tubo, tableta 768 × 1024.</figcaption></figure>
+  <figure><img src="img/app/a-sgr-375.png" style="max-height:105mm"><figcaption><b>Figura 4.18.</b> Resultados SGR, 375 × 812.</figcaption></figure>
+</div>
+<figure><img src="img/app/a-tubo-1920.png"><figcaption><b>Figura 4.19.</b> Tubo en escritorio de 1920 × 1080.</figcaption></figure>
+<div class="fila">
+  <figure><img src="img/codex/terreno-375.png" style="max-height:95mm"><figcaption><b>Figura 4.20.</b> Trabajo en terreno a 375 × 812.</figcaption></figure>
+  <figure><img src="img/codex/terreno-768.png" style="max-height:95mm"><figcaption><b>Figura 4.21.</b> A 768 × 900.</figcaption></figure>
+  <figure><img src="img/codex/terreno-1280.png" style="max-height:95mm"><figcaption><b>Figura 4.22.</b> A 1280 × 900.</figcaption></figure>
+</div>
+<p class="landscape-note">Las figuras 4.20 a 4.22 provienen de la comprobación complementaria de adaptabilidad registrada en <code>adaptabilidad.json</code> (Chromium 156, base de pruebas aislada, commit <code>4c54094</code>).</p>
+<p>En el teléfono, el sistema se usa como <b>aplicación web instalable (PWA)</b>: tiene manifiesto, íconos y un service worker que avisa cuando no hay conexión. «Trabajo en terreno» reúne en tarjetas las actividades y compromisos de la persona, con el botón para adjuntar evidencia, que abre la cámara del teléfono. La sección 8.8 muestra el recorrido completo en el teléfono.</p>
+
+<h1 id="s5">5. Documentación técnica actualizada</h1>
+<p>Los diagramas de esta sección se regeneraron para la versión final. El diagrama de clases y el modelo entidad-relación se obtienen directamente de los modelos Django vigentes (<code>scripts/diagramas_modelo.py</code>). El diagrama de requerimientos se genera desde la matriz de trazabilidad. Las fuentes (DOT y SVG) acompañan el informe en <code>docs/entrega-final/informe-fuente/diagramas/</code>.</p>
+<h2 id="s5-1">5.1 Arquitectura de la solución</h2>
+<figure class="sinborde"><img src="diagramas/arquitectura.svg"><figcaption><b>Figura 5.1.</b> Configuración de despliegue actualizada, verificada en Docker local.</figcaption></figure>
+<p>El monolito Django reúne <code>cuentas</code> (identidad y permisos) y <code>gestion</code> (dominio municipal, matriz SGR y evidencias). Daphne sirve HTTP y WebSocket. Nginx termina TLS, entrega estáticos, bloquea <code>/media/</code> y reenvía <code>/ws/</code>. MySQL guarda los datos con restricciones e índices. Redis gestiona los canales en tiempo real y los contadores de acceso, recuperación y errores HTTP.</p>
+<p><b>Tiempo real.</b> Cuando una escritura se confirma en MySQL, el sistema publica un aviso mínimo por <code>transaction.on_commit</code>: el aviso solo dice qué módulo cambió. Cada pantalla abierta de la misma delegación vuelve a pedir su panel por la vista autorizada. Así no se anuncian transacciones revertidas y ningún dato personal viaja en el evento.</p>
+<p><b>Archivos privados.</b> Las evidencias se guardan con nombre aleatorio en un volumen persistente y se entregan solo mediante una vista autenticada que vuelve a comprobar el ámbito. La respuesta lleva <code>Cache-Control: private, no-store</code>, <code>nosniff</code> y una CSP restrictiva.</p>
+<p><b>PWA.</b> Usa el mismo servidor y la misma sesión. El service worker no guarda en caché consultas ni fotografías; solo muestra un aviso si falla la navegación por falta de red.</p>
+<p><b>Operación.</b> Compose programa la generación de alertas cada 15 minutos, el monitoreo cada minuto y el respaldo cada 12 horas. Los servicios comparten un volumen privado de estado operativo. <code>deploy_ec2.sh</code> verifica la configuración, respalda MySQL, aplica las migraciones y comprueba la revisión publicada en <code>/api/health/</code>.</p>
+
+<h2 id="s5-2" class="diag">5.2 Diagrama de requerimientos</h2>
+<p>Diagrama en notación de requerimientos (SysML). Muestra los 38 requisitos funcionales y los 18 no funcionales de la Guía SGR, agrupados por módulo y coloreados según su estado en la matriz. Las reglas RN, los criterios CA, las historias HU y las demás fuentes aparecen en el Anexo A.</p>
+<figure class="alta sinborde"><img src="diagramas/requerimientos.svg"><figcaption><b>Figura 5.2.</b> Diagrama de requerimientos generado desde <code>docs/trazabilidad/matriz.csv</code>.</figcaption></figure>
+
+<h2 id="s5-3" class="diag">5.3 Diagrama general de casos de uso</h2>
+<figure class="sinborde"><img src="diagramas/casos-uso.svg"><figcaption><b>Figura 5.3.</b> Actores y casos de uso del flujo principal (CU-01 a CU-14). «extend» indica que una actividad puede derivarse al tubo y un compromiso puede recibir evidencia. Las fichas CU-15 a CU-18 describen los flujos agregados en la actualización.</figcaption></figure>
+<p>Todos los casos de uso con datos de una delegación incluyen la validación de permiso y ámbito en el servidor. Para no recargar el diagrama, esa relación se documenta en las fichas.</p>
+
+<h2 id="s5-4">5.4 Casos de uso detallados</h2>
+@@FICHAS@@
+
+<h2 id="s5-5" class="diag">5.5 Diagrama de clases</h2>
+<p>Las 24 clases persistentes de <code>gestion</code> y <code>cuentas</code> heredan de <code>django.db.models.Model</code>. <code>Registro</code> y <code>RegistroDelegacion</code> centralizan el código correlativo, el estado y el archivado lógico. Las flechas con punta vacía indican herencia. Las demás muestran asociaciones y su multiplicidad.</p>
+<figure class="alta sinborde"><img src="diagramas/clases.svg"><figcaption><b>Figura 5.4.</b> Diagrama de clases generado desde los modelos vigentes (<code>gestion</code> y <code>cuentas</code>). Es vectorial: puede ampliarse en el PDF; el original es <code>informe-fuente/diagramas/clases.svg</code> (ver Anexo C).</figcaption></figure>
+
+<h2 id="s5-6" class="diag">5.6 Modelo entidad-relación</h2>
+<p>El modelo físico incluye 24 tablas de modelos propios, además de las tablas auxiliares y de autenticación de Django. Las vistas por dominio y el modelo completo del Anexo C usan <b>PK</b> para clave primaria, <b>FK</b> para clave foránea, <b>UQ</b> para unicidad, <b>CK</b> para restricción de verificación e <b>IX</b> para índice compuesto. «(null)» indica que el campo admite nulo.</p>
+<figure class="sinborde"><img src="diagramas/er-cuentas.svg" style="max-height:95mm"><figcaption><b>Figura 5.5.</b> Dominio de cuentas y organización.</figcaption></figure>
+<figure class="alta sinborde"><img src="diagramas/er-atencion.svg"><figcaption><b>Figura 5.6.</b> Dominio de atención ciudadana y seguimiento (atenciones, tubo, cartas, casos sociales, organizaciones e historial).</figcaption></figure>
+<figure class="alta sinborde"><img src="diagramas/er-sgr.svg"><figcaption><b>Figura 5.7.</b> Dominio de la matriz SGR y evidencias.</figcaption></figure>
+<figure class="sinborde"><img src="diagramas/er-operacion.svg"><figcaption><b>Figura 5.8.</b> Períodos de medición, movimientos de cierre y reapertura, alertas y políticas por delegación.</figcaption></figure>
+
+<h2 id="s5-7">5.7 Reglas de negocio</h2>
+<p>El sistema aplica en el servidor las diez reglas que la Coordinación de Delegaciones envió a los equipos, además de las reglas de evidencia y de cálculo:</p>
+<table>
+  <thead><tr><th>#</th><th>Regla</th><th>Cómo la aplica el sistema</th><th>Prueba que la respalda</th></tr></thead>
+  <tr><td>1</td><td>Lo que pide el delegado no se contabiliza</td><td>Si el RUT o la marca corresponden al delegado, la gestión queda como «otra gestión» y no suma.</td><td><code>test_solicitud_del_delegado_con_datos_completos_tampoco_da_puntaje</code></td></tr>
+  <tr><td>2</td><td>Sin nombre y teléfono del usuario no hay puntaje</td><td>Teléfono obligatorio en el tubo; el motivo de puntaje se muestra en cada actividad.</td><td><code>test_alta_en_tubo_exige_telefono_y_normaliza_rut</code></td></tr>
+  <tr><td>3</td><td>Máximo siete ingresos diarios</td><td>El octavo ingreso del día se rechaza, aunque se use otra fecha.</td><td><code>test_tope_ingreso_hoy_no_se_elude_con_fechas_distintas</code></td></tr>
+  <tr><td>4</td><td>La semana se cierra el lunes siguiente</td><td>Solo se aceptan fechas de la semana abierta.</td><td><code>test_cierre_semanal_lunes_y_martes</code></td></tr>
+  <tr><td>5</td><td>Coordinar no suma; realizar sí</td><td>Se distingue «acción realizada» de coordinación (<code>es_accion</code>).</td><td><code>test_reglas_decididas</code> (9 casos)</td></tr>
+  <tr><td>6</td><td>El puntaje corresponde al trabajo realizado</td><td>Coordinación contrasta el registro con su respaldo y decide si acredita o excluye la actividad. El historial identifica quién decidió, cuándo y por qué. La exclusión retira también el aporte de sus evidencias al compromiso vinculado.</td><td><code>test_pertinencia_sgr</code> (3 casos)</td></tr>
+  <tr><td>7</td><td>Tope de 120 % por ítem</td><td><code>TOPE_ITEM = 120</code>: sobre ese tope el ítem deja de sumar.</td><td><code>test_sgr_completo</code></td></tr>
+  <tr><td>8</td><td>Felicitaciones con respaldo formal</td><td>Solo las informa el delegado; +10 % cada una, máximo tres.</td><td><code>test_felicitacion_exige_respaldo_e_informe_del_delegado</code></td></tr>
+  <tr><td>9</td><td>Las ausencias ajustan la meta</td><td>Licencias, vacaciones y otros permisos descuentan días hábiles.</td><td><code>test_semaforo_objetivo_al_dia_descuenta_ausencias_y_usa_umbral_60</code></td></tr>
+  <tr><td>10</td><td>El resultado es de equipo</td><td>Resultado de la delegación con los ponderadores de la hoja SALON.</td><td><code>test_salon_delegacion</code> (14 casos)</td></tr>
+  <tr><td>—</td><td>Reclamos y resultado final</td><td>−30 % por reclamo escrito; resultado final entre 0 % y 150 %.</td><td><code>test_resultados_muestran_semaforo_reclamos_y_alerta_rrhh</code></td></tr>
+  <tr><td>—</td><td>Semáforo</td><td>Verde si alcanza el objetivo al día; naranjo desde el 60 % de ese objetivo; rojo bajo ese umbral.</td><td><code>test_semaforo_objetivo_al_dia_…</code></td></tr>
+  <tr><td>—</td><td>Evidencia</td><td>Las actividades y compromisos nuevos de la web suman solo con evidencia aprobada. Aprueba otra persona, nunca el autor ni el responsable; el rechazo exige motivo; solo se revisa el último envío; la decisión no se edita.</td><td><code>test_evidencias</code> (21) y <code>test_evidencias_cierre</code> (9)</td></tr>
+  <tr><td>—</td><td>Compromisos del tubo</td><td>Un compromiso nuevo suma una vez al quedar Realizado con evidencia aprobada (propia o de su actividad de origen). Los compromisos anteriores conservan su cálculo.</td><td><code>test_resultados_sgr_exige_evidencia_a_compromisos_web</code></td></tr>
+</table>
+
+<h2 id="s5-8">5.8 Decisiones de diseño, normalización y optimización de la base de datos</h2>
+<h3>Diseño</h3>
+<ul>
+  <li><b>Una tabla por entidad del dominio</b>, con claves foráneas hacia delegación, usuario, ítem, tipo y subatención. Los catálogos (tipos, subatenciones, ítems y metas) son tablas propias por delegación, no listas fijas en el código.</li>
+  <li><b>Herencia abstracta</b> (<code>Registro</code>, <code>RegistroDelegacion</code>): los campos comunes (código, código anterior, estado, fechas, archivado) se repiten en cada tabla por diseño de Django y no generan tablas de unión.</li>
+  <li><b>Códigos correlativos</b> generados con la tabla <code>gestion_secuencia</code> dentro de una transacción: dos registros simultáneos no pueden recibir el mismo código. El código de la actividad (ÁREA-MMDD-id) se asigna una vez y no cambia al editar.</li>
+  <li><b>Archivado lógico</b> (<code>deleted_at</code>): los registros archivados salen de los listados, pero conservan sus relaciones e historial.</li>
+  <li><b>Relaciones protegidas</b> (<code>on_delete=PROTECT</code> en las relaciones críticas): no se puede borrar una delegación o un ítem con registros asociados.</li>
+</ul>
+<h3>Normalización</h3>
+<p>El esquema separa los datos por entidad. Cada atención o compromiso conserva los datos del solicitante informados durante el registro. Los trimestres abiertos calculan sus resultados en cada consulta. Al cerrar un trimestre se conserva una copia con los resultados, metas, ponderadores y reglas aplicados. Cada reenvío de evidencia, decisión de pertinencia y cambio de estado queda en su historial.</p>
+<h3>Restricciones de integridad declaradas</h3>
+@@TABLA_RESTRICCIONES@@
+<h3>Optimización</h3>
+<ul>
+  <li>Índice compuesto <code>(delegacion, deleted_at, created_at)</code> en <code>gestion_atencion</code>, la tabla de mayor volumen, para el listado por delegación ordenado por fecha. Las claves foráneas y los campos únicos tienen índice propio en MySQL.</li>
+  <li>Consultas con <code>select_related</code> y <code>prefetch_related</code> en listados y resultados. La cola de evidencias excluye los envíos reemplazados con una subconsulta <code>Exists</code> en lugar de recorrerlos en Python.</li>
+  <li>Paginación en todos los listados y una misma consulta para el listado, el refresco en tiempo real y la exportación a Excel.</li>
+  <li>Bloqueo de fila (<code>select_for_update</code>) al enviar y revisar evidencias: una revisión antigua no puede sobrescribir un reenvío posterior.</li>
+  <li>Índice de actividad por delegación y fecha, agrupación del trimestre por responsable e ítem y carga de evidencias del funcionario consultado. La sección 10.3 muestra la medición HTTP bajo carga local (RNF-002).</li>
+</ul>

@@ -1,0 +1,32 @@
+[
+  {
+    "ruta": "/movil/",
+    "perfil": "funcionaria sintética",
+    "ancho": 375,
+    "alto": 812,
+    "ancho_documento": 375,
+    "http": 200,
+    "navegador": "156.0.8078.4",
+    "captura": "terreno-375.png"
+  },
+  {
+    "ruta": "/movil/",
+    "perfil": "funcionaria sintética",
+    "ancho": 768,
+    "alto": 900,
+    "ancho_documento": 768,
+    "http": 200,
+    "navegador": "156.0.8078.4",
+    "captura": "terreno-768.png"
+  },
+  {
+    "ruta": "/movil/",
+    "perfil": "funcionaria sintética",
+    "ancho": 1280,
+    "alto": 900,
+    "ancho_documento": 1280,
+    "http": 200,
+    "navegador": "156.0.8078.4",
+    "captura": "terreno-1280.png"
+  }
+]

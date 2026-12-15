@@ -1,0 +1,237 @@
+[
+ {
+  "captura": "n01-login",
+  "url": "/cuentas/login/",
+  "ancho": 1366
+ },
+ {
+  "captura": "v07-login-error",
+  "url": "/cuentas/login/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-p1-consulta-publica",
+  "url": "/consulta/",
+  "ancho": 1366
+ },
+ {
+  "captura": "r1-recuperar",
+  "url": "/cuentas/recuperar/",
+  "ancho": 1366
+ },
+ {
+  "captura": "r2-codigo",
+  "url": "/cuentas/recuperar/verificar/",
+  "ancho": 1366
+ },
+ {
+  "captura": "s04-media-bloqueado",
+  "url": "/media/evidencias/no-existe.jpg",
+  "ancho": 1366
+ },
+ {
+  "captura": "n02-inicio-funcionaria",
+  "url": "/",
+  "ancho": 1366
+ },
+ {
+  "captura": "n03-inicio-coordinadora",
+  "url": "/",
+  "ancho": 1366
+ },
+ {
+  "captura": "n05-selector-delegacion",
+  "url": "/",
+  "ancho": 1366
+ },
+ {
+  "captura": "n04-inicio-superadmin",
+  "url": "/",
+  "ancho": 1366
+ },
+ {
+  "captura": "n06-listado-tubo",
+  "url": "/gestion/tubo/",
+  "ancho": 1366
+ },
+ {
+  "captura": "v01-tubo-vacio",
+  "url": "/gestion/tubo/crear/",
+  "ancho": 1366
+ },
+ {
+  "captura": "v02-tubo-fechas",
+  "url": "/gestion/tubo/crear/",
+  "ancho": 1366
+ },
+ {
+  "captura": "v03-atencion-rut",
+  "url": "/gestion/atenciones/crear/",
+  "ancho": 1366
+ },
+ {
+  "captura": "v04-actividad",
+  "url": "/sgr/actividad/",
+  "ancho": 1366
+ },
+ {
+  "captura": "v05-archivo-invalido",
+  "url": "/evidencias/tubo/17/enviar/",
+  "ancho": 1366
+ },
+ {
+  "captura": "v06-rechazo-sin-motivo",
+  "url": "/evidencias/12/",
+  "ancho": 1366
+ },
+ {
+  "captura": "s01-otra-delegacion",
+  "url": "/gestion/tubo/11/",
+  "ancho": 1366,
+  "http": 404
+ },
+ {
+  "captura": "s03-cliente-sin-permiso",
+  "url": "/gestion/atenciones/",
+  "ancho": 1366,
+  "http": 403
+ },
+ {
+  "captura": "a-tubo-375",
+  "url": "/tubo/",
+  "ancho": 375,
+  "ancho_documento": 375
+ },
+ {
+  "captura": "a-sgr-375",
+  "url": "/sgr/",
+  "ancho": 375,
+  "ancho_documento": 375
+ },
+ {
+  "captura": "a-tubo-768",
+  "url": "/tubo/",
+  "ancho": 768,
+  "ancho_documento": 768
+ },
+ {
+  "captura": "a-sgr-768",
+  "url": "/sgr/",
+  "ancho": 768,
+  "ancho_documento": 768
+ },
+ {
+  "captura": "a-tubo-1366",
+  "url": "/tubo/",
+  "ancho": 1366,
+  "ancho_documento": 1366
+ },
+ {
+  "captura": "a-sgr-1366",
+  "url": "/sgr/",
+  "ancho": 1366,
+  "ancho_documento": 1366
+ },
+ {
+  "captura": "a-tubo-1920",
+  "url": "/tubo/",
+  "ancho": 1920,
+  "ancho_documento": 1920
+ },
+ {
+  "captura": "a-sgr-1920",
+  "url": "/sgr/",
+  "ancho": 1920,
+  "ancho_documento": 1920
+ },
+ {
+  "captura": "m-f1-registrar-actividad",
+  "url": "/sgr/actividad/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-c3-metas",
+  "url": "/gestion/metas/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-c4-resultados",
+  "url": "/sgr/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-d2-ausencia",
+  "url": "/sgr/ausencia/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-d3-reclamo",
+  "url": "/sgr/reclamo/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-d4-usuarios",
+  "url": "/cuentas/usuarios/?q=demo",
+  "ancho": 1366,
+  "http": 200
+ },
+ {
+  "captura": "m-k1-atenciones",
+  "url": "/gestion/atenciones/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-k2-detalle",
+  "url": "/gestion/atenciones/1803/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-cl1-portal",
+  "url": "/portal/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-cl2-detalle",
+  "url": "/portal/atenciones/1802/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-s1-usuarios",
+  "url": "/cuentas/usuarios/?q=demo",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-s2-crear-usuario",
+  "url": "/cuentas/usuarios/nuevo/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-s3-roles",
+  "url": "/cuentas/roles/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-s4-crear-rol",
+  "url": "/cuentas/roles/nuevo/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-s5-delegaciones",
+  "url": "/gestion/delegaciones/",
+  "ancho": 1366
+ },
+ {
+  "captura": "m-f9-perfil",
+  "url": "/cuentas/perfil/",
+  "ancho": 1366
+ },
+ {
+  "captura": "aws-login",
+  "url": "https://sgr-184-193-118-61.sslip.io/cuentas/login/",
+  "http": 200
+ },
+ {
+  "captura": "aws-health",
+  "url": "https://sgr-184-193-118-61.sslip.io/api/health/"
+ }
+]

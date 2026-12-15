@@ -1,0 +1,401 @@
+<h1 id="s6">6. Seguridad</h1>
+<p>Los controles se aplican en el servidor. La interfaz oculta lo que una cuenta no puede usar, pero no es la barrera de seguridad: cada vista vuelve a comprobar el permiso y el ámbito. Para cada mecanismo se indica el código que lo implementa, la prueba automatizada que lo respalda (regresión del 14-12-2026) y la evidencia observada. Las comprobaciones sobre AWS fueron pasivas (solo GET o HEAD) y se registraron en <code>pruebas/aws-2026-12-14.txt</code>.</p>
+<h2 id="s6-1">6.1 Autenticación</h2>
+<table>
+  <thead><tr><th style="width:30%">Mecanismo</th><th>Implementación</th><th style="width:28%">Respaldo</th></tr></thead>
+  <tr><td>Identidad individual</td><td>Cada persona tiene su cuenta (usuario o correo). No existen cuentas compartidas para operar.</td><td>RNF-004 <span class="tag C">Completo</span></td></tr>
+  <tr><td>Contraseñas</td><td>Hash PBKDF2-SHA256 de Django (nunca en texto plano). Validadores: mínimo 10 caracteres, no parecida a los datos de la cuenta, no común, no solo numérica.</td><td><code>config/settings.py</code> · <code>test_admin_creation_validates_password_and_forces_own_delegation</code></td></tr>
+  <tr><td>Límite de intentos (CWE-307)</td><td>Contadores atómicos en Redis (script Lua). Las claves son un HMAC del identificador, de modo que Redis no guarda usuarios ni IP en claro. Límites: 5 fallos por cuenta y 20 por IP en 15 minutos.</td><td><code>cuentas/intentos.py</code> · <code>test_limite_intentos</code> (15) · <code>test_una_ip_que_prueba_muchas_cuentas_queda_bloqueada</code></td></tr>
+  <tr><td>Respuesta neutra</td><td>El mismo mensaje para usuario inexistente y contraseña errada (figura 4.14).</td><td>Captura v07</td></tr>
+  <tr><td>Sesión</td><td>Cookie de sesión HttpOnly, SameSite=Lax y Secure en producción; duración de 8 horas; CSRF en toda mutación.</td><td><code>test_csrf_is_required_for_mutation</code> · cabeceras AWS (6.6)</td></tr>
+  <tr><td>Administración de Django</td><td>El panel <code>/admin/</code> queda reservado al superadministrador técnico, aunque una cuenta tenga la marca <i>staff</i>.</td><td><code>test_limited_administrator_cannot_use_django_admin_even_if_staff_flag_is_set</code></td></tr>
+</table>
+<h2 id="s6-2">6.2 Recuperación de contraseña</h2>
+<p>Flujo en tres pasos dentro de la misma sesión de navegador. (1) La persona escribe su correo y recibe siempre el mismo mensaje, exista o no la cuenta; el correo se muestra enmascarado. (2) El sistema genera un código de seis dígitos y lo guarda <b>como hash con clave</b> en <code>cuentas_recuperacionclave</code>. El código vence a los 10 minutos, se invalida al quinto fallo y solo puede reenviarse después de 45 segundos. El correo se envía fuera de la petición, de modo que el tiempo de respuesta no revela si la cuenta existe. (3) Al verificar el código, la persona define la nueva contraseña, que pasa por los mismos validadores, y se libera la pausa de ingreso. Las solicitudes tienen límites por IP y por cuenta en Redis.</p>
+<div class="fila">
+  <figure><img src="img/app/r1-recuperar.png"><figcaption><b>Figura 6.1.</b> Paso 1: solicitar el código.</figcaption></figure>
+  <figure><img src="img/app/r2-codigo.png"><figcaption><b>Figura 6.2.</b> Paso 2: validar el código; el correo aparece enmascarado.</figcaption></figure>
+</div>
+<p>Pruebas: <code>test_recuperacion_codigo</code> (7), <code>test_cinco_fallos_invalidan_el_codigo_y_el_sexto_no_lo_recupera</code>, <code>test_recuperacion_responde_igual_y_limita_por_ip</code>, <code>test_recuperacion_envia_fuera_de_la_peticion_con_smtp</code>, <code>test_recuperar_la_contrasena_libera_la_pausa</code>. La entrega a Mailpit se comprobó localmente; la entrega a un buzón externo no se ha verificado.</p>
+<h2 id="s6-3">6.3 Roles y permisos</h2>
+<p>Seis roles del sistema (Superadministrador, Coordinador, Delegado Municipal, Operador / Funcionario, Consultor y Cliente) están definidos en el código (<code>cuentas/roles.py</code>) sobre grupos y permisos de Django. Cada vista exige el permiso de la acción con <code>authorize(usuario, modelo, acción)</code>; los permisos especiales son <code>revisar_evidencia</code> (Coordinador) y <code>validar_delegado</code> (Delegado). El superadministrador puede crear roles personalizados con un alcance (comuna, delegación o solo lectura) y una matriz de permisos. Un delegado solo puede asignar roles locales cuyos permisos ya posee, y nadie puede revisar una evidencia propia.</p>
+<div class="fila">
+  <figure><img src="img/app/m-s3-roles.png"><figcaption><b>Figura 6.3.</b> Roles y permisos (superadministrador).</figcaption></figure>
+  <figure><img src="img/app/s03-cliente-sin-permiso.png"><figcaption><b>Figura 6.4.</b> Una cuenta Cliente que intenta abrir un módulo interno recibe HTTP 403.</figcaption></figure>
+</div>
+<p>Pruebas: <code>test_authorization</code>, <code>test_delegation_roles</code> (18), <code>test_roles_crud</code> (12), <code>test_client_readonly</code> (11), <code>test_no_autorrevision_incluso_con_permiso</code>.</p>
+<h2 id="s6-4">6.4 Restricciones por delegación</h2>
+<p>Toda consulta pasa por <code>scoped(usuario, modelo)</code> (<code>gestion/access.py</code>), que filtra por la delegación de la cuenta. Los roles comunales (Coordinador, Superadministrador) pueden elegir la delegación activa en la cabecera, y el filtro se aplica a esa elección. El cliente solo ve atenciones donde figura como propietario. Al crear un registro, la delegación la asigna el servidor desde la cuenta y no desde el formulario. Un objeto de otra delegación responde <b>404</b>, igual que uno inexistente, para no revelar que existe. En la comprobación local, la funcionaria de «Centro (demostración)» que abrió el compromiso TUB-00011 de la delegación «Centro» recibió HTTP 404. La misma regla rige la descarga de archivos, la exportación a Excel y los avisos en tiempo real, que solo llegan a la delegación afectada.</p>
+<p>Pruebas: <code>test_other_scope_objects_hidden_everywhere</code>, <code>test_selected_delegation_is_enforced_on_creating_records</code>, <code>test_actividad_y_ausencia_vistas_respetan_ambito_y_atribucion</code>, <code>test_reclamo_solo_lo_registra_el_delegado_y_valida_delegacion</code>.</p>
+<h2 id="s6-5">6.5 Validaciones en servidor</h2>
+<ul>
+  <li><b>Formularios Django (ModelForm)</b> en cada alta y edición: tipos, largos, obligatorios, RUT con dígito verificador, teléfono, coherencia tipo/subatención, ítem del cargo, semana abierta, tope diario y fechas coherentes (figuras 4.9 a 4.13).</li>
+  <li><b>Reglas en el modelo</b> (<code>clean()</code> y <code>save()</code>): la validación se repite aunque el registro se cree fuera del formulario. Además, restricciones de base de datos (sección 5.8).</li>
+  <li><b>ORM parametrizado</b>: no se construye SQL con texto del usuario. Los parámetros de orden se aceptan solo desde una lista permitida.</li>
+  <li><b>Escape de plantillas</b> contra XSS (<code>test_nombres_aleatorios_y_escape_xss</code>) y escritura de celdas como texto en Excel (<code>test_excel_preserves_user_input_as_text_…</code>).</li>
+  <li><b>Límites de carga</b>: 3 MiB por petición y 2 MiB por archivo; el texto largo tiene contador y límite (<code>test_descripcion_y_observaciones_respetan_su_limite</code>).</li>
+</ul>
+<h2 id="s6-6">6.6 Protección de datos y archivos</h2>
+<table>
+  <thead><tr><th style="width:26%">Control</th><th>Implementación</th><th style="width:30%">Evidencia</th></tr></thead>
+  <tr><td>Archivos de evidencia</td><td>Imagen decodificada y recodificada (se descartan los metadatos EXIF y el contenido que no sea imagen), nombre aleatorio y volumen privado. Se entregan solo por <code>/evidencias/&lt;id&gt;/archivo/</code>, que exige sesión y ámbito, con <code>Cache-Control: private, no-store</code>, <code>nosniff</code> y CSP <code>default-src 'none'; sandbox</code>.</td><td><code>test_archivo_privado_sesion_y_cabeceras</code>; en AWS, sin sesión → <b>302</b> al ingreso</td></tr>
+  <tr><td>Ruta pública <code>/media/</code></td><td>Bloqueada en Nginx (<code>location /media/ { return 404; }</code>).</td><td>AWS: <b>HTTP 404</b> el 14-12-2026 y el 15-12-2026</td></tr>
+  <tr><td>Transporte</td><td>HTTPS obligatorio (HTTP → 301), HSTS de un año con <i>includeSubDomains</i> y <i>preload</i>, TLS 1.3, certificado Let's Encrypt.</td><td>AWS: <code>Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</code>; certificado válido hasta el 14-03-2027</td></tr>
+  <tr><td>Cabeceras</td><td><code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: same-origin</code>, <code>Cross-Origin-Opener-Policy: same-origin</code>; cookies con <code>Secure</code> y <code>SameSite=Lax</code>.</td><td>Respuesta de <code>/cuentas/login/</code> en AWS</td></tr>
+  <tr><td>Secretos</td><td><code>.env</code>, <code>.private/</code>, fotos y certificados están fuera de Git (<code>.gitignore</code>). Las credenciales de demostración se guardan con permisos 600 y no se incluyen en este informe.</td><td>Revisión del repositorio</td></tr>
+  <tr><td>Datos personales</td><td>Consulta pública solo con folio y código privado (guardado como hash). El cliente ve únicamente sus atenciones. El aviso en tiempo real no transporta datos personales. Las capturas y los datos de prueba son ficticios (dominio <code>example.test</code>).</td><td><code>test_public_consultation</code> (17)</td></tr>
+  <tr><td>Errores</td><td>En producción, <code>DEBUG</code> está desactivado: las páginas de error son propias y no muestran trazas.</td><td>AWS: 404 «Página no encontrada · SGR La Serena»</td></tr>
+</table>
+<pre>@@AWS_CABECERAS@@</pre>
+
+<h1 id="s7">7. Trabajo colaborativo</h1>
+<p>El proyecto se gestionó en GitHub (<b>github.com/kjsainted/sgr-municipalidad-laserena</b>, repositorio público). Las cifras de esta sección se obtuvieron el 14-12-2026 con <code>git log</code> sobre <code>origin/main</code> (<code>0aa47aa</code>) y con la API de GitHub (<code>gh</code>). Las cuentas se asocian a integrantes solo cuando el propio historial lo respalda; se omiten los correos personales. Después de ese corte, el 15-12-2026 se integró el PR 30 (rama <code>release/sgr-operacion-2026-12-15</code>, commit <code>790a914</code>, fusión <code>f47bd2a</code> de Harold Concha), que es la revisión desplegada.</p>
+<h2 id="s7-1">7.1 Integrantes y cuentas</h2>
+<table>
+  <thead><tr><th>Integrante</th><th>Cuenta GitHub</th><th>Autor en Git</th><th>Respaldo de la asociación</th></tr></thead>
+  <tr><td>Harold Concha</td><td>Hvsh-bit</td><td>Harold</td><td>Perfil de GitHub con nombre «Harold»; los PR de esa cuenta tienen commits del autor «Harold».</td></tr>
+  <tr><td>Keoni Vergara</td><td>kjsainted (antes zoroikami)</td><td>kj, zoroikami</td><td>«kj» y «zoroikami» firman con el mismo correo de autor. El repositorio se transfirió de zoroikami a kjsainted, cuyo perfil se llama «kj».</td></tr>
+  <tr><td>Claudio Romo</td><td>Bogotor</td><td>Claudio</td><td>Perfil de GitHub «Claudio Tomás Romo Pizarro».</td></tr>
+</table>
+<div class="alerta"><p>El historial registra además otras autorías. <b>Marcos Ortiz</b> (cuenta MarcosOrtiz07, PR #17 y #19, 1 commit en <code>main</code>) no figura en la nómina del equipo. <b>«Equipo SGR La Serena»</b> es una identidad compartida que firmó los 12 commits iniciales del prototipo (15-09-2026). <b>Codex</b> y <b>Claude</b> son asistentes de IA: Codex figura como autor de 4 commits y Claude como coautor de @@N_CLAUDE@@ commits de Harold. Estas autorías se informan tal como constan, sin atribuirlas a un integrante.</p></div>
+<h2 id="s7-2">7.2 Commits</h2>
+@@TABLA_COMMITS@@
+<figure><img src="img/gh-commits.png"><figcaption><b>Figura 7.1.</b> Historial de commits de <code>main</code> en GitHub (14-12-2026).</figcaption></figure>
+<h3>Commits representativos por integrante</h3>
+@@COMMITS_REPRESENTATIVOS@@
+<h2 id="s7-3">7.3 Ramas (branches)</h2>
+<p>La convención es <code>tipo/descripción</code>: <code>feature/</code> para funcionalidades, <code>fix/</code> para correcciones, <code>docs/</code>, <code>ops/</code>, <code>style/</code> y <code>ui/</code>. Las primeras ramas siguieron el identificador del Planner (<code>feature/SGR-XX-…</code>). El repositorio remoto conserva @@N_RAMAS@@ ramas además de <code>main</code>.</p>
+@@TABLA_RAMAS@@
+<figure><img src="img/gh-ramas.png"><figcaption><b>Figura 7.2.</b> Ramas del repositorio en GitHub, con su relación con los PR.</figcaption></figure>
+<h2 id="s7-4">7.4 Pull requests</h2>
+@@TABLA_PR@@
+<div class="fila">
+  <figure><img src="img/gh-prs.png"><figcaption><b>Figura 7.3.</b> Lista de pull requests: 2 abiertos y 27 cerrados.</figcaption></figure>
+  <figure><img src="img/gh-pr29.png"><figcaption><b>Figura 7.4.</b> PR #29: evidencias privadas, revisión móvil y entrega verificada en AWS.</figcaption></figure>
+</div>
+<h2 id="s7-5">7.5 Registro de tareas</h2>
+<p>La planificación se llevó en Microsoft Planner, en el plan «SGR - Municipalidad de La Serena 2026», con 8 depósitos temáticos y 22 tareas (SGR-01 a SGR-22). El registro versionado está en <code>docs/antecedentes/backlog_planner_sgr.md</code>. El Planner marca todas las tareas como «Completada», pero esos estados describen el <b>prototipo de septiembre</b>. La última columna contrasta cada tarea con el estado vigente según la matriz de trazabilidad.</p>
+@@TABLA_PLANNER@@
+<h2 id="s7-6">7.6 Otras evidencias de contribución</h2>
+<ul>
+  <li><b>Gráfico de contribuidores</b> de GitHub (figura 7.5): commits por semana en <code>main</code>, sin contar merges.</li>
+  <li><b>Revisión e integración</b>: los PR #12 a #18 y #29 los integró Keoni (kj); los PR #4, #6, #20 a #25 y #27, Harold; la integración de la evaluación 3 en <code>main</code>, Claudio (<code>1543483</code>).</li>
+  <li><b>Trazabilidad y pruebas</b>: matriz canónica (<code>docs/trazabilidad/</code>), bitácora de pruebas y 60 archivos de pruebas automatizadas.</li>
+  <li><b>Asistencia de IA</b>: parte del código y de la documentación se produjo con asistencia de Codex y Claude bajo revisión de los integrantes. Queda registrado en los commits (autor «Codex» y coautoría «Claude»).</li>
+</ul>
+<figure><img src="img/gh-contribuidores.png"><figcaption><b>Figura 7.5.</b> Contribuidores del repositorio (Insights → Contributors, últimos 3 meses).</figcaption></figure>
+
+<h1 id="s8">8. Manual de usuario</h1>
+<p>El manual está organizado por perfil. Las capturas corresponden a la versión final con datos ficticios. Las cuentas de demostración se entregan por un medio privado: este documento no incluye contraseñas. La dirección del sistema es <b>https://sgr-184-193-118-61.sslip.io</b>. El realce amarillo de algunas capturas marca el botón que se debe pulsar.</p>
+<h2 id="s8-1">8.1 Para todos los perfiles: ingresar, recuperar la contraseña y Mi perfil</h2>
+<div class="paso"><div class="n">1</div><p>Abra la dirección del sistema. Escriba su <b>usuario o correo</b> y su <b>contraseña</b> y pulse <span class="btn">Ingresar</span> (figura 4.5). Tras varios intentos fallidos la cuenta se pausa 15 minutos.</p></div>
+<div class="paso"><div class="n">2</div><p>Si olvidó la contraseña, pulse <span class="btn">Recuperar contraseña</span>, escriba su correo y pulse <span class="btn">Enviar código</span>. Ingrese los seis dígitos recibidos antes de 10 minutos, pulse <span class="btn">Verificar código</span> y defina la nueva contraseña (figuras 6.1 y 6.2).</p></div>
+<div class="paso"><div class="n">3</div><p>En la cabecera, su nombre abre <b>Mi perfil</b>: datos de contacto, foto, cargo y lista de funciones del cargo. Desde ahí también se cambia la contraseña.</p></div>
+<div class="paso"><div class="n">4</div><p>Para salir, pulse <span class="btn">Cerrar sesión</span>. La sesión vence sola a las 8 horas.</p></div>
+<figure class="media"><img src="img/app/m-f9-perfil.png"><figcaption><b>Figura 8.1.</b> Mi perfil.</figcaption></figure>
+
+<h2 id="s8-2">8.2 Operador / Funcionario</h2>
+<h3>Registrar un compromiso en el tubo</h3>
+<div class="paso"><div class="n">1</div><p>En el menú, abra <span class="btn">Tubo de trabajo</span> y pulse <span class="btn">Nueva gestión</span>.</p></div>
+<div class="paso"><div class="n">2</div><p>Complete el título de la solicitud, el nombre y el <b>teléfono</b> del vecino (sin teléfono no suma), el responsable y la fecha de compromiso. Pulse <span class="btn">Crear registro</span>.</p></div>
+<div class="fila">
+  <figure><img src="img/flujo/03-tubo-nueva.jpg"><figcaption><b>Figura 8.2.</b> Botón «Nueva gestión».</figcaption></figure>
+  <figure><img src="img/flujo/04b.jpg" style="max-height:95mm"><figcaption><b>Figura 8.3.</b> Datos obligatorios del compromiso.</figcaption></figure>
+</div>
+<div class="paso"><div class="n">3</div><p>La tarjeta aparece en <b>Ingresado</b>. Para avanzarla, pulse <span class="btn">A pendiente</span>, luego <span class="btn">A en proceso</span>, o arrástrela a la columna siguiente. Puede escribir una observación antes de moverla.</p></div>
+<div class="paso"><div class="n">4</div><p>En <span class="btn">Ver detalle</span> se consulta el <b>historial de estados</b>: fecha, autor y observación de cada cambio.</p></div>
+<div class="fila">
+  <figure><img src="img/flujo/08-a-pendiente.jpg"><figcaption><b>Figura 8.4.</b> Mover la tarjeta de estado.</figcaption></figure>
+  <figure><img src="img/flujo/10-historial.jpg"><figcaption><b>Figura 8.5.</b> Historial del compromiso.</figcaption></figure>
+</div>
+<h3>Registrar una actividad SGR</h3>
+<div class="paso"><div class="n">1</div><p>En <span class="btn">Resultados SGR</span> o <span class="btn">Trabajo en terreno</span>, pulse <span class="btn">Registrar actividad</span>.</p></div>
+<div class="paso"><div class="n">2</div><p>Elija el <b>ítem</b> (solo aparecen los de su cargo), la fecha (semana abierta), la descripción y la acción realizada. Ingrese nombre y teléfono del vecino. Si queda pendiente, marque «ingresar al tubo» e indique la fecha de compromiso.</p></div>
+<div class="paso"><div class="n">3</div><p>Pulse <span class="btn">Crear registro</span>. La confirmación muestra el código de la actividad. La actividad suma cuando su evidencia es aprobada.</p></div>
+<figure class="media"><img src="img/app/m-f1-registrar-actividad.png"><figcaption><b>Figura 8.6.</b> Formulario de actividad SGR.</figcaption></figure>
+<h3>Adjuntar evidencia y cerrar el compromiso</h3>
+<div class="paso"><div class="n">1</div><p>Abra el compromiso (o la actividad) y pulse <span class="btn">Adjuntar evidencia</span>. Solo la persona responsable ve este botón.</p></div>
+<div class="paso"><div class="n">2</div><p>Elija o tome la foto (JPEG o PNG, hasta 2 MiB), escriba qué muestra y pulse <span class="btn">Enviar evidencia</span>. Queda «Pendiente de revisión».</p></div>
+<div class="paso"><div class="n">3</div><p>Cuando la coordinadora la apruebe, pulse <span class="btn">Realizar</span> en la tarjeta. Si la rechaza, lea el motivo y use <span class="btn">Enviar nueva evidencia</span>.</p></div>
+<div class="fila">
+  <figure><img src="img/flujo/12-adjuntar.jpg"><figcaption><b>Figura 8.7.</b> «Adjuntar evidencia» en el detalle.</figcaption></figure>
+  <figure><img src="img/flujo/18-realizar.jpg"><figcaption><b>Figura 8.8.</b> Cerrar con «Realizar».</figcaption></figure>
+</div>
+<h3>Consultar mi resultado</h3>
+<p>En <span class="btn">Resultados SGR</span> se ven el cumplimiento final, el objetivo al día de hoy con su semáforo, las felicitaciones y los reclamos. Más abajo, el cumplimiento por ítem, con la fila «Soluciones de ingresos al tubo».</p>
+<figure><img src="img/flujo/21b-funcionaria-items.jpg"><figcaption><b>Figura 8.9.</b> Cumplimiento por ítem de la funcionaria.</figcaption></figure>
+
+<h2 id="s8-3">8.3 Coordinador</h2>
+<div class="paso"><div class="n">1</div><p>Tras ingresar, elija la delegación en la cabecera o deje «Todas las delegaciones».</p></div>
+<div class="paso"><div class="n">2</div><p>Abra <span class="btn">Trabajo en terreno</span>. En <b>Evidencias por revisar</b> pulse <span class="btn">Revisar evidencia</span> en el envío.</p></div>
+<div class="paso"><div class="n">3</div><p>Revise la foto y la descripción. En <b>Estado</b> elija <b>Aprobar</b> o <b>Rechazar</b> (con motivo obligatorio) y pulse <span class="btn">Guardar revisión</span>. No puede revisar envíos propios.</p></div>
+<div class="fila">
+  <figure><img src="img/flujo/15-pendientes.jpg"><figcaption><b>Figura 8.10.</b> Evidencias por revisar.</figcaption></figure>
+  <figure><img src="img/flujo/16-revisar.jpg"><figcaption><b>Figura 8.11.</b> Aprobar y guardar la revisión.</figcaption></figure>
+</div>
+<div class="paso"><div class="n">4</div><p>En <span class="btn">Ítems y metas</span> cree o edite los ítems de cada cargo: meta, ponderador e indicador. Desde Resultados SGR puede ajustar la meta de un funcionario.</p></div>
+<div class="paso"><div class="n">5</div><p>En <span class="btn">Resultados SGR</span> elija año, trimestre y funcionario y pulse <span class="btn">Consultar</span>.</p></div>
+<figure class="media"><img src="img/app/m-c3-metas.png"><figcaption><b>Figura 8.12.</b> Mantenedor de ítems y metas.</figcaption></figure>
+<div class="paso"><div class="n">6</div><p>En <b>Actividades del período</b>, abra <b>Revisión de pertinencia</b>. Contraste la actividad con su evidencia, elija <b>Acreditar el trabajo realizado</b> o <b>Excluir del puntaje</b> y registre el motivo. El responsable puede consultar el historial. Una exclusión afecta el cálculo del período abierto.</p></div>
+<figure class="media"><img src="img/actualizacion/pertinencia.png"><figcaption><b>Figura 8.12a.</b> Revisión de pertinencia de una actividad de demostración, 15-12-2026.</figcaption></figure>
+<div class="paso"><div class="n">7</div><p>Desde <b>Resultados SGR</b>, cierre un trimestre finalizado con un motivo. Use <b>Ver períodos cerrados</b> para consultar el historial o reabrir. En <b>Comparar trimestres cerrados</b> seleccione dos cierres de la misma delegación.</p></div>
+<p>En <b>Alertas SGR</b> puede revisar avisos de su ámbito y actualizar sus umbrales y destinatarios con <b>Configurar alertas</b>. El sistema registra quién revisó cada aviso.</p>
+
+<h2 id="s8-4">8.4 Delegado Municipal</h2>
+<div class="paso"><div class="n">1</div><p>La cabecera muestra su delegación fija. En <span class="btn">Tubo de trabajo</span> sigue los compromisos de todo su equipo; la página se actualiza sola cuando alguien cambia una tarjeta.</p></div>
+<div class="paso"><div class="n">2</div><p>En <span class="btn">Resultados SGR</span> baje a <b>Semáforo y resumen del equipo</b> y <b>Resultado de la delegación</b>. Elija un funcionario y pulse <span class="btn">Consultar</span> para ver su detalle y sus evidencias.</p></div>
+<div class="fila">
+  <figure><img src="img/flujo/22b-equipo.jpg"><figcaption><b>Figura 8.13.</b> Semáforo del equipo.</figcaption></figure>
+  <figure><img src="img/flujo/22a-delegacion.jpg"><figcaption><b>Figura 8.14.</b> Resultado ponderado de la delegación.</figcaption></figure>
+</div>
+<div class="paso"><div class="n">3</div><p>Con <span class="btn">Registrar ausencia</span> descuente días de la meta (licencia, vacaciones, permisos). Con <span class="btn">Registrar reclamo</span> registre un reclamo escrito (−30 %). Las felicitaciones con respaldo formal se informan al registrar la actividad (+10 %, máximo tres).</p></div>
+<div class="paso"><div class="n">4</div><p>Use la verificación del delegado en las actividades habilitadas. Para la pertinencia del trabajo, Coordinación revisa el registro y su respaldo según el paso 6 de la sección 8.3.</p></div>
+<div class="paso"><div class="n">5</div><p>En <span class="btn">Usuarios</span> busque, cree o desactive cuentas de su delegación; solo puede asignar roles locales con permisos que usted ya tiene.</p></div>
+<div class="fila">
+  <figure><img src="img/app/m-d2-ausencia.png"><figcaption><b>Figura 8.15.</b> Registrar ausencia.</figcaption></figure>
+  <figure><img src="img/app/m-d3-reclamo.png"><figcaption><b>Figura 8.16.</b> Registrar reclamo.</figcaption></figure>
+</div>
+
+<h2 id="s8-5">8.5 Consultor</h2>
+<div class="paso"><div class="n">1</div><p>Abra un módulo del menú, por ejemplo <span class="btn">Atenciones ciudadanas</span>.</p></div>
+<div class="paso"><div class="n">2</div><p>Escriba un término en <b>Buscar</b>, elija estado, tipo y orden y pulse <span class="btn">Aplicar filtros</span>.</p></div>
+<div class="paso"><div class="n">3</div><p>Abra un registro con su código para ver el detalle, o pulse <span class="btn">Exportar Excel</span> para descargar los resultados filtrados.</p></div>
+<div class="paso"><div class="n">4</div><p>Este perfil solo lee: no ve botones de crear, editar, archivar ni revisar.</p></div>
+<div class="fila">
+  <figure><img src="img/app/m-k1-atenciones.png"><figcaption><b>Figura 8.17.</b> Listado con filtros y exportación.</figcaption></figure>
+  <figure><img src="img/app/m-k2-detalle.png"><figcaption><b>Figura 8.18.</b> Detalle sin acciones de edición.</figcaption></figure>
+</div>
+
+<h2 id="s8-6">8.6 Cliente y ciudadano sin cuenta</h2>
+<div class="paso"><div class="n">1</div><p><b>Con cuenta:</b> al ingresar se abre <b>Mis atenciones</b>. Use <b>Desde</b> y <b>Hasta</b> y pulse <span class="btn">Filtrar</span>; pulse <span class="btn">Ver detalle</span> para abrir una atención.</p></div>
+<div class="paso"><div class="n">2</div><p><b>Sin cuenta:</b> en la pantalla de ingreso pulse <span class="btn">Consultar una atención sin cuenta</span>, escriba el <b>folio</b> y el <b>código privado</b> recibido por correo y pulse <span class="btn">Consultar atención</span>. El folio solo no da acceso.</p></div>
+<div class="fila">
+  <figure><img src="img/app/m-cl1-portal.png"><figcaption><b>Figura 8.19.</b> Mis atenciones.</figcaption></figure>
+  <figure><img src="img/app/m-cl2-detalle.png"><figcaption><b>Figura 8.20.</b> Detalle de una atención propia.</figcaption></figure>
+</div>
+
+<h2 id="s8-7">8.7 Superadministrador</h2>
+<div class="paso"><div class="n">1</div><p>En <span class="btn">Usuarios</span>: buscar, filtrar por estado, <span class="btn">Crear usuario</span> (datos, cargo municipal, rol y delegación base), <span class="btn">Desactivar</span> o <span class="btn">Activar</span>, y <span class="btn">Exportar Excel</span>.</p></div>
+<div class="paso"><div class="n">2</div><p>En <span class="btn">Roles y permisos</span>: <span class="btn">Crear rol</span> con código, nombre, alcance (comuna, delegación o solo lectura) y la matriz de permisos. Retirar un rol con cuentas lo suspende y conserva las asignaciones.</p></div>
+<div class="paso"><div class="n">3</div><p>En <span class="btn">Delegaciones</span>, <span class="btn">Tipos de atención</span> y <span class="btn">Subatenciones</span> mantenga los catálogos. Archivar no borra el historial.</p></div>
+<div class="fila">
+  <figure><img src="img/app/m-s1-usuarios.png"><figcaption><b>Figura 8.21.</b> Usuarios (filtro «demo»).</figcaption></figure>
+  <figure><img src="img/app/m-s4-crear-rol.png"><figcaption><b>Figura 8.22.</b> Crear rol.</figcaption></figure>
+</div>
+<figure class="media"><img src="img/app/m-s5-delegaciones.png"><figcaption><b>Figura 8.23.</b> Mantenedor de delegaciones.</figcaption></figure>
+<div class="paso"><div class="n">4</div><p>En <b>Mantenedores del sistema</b>, abra <b>Monitoreo operativo</b>. La tabla muestra el estado de MySQL, Redis, SMTP, errores HTTP 5xx, uso de disco y últimas ejecuciones de alertas y respaldos.</p></div>
+<figure class="media"><img src="img/actualizacion/monitoreo.png"><figcaption><b>Figura 8.23a.</b> Panel técnico con un fallo de respaldo simulado en el entorno local, 15-12-2026.</figcaption></figure>
+
+<h2 id="s8-8">8.8 Uso desde el teléfono (PWA) y sincronización con la web</h2>
+<div class="paso"><div class="n">1</div><p>Abra la dirección en Chrome o Safari e ingrese. Use «Instalar aplicación» o «Añadir a pantalla de inicio» para tener un ícono. Se necesita conexión a Internet.</p></div>
+<div class="paso"><div class="n">2</div><p>Abra <span class="btn">Trabajo en terreno</span>. En <b>Mis compromisos</b>, pulse <span class="btn">Adjuntar evidencia</span>; el campo de foto abre la cámara.</p></div>
+<div class="paso"><div class="n">3</div><p>Envíe la evidencia. La coordinadora la ve de inmediato en la web y, al aprobarla, el teléfono muestra «Aprobada». Al pulsar <span class="btn">Realizar</span> en el teléfono, la tarjeta pasa sola a «Realizado» en las pantallas web de la delegación.</p></div>
+<div class="fila">
+  <figure><img src="img/movil/m2-compromiso.png" style="max-height:88mm"><figcaption><b>Figura 8.24.</b> Mis compromisos.</figcaption></figure>
+  <figure><img src="img/movil/m3-subir.png" style="max-height:88mm"><figcaption><b>Figura 8.25.</b> Foto y envío.</figcaption></figure>
+  <figure><img src="img/movil/m5-aprobada.png" style="max-height:88mm"><figcaption><b>Figura 8.26.</b> Aprobada.</figcaption></figure>
+  <figure><img src="img/movil/m7-resultados.png" style="max-height:88mm"><figcaption><b>Figura 8.27.</b> Resultado.</figcaption></figure>
+</div>
+<figure class="media"><img src="img/movil/w6-mateo-tubo.png"><figcaption><b>Figura 8.28.</b> Web del delegado: la tarjeta marcada como Realizada desde el teléfono aparece en «Realizado» sin recargar (comprobado el 14-12-2026 con teléfono emulado de 390 × 844 px).</figcaption></figure>
+
+<h1 id="s9">9. Manual de configuración e instalación</h1>
+<p><b>URL del sistema:</b> https://sgr-184-193-118-61.sslip.io · <b>Repositorio:</b> https://github.com/kjsainted/sgr-municipalidad-laserena. Este manual no incluye contraseñas, claves de acceso ni credenciales: los valores de ejemplo provienen de <code>.env.example</code>.</p>
+<h2 id="s9-1">9.1 Requisitos de hardware y software</h2>
+<table>
+  <thead><tr><th>Ambiente</th><th>Hardware</th><th>Software</th></tr></thead>
+  <tr><td>Desarrollo local</td><td>Recomendado: 2 núcleos, 4 GiB de RAM y 10 GiB libres. Validado en Mac con Apple Silicon (arm64).</td><td>macOS, Linux o Windows con WSL2; Python 3.11 o superior; Docker con Compose; <code>uv</code>; bibliotecas de compilación de <code>mysqlclient</code> (libmysqlclient y pkg-config); Chromium de Playwright para las pruebas de navegador.</td></tr>
+  <tr><td>Servidor (AWS)</td><td>Instancia EC2 de 2 vCPU, 2 GiB de RAM como mínimo y 20 GiB de disco. Según el registro del 13-12-2026, la instancia es t3.small. Puertos 80 y 443 abiertos.</td><td>Linux con Docker y Compose; Git; DNS por IP con sslip.io; certificado Let's Encrypt.</td></tr>
+  <tr><td>Clientes</td><td>Computador o teléfono con conexión a Internet.</td><td>Navegador actual (Chrome, Edge, Firefox o Safari); para la PWA, Chrome o Safari móvil.</td></tr>
+</table>
+<p class="landscape-note">El dimensionamiento corresponde al ambiente académico. El ensayo local con seis sesiones cumplió los objetivos de latencia. La capacidad con carga municipal sigue por comprobar (RNF-002).</p>
+<h2 id="s9-2">9.2 Versiones utilizadas</h2>
+<table>
+  <thead><tr><th>Componente</th><th>Local (actualización del 15-12-2026)</th><th>Configuración de despliegue</th></tr></thead>
+  <tr><td>Python</td><td>3.14.7</td><td>3.11 (<code>python:3.11-slim-bookworm</code>)</td></tr>
+  <tr><td>Django</td><td>5.2.20</td><td>5.2.20 en <code>requirements.txt</code>, en la imagen verificada en Docker local y en AWS desde el 15-12 (<code>f47bd2a</code>).</td></tr>
+  <tr><td>Daphne / Channels / channels-redis</td><td>4.2.3 / 4.3.2 / 4.3.0</td><td>Igual (fijado)</td></tr>
+  <tr><td>MySQL</td><td>8.4.13 (<code>mysql:8.4</code>)</td><td><code>mysql:8.4</code></td></tr>
+  <tr><td>Redis</td><td>7.4.12 (<code>redis:7.4-alpine</code>)</td><td><code>redis:7.4-alpine</code></td></tr>
+  <tr><td>Nginx</td><td>—</td><td><code>nginx:1.28-alpine</code></td></tr>
+  <tr><td>Mailpit (correo de prueba)</td><td>v1.27.11</td><td>v1.27</td></tr>
+  <tr><td>Bootstrap</td><td colspan="2">5.3.3 (servido localmente, sin CDN)</td></tr>
+  <tr><td>Pruebas</td><td colspan="2">pytest 9.2.0, pytest-django 4.14.0, pytest-asyncio 1.4.1, Playwright 1.64.1</td></tr>
+</table>
+<h2 id="s9-3">9.3 Dependencias</h2>
+<p>Las dependencias directas están en <code>requirements.in</code>. <code>requirements.txt</code> fija todas las versiones, incluidas las transitivas, compilado con <code>uv pip compile</code>; <code>requirements-dev.txt</code> agrega las herramientas de prueba.</p>
+@@TABLA_DEPENDENCIAS@@
+<h2 id="s9-4">9.4 Variables de entorno de ejemplo</h2>
+<p>Copiar <code>.env.example</code> a <code>.env</code> (ignorado por Git) y reemplazar los secretos. En desarrollo, <code>python scripts/configure_local.py</code> crea un <code>.env</code> con secretos aleatorios sin sobrescribir uno existente.</p>
+<pre>@@ENV_EJEMPLO@@</pre>
+<h2 id="s9-5">9.5 Configuración de la base de datos</h2>
+<p><code>compose.yaml</code> levanta MySQL 8.4 con la base <code>sgr_django</code>, el usuario dedicado <code>sgr</code> y un volumen persistente. Localmente se publica solo en <code>127.0.0.1:3307</code>; en producción no se expone fuera de la red de Docker. Django se conecta con <code>DB_ENGINE=django.db.backends.mysql</code> y las variables <code>DB_*</code>. La zona horaria es <code>America/Santiago</code> (<code>USE_TZ=True</code>) y las tablas de zona horaria de MySQL deben estar cargadas. Redis 7.4 se publica en <code>127.0.0.1:6380</code>.</p>
+<pre>docker compose up -d mysql redis mailpit     # MySQL 8.4, Redis 7.4 y Mailpit
+docker compose ps                            # esperar estado «healthy» en mysql</pre>
+<h2 id="s9-6">9.6 Migraciones</h2>
+<p><code>gestion</code> contiene 24 archivos de migración hasta la revisión 0022 y <code>cuentas</code> conserva sus 10 archivos hasta la 0009. La actualización aplicó en MySQL local las migraciones <code>0020_periodos_sgr</code> (cierre trimestral), <code>0021_alertas_sgr</code> (alertas y políticas) y <code>0022_pertinencia_y_rendimiento</code> (historial de decisiones, permiso de Coordinación e índice por delegación y fecha).</p>
+<pre>python manage.py migrate
+python manage.py makemigrations --check --dry-run   # comprueba que no falten migraciones
+python manage.py showmigrations gestion cuentas</pre>
+<h2 id="s9-7">9.7 Datos de prueba</h2>
+<table>
+  <thead><tr><th>Comando</th><th>Qué carga</th></tr></thead>
+  <tr><td><code>python manage.py seed_demo</code></td><td>Conjunto histórico ficticio de demostración (delegaciones, catálogos, registros).</td></tr>
+  <tr><td><code>python manage.py seed_presentacion</code></td><td>Delegación «Centro (demostración)» y cuentas demo de los seis roles; las claves se guardan en <code>.private/presentacion.json</code> con permisos 600.</td></tr>
+  <tr><td><code>python manage.py seed_demo_flujo [--reiniciar] [--nuevas-claves]</code></td><td>Recorrido del compromiso: equipo con distintos ritmos, doce compromisos en los cuatro estados, fotos sintéticas. Integrado en <code>main</code> con el PR 30. La corrección del 15-12 (historial al reiniciar y semáforo con verde, naranjo y rojo) está en la versión de trabajo.</td></tr>
+  <tr><td><code>python manage.py cargar_matriz_sgr --delegacion ID --aplicar</code></td><td>Ítems, metas y ponderadores de la matriz SGR por cargo.</td></tr>
+  <tr><td><code>python manage.py cargar_catalogo_social --todas --aplicar</code></td><td>Catálogo de atención social.</td></tr>
+  <tr><td><code>python manage.py importar_organizaciones "base JJVV.xlsx" --todas --aplicar</code></td><td>Organizaciones comunitarias (la base entregada suma 2.687).</td></tr>
+</table>
+<p>Los comandos de carga simulan los cambios y solo los guardan con <code>--aplicar</code>. Todos los datos de demostración son ficticios (correos <code>@example.test</code>).</p>
+<h2 id="s9-8">9.8 Ejecución en ambiente local</h2>
+<pre>git clone https://github.com/kjsainted/sgr-municipalidad-laserena.git
+cd sgr-municipalidad-laserena
+uv venv --python 3.11 &amp;&amp; source .venv/bin/activate
+uv pip install -r requirements-dev.txt
+python scripts/configure_local.py          # crea .env con secretos aleatorios
+docker compose up -d mysql redis mailpit
+python manage.py migrate
+python manage.py seed_presentacion         # cuentas y datos de demostración
+python manage.py check
+daphne -b 127.0.0.1 -p 8001 config.asgi:application</pre>
+<p>Aplicación: <code>http://127.0.0.1:8001</code>. Buzón de prueba (Mailpit): <code>http://127.0.0.1:8025</code>. Para las pruebas automatizadas:</p>
+<pre>python -m playwright install chromium
+REDIS_URL=redis://127.0.0.1:6380/13 python -m pytest -q --junitxml=resultado.xml</pre>
+<h2 id="s9-9">9.9 Despliegue en AWS</h2>
+<ol>
+  <li>Disponer de la instancia EC2 con Docker, el repositorio clonado en <code>main</code> y los puertos 80 y 443 abiertos.</li>
+  <li>Crear el <code>.env</code> privado de producción (<code>DJANGO_DEBUG=false</code>, <code>DJANGO_ALLOWED_HOSTS</code> y <code>CSRF_TRUSTED_ORIGINS</code> con el dominio, secretos propios, <code>TRUST_PROXY_SSL=true</code>).</li>
+  <li>Emitir el certificado Let's Encrypt para el dominio sslip.io de la IP y copiarlo en <code>deploy/tls/</code>. <code>deploy/renew_tls.sh</code> se programa para renovarlo.</li>
+  <li>Integrar los cambios a <code>main</code> mediante un PR revisado.</li>
+  <li>Ejecutar <code>./deploy_ec2.sh https://sgr-184-193-118-61.sslip.io</code> desde <code>main</code> limpio. El script valida la configuración y respalda MySQL antes de migrar. Después verifica el entorno, recopila estáticos, inicia <code>web</code>, <code>alertas</code>, <code>respaldo</code> y <code>monitoreo</code>, recrea Nginx y comprueba <code>/api/health/</code>.</li>
+</ol>
+<p>La configuración actualizada combina <code>compose.yaml</code> y <code>deploy/compose.production.yaml</code>. El servicio web usa el puerto interno 8000, Nginx publica 80/443 y el estado técnico se comparte en <code>operacion_data</code>. El respaldo de MySQL y archivos se publica cada doce horas en <code>.private/backups/operativo/</code>. El monitor registra alertas por integraciones, ocupación desde el 85 % y tareas fallidas o atrasadas.</p>
+<p>La actualización se desplegó el 15-12-2026 en la instancia de us-east-1 con el commit <code>f47bd2a</code> (PR 30). Antes de migrar se restauró en MySQL aislado la copia previa y se generó una copia inmediata; luego se aplicaron las migraciones 0020 a 0022. Los servicios de alertas y respaldo completaron su primer ciclo y el monitoreo publicó nueve mediciones correctas (bitácora de pruebas, «Despliegue en AWS · 15-12-2026»).</p>
+<h2 id="s9-10">9.10 Verificación de funcionamiento</h2>
+<table>
+  <thead><tr><th>Comprobación</th><th>Resultado del 15-12-2026</th></tr></thead>
+  <tr><td><code>GET /api/health/</code></td><td><code>{"status": "ok", "service": "SGR Django", "commit": "f47bd2afc74b…"}</code> · HTTP 200</td></tr>
+  <tr><td>HTTPS y certificado</td><td>TLS 1.3 (TLS_AES_256_GCM_SHA384); Let's Encrypt, válido del 14-12-2026 al 14-03-2027</td></tr>
+  <tr><td>HTTP → HTTPS</td><td>301 hacia <code>https://sgr-184-193-118-61.sslip.io/</code></td></tr>
+  <tr><td>Ingreso</td><td>HTTP 200 con cabeceras de seguridad (6.6)</td></tr>
+  <tr><td>Panel móvil sin sesión</td><td>302 hacia <code>/cuentas/login/?next=/movil/</code></td></tr>
+  <tr><td>Ruta <code>/media/</code></td><td>404</td></tr>
+  <tr><td>Recorrido autenticado</td><td>Según el registro de despliegue del 15-12: monitoreo, alertas, cierre y comparación de períodos, pertinencia, PWA y WebSocket comprobados con una sesión descartable; el panel técnico rechaza a Coordinación con HTTP 403. Instalación y cámara en teléfono físico pendientes</td></tr>
+  <tr><td>Configuración local</td><td><code>manage.py check</code>: 0 problemas</td></tr>
+</table>
+<figure class="media"><img src="img/app/aws-login.png"><figcaption><b>Figura 9.1.</b> Pantalla de ingreso servida por la instancia AWS (sin iniciar sesión), 15-12-2026.</figcaption></figure>
+
+<h1 id="s10">10. Plan y resultados de pruebas</h1>
+<h2 id="s10-1">10.1 Plan de pruebas</h2>
+<table>
+  <thead><tr><th>Nivel</th><th>Alcance</th><th>Herramienta y ambiente</th></tr></thead>
+  <tr><td>Unitarias y de integración</td><td>Modelos, reglas SGR, formularios, permisos, vistas, exportación, tiempo real y concurrencia.</td><td>pytest + pytest-django sobre MySQL 8.4 y Redis 7.4 reales, con un esquema de prueba desechable.</td></tr>
+  <tr><td>Navegador</td><td>Arrastre en tableros, formularios, fotos en móvil emulado, ayudas y QA visual.</td><td>Playwright + Chromium (algunas son optativas: se activan con variables de entorno).</td></tr>
+  <tr><td>Recorridos funcionales</td><td>Flujo del compromiso web + móvil y sincronización en tiempo real.</td><td>Playwright con dos contextos (escritorio y teléfono de 390 × 844) sobre Daphne local.</td></tr>
+  <tr><td>Seguridad</td><td>OWASP Top 10 (2021): pruebas automatizadas, comprobación pasiva de AWS y auditoría de dependencias.</td><td>pytest, curl y openssl (solo GET o HEAD), pip-audit.</td></tr>
+  <tr><td>Despliegue</td><td>Salud, versión, TLS y rutas protegidas de las revisiones desplegadas el 14-12 y el 15-12.</td><td>curl, openssl y Chromium sin sesión.</td></tr>
+  <tr><td>Operación y rendimiento</td><td>Integraciones, ocupación, alertas, recuperación y latencia HTTP con carga local.</td><td>Docker, MySQL, Redis, SMTP de Mailpit y pytest con seis sesiones.</td></tr>
+</table>
+<h2 id="s10-2">10.2 Casos de prueba diseñados y ejecutados</h2>
+<p>Selección representativa de casos, con su resultado esperado y el obtenido. El estado se distingue así: <span class="tag C">Exitosa</span>, <span class="tag X">Fallida</span>, <span class="tag N">No ejecutada</span>.</p>
+@@TABLA_CASOS@@
+<h2 id="s10-3">10.3 Evidencias de ejecución</h2>
+<h3>Actualización local del 15-12-2026</h3>
+<p>La regresión ampliada con Django 5.2.20 terminó con 521 casos aprobados y un fallo de configuración en la prueba de capturas, que requería <code>SGR_QA_OUTPUT</code>. Al definir ese directorio, esa prueba y las cinco de monitoreo y pertinencia aprobaron. Entre ambas ejecuciones se aprobaron <b>522 casos distintos</b>. La bitácora conserva el detalle de la repetición y la verificación en Chromium.</p>
+<p>El ensayo HTTP local usó seis sesiones autenticadas simultáneas, 1.800 atenciones, 1.800 actividades y 50 ítems sintéticos de una delegación. Se leyó la respuesta completa y se incluyeron las redirecciones de registro. La tabla presenta la repetición ejecutada para este informe, junto con los objetivos de la Guía SGR.</p>
+@@TABLA_RENDIMIENTO@@
+<p>Las cuatro operaciones cumplieron su objetivo en el ensayo. La matriz conserva la primera medición de la jornada. RNF-002 figura como parcial hasta medir la infraestructura, el volumen y la concurrencia de producción. La repetición aprobó seis casos y se conserva en <code>pruebas/operacion-2026-12-15.xml</code>.</p>
+<p>En Docker local, el monitor detectó una falla de autenticación en el respaldo sintético y registró su recuperación tras una copia correcta. La restauración aislada verificó dos referencias a archivos privados en 8 s. Para RNF-010 queda por medir el punto y el tiempo de recuperación de producción, con objetivos de 24 h y 4 h respectivamente.</p>
+<h3>Regresión de referencia del 14-12-2026</h3>
+<p>La regresión del @@SUITE_FECHA@@ sobre <code>@@SUITE_COMMIT@@</code> usó MySQL 8.4.13 y Redis 7.4.12. Obtuvo <b>@@SUITE_OK@@ aprobadas, @@SUITE_FAIL@@ fallidas, @@SUITE_ERR@@ errores y @@SUITE_SKIP@@ omitidas, de @@SUITE_TOTAL@@ pruebas, en @@SUITE_TIEMPO@@ s</b>. Sus evidencias se conservan en <code>pruebas/suite-2026-12-14.xml</code> y <code>.txt</code>.</p>
+<pre>@@SUITE_SALIDA@@</pre>
+<p>Pruebas por archivo (los 60 archivos ejecutados):</p>
+@@TABLA_POR_ARCHIVO@@
+<p><b>Regresión complementaria</b> de la demostración: @@DEMO_RESUMEN@@ (<code>pruebas/demo-regresion.xml</code>). <b>Recorrido web + móvil</b>: creación en la web, avance de estados, evidencia desde el teléfono emulado, aprobación en la web, cierre desde el teléfono y actualización sin recarga en la web del delegado (figuras 8.24 a 8.28).</p>
+<h2 id="s10-4">10.4 Problemas detectados y correcciones aplicadas</h2>
+@@TABLA_PROBLEMAS@@
+<h2 id="s10-5">10.5 Resultados de las pruebas posteriores a la corrección</h2>
+@@TABLA_HISTORIAL@@
+<h2 id="s10-6">10.6 Pruebas exitosas, fallidas y no ejecutadas</h2>
+@@TABLA_RESUMEN_ESTADOS@@
+<h3>Pruebas no ejecutadas (detalle)</h3>
+@@TABLA_NO_EJECUTADAS@@
+<h2 id="s10-7">10.7 Pruebas básicas de seguridad (OWASP Top 10)</h2>
+<p>Se evaluó cada categoría del OWASP Top 10 (2021) con pruebas automatizadas, la comprobación pasiva de la instancia AWS y la auditoría de dependencias. Para cada control se indica qué se evaluó y qué no.</p>
+@@TABLA_OWASP@@
+<pre>@@PIPAUDIT@@</pre>
+
+<h1 id="s11">11. Conclusiones y recomendaciones</h1>
+<h2 id="s11-1">11.1 Grado de cumplimiento de los objetivos</h2>
+@@TABLA_OBJETIVOS@@
+<p>La matriz reúne @@N_COMPLETO@@ requisitos completos (@@PCT_COMPLETO@@ %), @@N_PARCIAL@@ parciales (@@PCT_PARCIAL@@ %) y @@N_PENDIENTE@@ pendientes, de 161 filas. La actualización verificó la revisión de pertinencia, el monitoreo técnico, el cierre trimestral con comparación histórica y las alertas persistentes. Rendimiento y recuperación tienen ensayos locales aprobados y mantienen su validación de producción pendiente. La actualización está desplegada en AWS desde el 15 de diciembre.</p>
+<h2 id="s11-2">11.2 Limitaciones identificadas</h2>
+<ul>
+  <li><b>Datos de demostración en AWS.</b> La corrección del 15-12 de <code>seed_demo_flujo</code> (historial al reiniciar y semáforo con los tres colores) está en la versión de trabajo y aún no se despliega.</li>
+  <li><b>Teléfono físico:</b> la PWA y la cámara se probaron con un teléfono emulado; falta instalarlas y probarlas en un dispositivo real. No hay aplicación nativa ni trabajo sin conexión.</li>
+  <li><b>Correo:</b> los códigos se comprobaron en Mailpit; no se ha verificado la entrega a un buzón externo.</li>
+  <li><b>Requisitos parciales.</b> Resta agregar períodos con fechas personalizadas, definir la vigencia futura de cambios de indicadores y verificar recuperación y rendimiento con el volumen municipal. El Anexo A detalla las demás brechas.</li>
+  <li><b>Integración continua:</b> el flujo de GitHub Actions no se inicia (0 pasos) por una restricción de la cuenta. Las pruebas se ejecutan localmente.</li>
+  <li><b>Capacidad:</b> la instancia es de laboratorio. No se ha dimensionado ni probado con carga municipal, y la IP pública puede cambiar al reiniciar el laboratorio, lo que obliga a actualizar dominio y certificado.</li>
+</ul>
+<h2 id="s11-3">11.3 Recomendaciones de mejora para futuras versiones</h2>
+<ol>
+  <li><b>Mantener las dependencias al día:</b> repetir <code>pip-audit</code> en cada entrega y aplicar los parches de seguridad de Django con su regresión, como se hizo con 5.2.20.</li>
+  <li><b>Probar en dos teléfonos físicos</b> (Android e iOS) la instalación, la cámara y la sincronización antes del uso real.</li>
+  <li><b>Completar la configuración de períodos</b> con fechas y días computables personalizados, y vigencia de las estructuras de indicadores (HU-25, HU-28).</li>
+  <li><b>Verificar la recuperación en producción.</b> Medir los intervalos efectivos de las copias, restaurar con volumen representativo y comprobar su disponibilidad fuera del host (RNF-010).</li>
+  <li><b>Repetir la carga del RNF-002</b> en AWS con una concurrencia y un volumen acordados con la Municipalidad.</li>
+  <li><b>Calidad:</b> reactivar la integración continua, integrar <code>feature/datos-demo-flujo</code> con su corrección y completar los casos manuales DEMO pendientes.</li>
+  <li><b>Accesibilidad y seguridad externa:</b> auditoría de accesibilidad (WCAG) y prueba de penetración independiente antes de operar con datos reales.</li>
+</ol>
+
+<h1 id="s12">12. Anexos</h1>
+<h2 id="s12-1">12.1 Anexo A · Matriz de trazabilidad</h2>
+<p>Estado al 15-12-2026. La matriz canónica contiene 161 filas. El verificador comprobó sus referencias y recolectó 522 nodos de prueba. <code>docs/trazabilidad/matriz.md</code> enlaza al código y a las pruebas de cada requisito.</p>
+@@TABLA_ESTADOS_GRUPO@@
+<h3>Cambios de estado de los tres requisitos pendientes</h3>
+@@TABLA_TRES_REQUISITOS@@
+@@MATRIZ_ANEXO@@
+<h2 id="s12-2">12.2 Anexo B · Bitácora de pruebas</h2>
+<p>La <a href="https://github.com/kjsainted/sgr-municipalidad-laserena/blob/main/docs/entrega-final/bitacora-pruebas.md">bitácora de pruebas</a> detalla los casos y sus evidencias. Este anexo incorpora las ejecuciones registradas y la verificación del informe.</p>
+@@BITACORA@@
+<h2 id="s12-3">12.3 Anexo C · Evidencias complementarias</h2>
+<h3>C.1 Modelo entidad-relación completo</h3>
+<p>Los diagramas se incrustan como gráficos vectoriales: en el PDF pueden ampliarse sin perder nitidez. Las versiones SVG originales están en <code>informe-fuente/diagramas/</code> (<code>clases.svg</code>, <code>er.svg</code> y las vistas por dominio), por si se requieren impresas en mayor tamaño.</p>
+<figure class="alta sinborde"><img src="diagramas/er.svg"><figcaption><b>Figura C.1.</b> Modelo físico de las 24 clases persistentes de la aplicación y sus relaciones principales con autenticación. El SVG permite ampliar el detalle.</figcaption></figure>
+<h3>C.2 Recorrido completo del compromiso (escritorio)</h3>
+<div class="fila">
+  <figure><img src="img/flujo/14-foto-enviada.jpg"><figcaption><b>Figura C.2.</b> Evidencia enviada.</figcaption></figure>
+  <figure><img src="img/flujo/17-aprobada.jpg"><figcaption><b>Figura C.3.</b> Evidencia aprobada.</figcaption></figure>
+</div>
+<div class="fila">
+  <figure><img src="img/flujo/19-realizado.jpg"><figcaption><b>Figura C.4.</b> Compromiso en «Realizado».</figcaption></figure>
+  <figure><img src="img/flujo/20b-cerrado.jpg"><figcaption><b>Figura C.5.</b> Historial y foto aprobada en el detalle.</figcaption></figure>
+</div>
+<figure class="media"><img src="img/flujo/24b-avance-colaborador.jpg"><figcaption><b>Figura C.6.</b> Avance por colaborador en el tubo.</figcaption></figure>
+<h3>C.3 Archivos de evidencia que acompañan el informe</h3>
+<table>
+  <thead><tr><th>Archivo</th><th>Contenido</th></tr></thead>
+  <tr><td><code>informe-fuente/pruebas/operacion-2026-12-15.xml</code></td><td>Seis casos aprobados de monitoreo, revisión de pertinencia y rendimiento en la repetición para este informe.</td></tr>
+  <tr><td><code>informe-fuente/pruebas/rendimiento-2026-12-15.csv</code></td><td>Máximos y percentiles del ensayo HTTP de la sección 10.3.</td></tr>
+  <tr><td><code>informe-fuente/pruebas/suite-2026-12-14.xml</code> y <code>.txt</code></td><td>Regresión completa del 14-12-2026 (JUnit y salida de consola).</td></tr>
+  <tr><td><code>informe-fuente/pruebas/suite-2026-12-15-datos-demo.xml</code></td><td>Regresión completa con la corrección de los datos de demostración: 520 aprobadas, 9 omitidas y 0 fallas, de 529.</td></tr>
+  <tr><td><code>informe-fuente/pruebas/demo-regresion.xml</code></td><td>Regresión complementaria de la demostración (14 casos).</td></tr>
+  <tr><td><code>informe-fuente/pruebas/aws-2026-12-15.txt</code></td><td>Comprobación pasiva de la instancia AWS tras el despliegue de <code>f47bd2a</code> (salud, cabeceras, rutas protegidas, TLS).</td></tr>
+  <tr><td><code>informe-fuente/pruebas/aws-2026-12-14.txt</code></td><td>Comprobación pasiva anterior (revisión <code>ed38d09</code>).</td></tr>
+  <tr><td><code>informe-fuente/pruebas/pip-audit-2026-12-15.txt</code></td><td>Auditoría de dependencias Python de la versión desplegada (Django 5.2.20): sin vulnerabilidades conocidas.</td></tr>
+  <tr><td><code>informe-fuente/pruebas/pip-audit-2026-12-14.txt</code></td><td>Auditoría anterior (Django 5.2.19, desplegada hasta el 14-12): 7 avisos.</td></tr>
+  <tr><td><code>informe-fuente/pruebas/django-5.2.20.xml</code> y <code>.txt</code></td><td>Regresión de compatibilidad del parche de Django, según las <a href="https://docs.djangoproject.com/en/5.2/releases/5.2.20/">notas oficiales de la versión</a>.</td></tr>
+  <tr><td><code>informe-fuente/img/app/capturas.json</code></td><td>Registro de capturas: URL, ancho, código HTTP y ancho del documento.</td></tr>
+  <tr><td><code>informe-fuente/diagramas/*.dot</code> y <code>*.svg</code></td><td>Fuentes de los diagramas, regenerables con <code>informe-fuente/scripts/</code>.</td></tr>
+  <tr><td><code>guia-demostracion-flujo.pdf</code> y <code>guion-3-minutos.pdf</code></td><td>Guía paso a paso de la demostración y guion del video web + móvil.</td></tr>
+  <tr><td><code>docs/entrega-final/pruebas/suite-final.xml</code></td><td>Regresión de cierre anterior (495 aprobadas y 8 omitidas, de 503; código <code>2477692</code>).</td></tr>
+</table>
+<h2 id="s12-4">12.4 Enlace al repositorio</h2>
+<table>
+  <tr><td style="width:40mm"><b>Repositorio</b></td><td><a href="https://github.com/kjsainted/sgr-municipalidad-laserena">github.com/kjsainted/sgr-municipalidad-laserena</a> (público)</td></tr>
+  <tr><td><b>Rama de entrega</b></td><td><code>main</code> · <code>f47bd2afc74b078e0ccbf6d643ba959f5101264b</code> (PR 30)</td></tr>
+  <tr><td><b>Revisión desplegada</b></td><td><code>f47bd2afc74b078e0ccbf6d643ba959f5101264b</code> (15-12-2026)</td></tr>
+  <tr><td><b>Sistema</b></td><td><a href="https://sgr-184-193-118-61.sslip.io">sgr-184-193-118-61.sslip.io</a></td></tr>
+  <tr><td><b>Documentación</b></td><td><code>README.md</code>, <code>docs/guia-tecnica.md</code>, <code>docs/trazabilidad/</code>, <code>docs/entrega-final/</code></td></tr>
+</table>

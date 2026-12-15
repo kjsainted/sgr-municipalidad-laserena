@@ -1,0 +1,3 @@
+# 2026-12-15 03:09:13 -0300 · pip-audit sobre requirements.txt de la versión de trabajo (Django 5.2.20, sin desplegar)
+No known vulnerabilities found
+exit 0

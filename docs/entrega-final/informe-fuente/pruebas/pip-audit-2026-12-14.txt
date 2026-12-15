@@ -1,0 +1,12 @@
+# 2026-12-14 23:36:31 -0300 · pip-audit sobre requirements.txt (dependencias fijadas de producción)
+Found 7 known vulnerabilities in 1 package
+Name   Version ID              Fix Versions
+------ ------- --------------- -------------------
+django 5.2.19  CVE-2026-132092 5.2.20,6.0.11,6.1.4
+django 5.2.19  CVE-2026-132809 5.2.20,6.0.11,6.1.4
+django 5.2.19  CVE-2026-115868 5.2.20,6.0.11,6.1.4
+django 5.2.19  CVE-2026-127929 5.2.20,6.0.11,6.1.4
+django 5.2.19  CVE-2026-124827 5.2.20,6.0.11,6.1.4
+django 5.2.19  CVE-2026-119642 5.2.20,6.0.11,6.1.4
+django 5.2.19  CVE-2026-125673 5.2.20,6.0.11,6.1.4
+exit 1

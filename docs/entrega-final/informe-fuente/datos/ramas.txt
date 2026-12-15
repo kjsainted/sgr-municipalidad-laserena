@@ -1,0 +1,34 @@
+origin|2026-12-14|Harold
+origin/codex/entrega-final-evidencias|2026-12-13|Codex
+origin/docs/sgr-despliegue-verificado|2026-11-10|zoroikami
+origin/docs/smtp-gmail-verificado|2026-11-10|zoroikami
+origin/feature/SGR-06-codigo-evidencia|2026-09-15|Equipo SGR La Serena
+origin/feature/SGR-12-validacion-verificador|2026-09-15|Equipo SGR La Serena
+origin/feature/SGR-18-calculo-semaforo|2026-09-15|Equipo SGR La Serena
+origin/feature/SGR-22-entrega-evaluacion|2026-09-15|Equipo SGR La Serena
+origin/feature/SGR-23-segunda-evaluacion-mantenedores-acceso|2026-10-27|zoroikami
+origin/feature/SGR-arquitectura-limpieza|2026-11-09|zoroikami
+origin/feature/SGR-deploy-sleep|2026-11-09|zoroikami
+origin/feature/SGR-docs-despliegue-aws|2026-11-09|zoroikami
+origin/feature/SGR-evaluacion3-django|2026-11-10|Claudio
+origin/feature/SGR-filtro-fechas-atenciones|2026-11-09|Claudio
+origin/feature/SGR-fix-rut-module|2026-11-09|zoroikami
+origin/feature/SGR-integracion-eval3|2026-11-09|zoroikami
+origin/feature/cierre-auditoria|2026-12-14|Harold
+origin/feature/consulta-ciudadana-correo|2026-11-11|Harold
+origin/feature/migracion-django|2026-10-27|Harold
+origin/feature/portal-filtro-fechas|2026-11-10|zoroikami
+origin/feature/proyectointegrado3prueba|2026-11-10|Marcos Ortiz
+origin/feature/resultados-ordenados|2026-11-25|Harold
+origin/feature/roles-estetica|2026-11-25|Harold
+origin/feature/sgr-preparacion-final|2026-11-10|zoroikami
+origin/feature/tubo-dnd-rut-funcionario|2026-11-25|Harold
+origin/fix/cliente-solo-lectura|2026-11-10|Harold
+origin/fix/delegaciones-roles-historicos|2026-11-10|Harold
+origin/fix/host-no-permitido|2026-11-25|Harold
+origin/fix/pages-documentacion-sgr|2026-12-08|kj
+origin/fix/relaciones-sin-delegacion|2026-11-25|Harold
+origin/main|2026-12-14|Harold
+origin/ops/ip-elastica-sgr|2026-11-10|zoroikami
+origin/style/refinar-interfaz-municipal|2026-10-12|Harold
+origin/ui/roles-permisos|2026-11-10|zoroikami

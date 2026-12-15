@@ -1,0 +1,148 @@
+0aa47aa|2026-12-14|Harold|docs: actualizar enlace y verificación del despliegue AWS
+ed38d09|2026-12-14|Harold|docs: actualizar README con el estado de la entrega
+6376110|2026-12-14|Harold|docs: cerrar entrega con la regresión de la auditoría
+94db7bb|2026-12-14|Harold|docs: matriz y decisiones según la auditoría y los cierres del 14-12
+2477692|2026-12-14|Harold|fix: cerrar brechas de la auditoría visibles en la demo
+983b545|2026-12-14|Harold|feat: galería de fotos adjuntas en el detalle de la gestión
+3d7b29f|2026-12-14|Harold|fix: barra fija de destinos para soltar tarjetas desde cualquier altura
+b90d759|2026-12-14|Harold|fix: soltar una tarjeta abajo en el tablero, junto a una columna corta
+558cbaa|2026-12-14|Harold|style: centrar el selector de delegación en la barra superior
+64b2d46|2026-12-14|Harold|style: acciones que eran enlaces subrayados pasan a botones
+c3b8fd9|2026-12-14|Harold|style: cierre con X en los formularios y botones en Trabajo en terreno
+fb962c4|2026-12-14|Harold|feat: formularios por secciones y búsqueda en el servidor para listas largas
+04beef0|2026-12-14|Harold|docs: versionar el inventario de la matriz y acreditar la asistencia
+9b6a5ba|2026-12-14|Harold|docs: sincronizar matriz, bitácora e informe con el encargo 4
+06c6372|2026-12-14|Harold|fix: el delegado lee los catálogos y vuelve a asignar Consultor
+7f068ee|2026-12-14|Harold|test: alinear las pruebas del rol Cliente con el editor por rol
+5273767|2026-12-14|Harold|feat: recuperar la contraseña con un código de seis dígitos
+49bbcca|2026-12-14|Harold|feat: administrar roles y aplicar su alcance
+f1e1c07|2026-12-14|Harold|feat: filtrar y exportar el listado de usuarios
+fabd7e8|2026-12-14|Harold|docs: actualizar y regenerar el paquete de entrega final
+45eb6b2|2026-12-14|Harold|docs: parametrizar las fuentes del generador de entrega
+dc94554|2026-12-14|Harold|docs: completar la matriz canónica de trazabilidad
+16b4eaf|2026-12-14|Harold|docs: registrar la corrida final y las comprobaciones OWASP
+62f1d77|2026-12-14|Harold|feat: guardar el código inmutable de las actividades
+57019e1|2026-12-14|Harold|feat: exigir evidencia aprobada en compromisos nuevos del tubo
+0b6841c|2026-12-14|Harold|feat: reducir fotografías de evidencia antes del envío
+5c7e0e0|2026-12-13|Codex|Ordenar la navegación municipal con Inicio primero
+1f0d37d|2026-12-13|Codex|docs: mejorar capturas y registrar el estado del CI remoto
+b0dafe3|2026-12-13|Codex|docs: cerrar entrega con informe, presentación y validación en AWS
+8ab66e5|2026-12-13|Codex|feat: incorporar evidencias privadas y revisión móvil por coordinador
+59f4b49|2026-12-08|kj|Evita que Jekyll interprete la sintaxis de Django en la documentación
+bafa282|2026-11-25|Harold|fix: la IP publica lleva al sitio con certificado y un host no permitido responde 400
+39c4176|2026-11-25|Harold|fix: No aplica sin color de estado y tabla de items dentro de su panel
+b43be12|2026-11-25|Harold|style: apilar resúmenes extensos sin partir sus títulos
+73a764b|2026-11-25|Harold|style: tablas de Resultados SGR legibles y cumplimiento con el color de su estado
+adab1bb|2026-11-25|Harold|style: unificar resúmenes compactos y colores por estado
+b828d16|2026-11-25|Harold|style: Resultados SGR en paneles con resumen compacto y tablas holgadas
+1053f35|2026-11-25|Harold|fix: un solo contador de caracteres en Descripcion
+9a95977|2026-11-25|Harold|security: reserva atomica de intentos antes de verificar y pausa de cuenta indistinguible
+3bd65fc|2026-11-25|Harold|security: un envio sin contrasena ya no reinicia el contador de la cuenta
+94dc4a7|2026-11-25|Harold|fix: verificar cambios de correo sin revelar cuentas
+bc5873e|2026-11-25|Harold|feat: contador de caracteres en textos largos y pruebas de limites y desbordes
+ac90fb1|2026-11-25|Harold|security: limite de intentos en el ingreso y recuperacion sin oraculo de tiempo
+8bf47cb|2026-11-25|Harold|feat: exportacion a Excel con identidad municipal
+286907a|2026-11-25|Harold|docs: captura del tubo con las tarjetas nuevas para el README
+ff72957|2026-11-25|Harold|style: refinar tarjetas de seguimiento con jerarquia y superficies ligeras
+d3f47e0|2026-11-25|Harold|docs: README con identidad municipal, flujo del sistema y guia tecnica separada
+8434742|2026-11-25|Harold|fix: resumen del listado de cartas con la misma paleta de estados
+622abd5|2026-11-25|Harold|feat: ficha Ver en Usuarios con foto por ambito, telefono del perfil y colores de estado en cartas
+28eba9b|2026-11-25|Harold|feat: tiempo real por modulo con refresco seguro de paneles
+bcc9d5d|2026-11-25|Harold|feat: avisos de tiempo real para tubo, cartas, casos y Resultados SGR (emisiones y paneles)
+484b005|2026-11-25|Harold|fix: filtros de Resultados SGR alineados; los meses del trimestre van en la opcion
+690f430|2026-11-25|Harold|fix: meta individual vuelve al periodo vigente, permiso del tubo, fechas dd-mm-aaaa y campos por cargo
+f139499|2026-11-25|Harold|fix: codigo de actividad sin cortes de linea
+9f369ab|2026-11-25|Harold|feat: casos sociales con plazos y seguimiento en el tubo
+9f397f6|2026-11-25|Harold|docs: reglas de la matriz decididas y la celda que respalda cada una
+0fc7da6|2026-11-25|Harold|feat: reglas decididas de la matriz (verificacion, ingreso al tubo, metas individuales, seguridad SALON, reclamos 30%, cierre semanal del tubo)
+e2210a3|2026-11-25|Harold|feat: helper de ingreso al tubo desde actividades y casos
+0896f2c|2026-11-25|Harold|feat: modelos de casos sociales, verificacion de actividades y metas individuales
+84f3b4b|2026-11-25|Harold|fix: punto final en el aviso de perfil sin cargo
+1d4bd9b|2026-11-25|Harold|feat: mostrar las funciones del cargo en Mi perfil
+4cf97a6|2026-11-25|Harold|test: tipo de gestion DISERCO visible solo para servicios comunitarios
+f1a9591|2026-11-25|Harold|docs: matriz revisada (SALON, catalogo social, actividades) y semaforo vigente
+9d2e55e|2026-11-25|Harold|fix: separador cuando el semaforo aun no tiene resultado
+3db27b7|2026-11-25|Harold|feat: resultado de la delegacion (hoja SALON), catalogo social, motivos de ausencia y detalle de actividades
+bbe6118|2026-11-24|Harold|fix: etiquetas con tildes y nombres claros en formularios del tubo, actividades y organizaciones
+574dd53|2026-11-24|Harold|feat: mini descripcion de que se rellena en cada campo de los formularios
+98f06a2|2026-11-24|Harold|fix: resumen de cartas sin conteos repetidos y texto del semaforo vigente
+3d33b35|2026-11-24|Harold|test: el QA de navegador no reutiliza sesiones del servidor de desarrollo
+142a1ad|2026-11-24|Harold|test: agregar QA visual y funcional completo optativo
+ac1b971|2026-11-24|Harold|fix: contraste del pie de las tarjetas vencidas
+fb9cec4|2026-11-24|Harold|fix: filtros de listados sin valores recortados
+9a112e3|2026-11-24|Harold|feat: mostrar el cargo municipal en el listado de usuarios
+5c6925d|2026-11-24|Harold|fix: hallazgos de QA en semaforo, resultados SGR, fechas y exportacion del tubo
+84db761|2026-11-24|Harold|docs: actualizar tubo y puntuacion segun requisitos vigentes
+6a79274|2026-11-24|Harold|fix: el tubo no da puntaje a solicitudes sin nombre y telefono (punto 2)
+484391e|2026-11-24|Harold|test: verificar RUT y tableros integrados en navegador aislado
+4aa454a|2026-11-24|Harold|fix: aviso RUT sin respuestas tardias, insignia sin desborde y resumen sin conteos repetidos
+2d80cd9|2026-11-24|Harold|feat: avance por colaborador y territorios sugeridos en el tubo
+7349880|2026-11-24|Harold|feat: arrastrar tarjetas en tableros de tubo y cartas
+52a86fa|2026-11-24|Harold|feat: importar la base JJVV completa por territorio y mejorar subfamilias
+be1dd28|2026-11-24|Harold|feat: avisar si el RUT del solicitante es un funcionario y su cargo
+0acb522|2026-11-24|Harold|refactor: extraer datos de la tarjeta del tubo a un parcial
+def0f10|2026-11-18|Harold|fix: preservar fecha objetivo al cerrar y compatibilidad del alta de cartas
+e3e81bf|2026-11-18|Harold|feat: destacar compromisos vencidos y cierres fuera de plazo
+caf0c6a|2026-11-18|Harold|feat: conservar historial transaccional de estados en cartas y tubo
+d400c8a|2026-11-18|Harold|feat: periodo visible y listas acotadas por delegacion y cargo segun requisitos
+7d4d593|2026-11-18|Harold|feat: incorporar tablero Canvas de cartas con transiciones controladas
+e7e6133|2026-11-17|Harold|feat: incorporar cartas de oficina de partes por delegación
+d42dd37|2026-11-17|Harold|feat: reclamos, semaforo, gestor de seguridad y matriz SGR por cargo
+9df5874|2026-11-11|Harold|feat: consultar atenciones sin cuenta con codigo privado por correo
+83e6fb5|2026-11-10|Harold|fix: limitar Cliente a lectura de sus propias atenciones
+fc204f0|2026-11-10|Harold|fix: restaurar roles municipales y selector de delegacion
+9b341bc|2026-11-10|Marcos Ortiz|feat: integrar tubo de trabajo y reglas SGR del cuarto trimestre
+65248ad|2026-11-10|zoroikami|Mejora la interfaz y precarga de roles y permisos
+a4891b0|2026-11-10|zoroikami|feat: filtrar portal ciudadano por rango de fechas
+1860e18|2026-11-10|zoroikami|ops: documentar IP elastica y renovar solo el dominio vigente
+8590b30|2026-11-10|zoroikami|docs: acreditar Gmail SMTP y envio de prueba autorizado
+0e7853c|2026-11-10|zoroikami|docs: registrar despliegue AWS y comprobaciones publicas
+f1a2236|2026-11-10|zoroikami|feat: provisionar superadministrador global y cuentas de revision nombradas
+715fcea|2026-11-10|zoroikami|feat: verificar entorno real y cerrar preparacion local de evaluacion III
+3b76dc4|2026-11-10|Claudio|fix: habilitar superadmin global y recorte con mouse
+4a2c89e|2026-11-10|Harold|docs: actualizar estado de evaluacion PR y verificaciones locales
+1477236|2026-11-10|Harold|fix: evitar redireccion a consola tecnica en ingreso municipal
+cb237ba|2026-11-10|Harold|feat: recuperar mini tablas y mejorar foto RUT y guardado
+02ecfbe|2026-11-10|Harold|feat: recuperar codigos ascendentes por seccion y migrar registros
+ab2b60d|2026-11-10|Harold|feat: mejorar accesos a paneles y limitar descripciones a 500 caracteres
+a713ebe|2026-11-10|Harold|feat: adaptar Django al diseno municipal de la segunda evaluacion
+ec5d780|2026-11-09|zoroikami|feat(ui): aplicar diseño y maqueta institucional original en templates de Django
+1a45290|2026-11-09|zoroikami|fix: habilitar ejecucion local directa con runserver y fallback SQLite
+ac5bc52|2026-11-09|zoroikami|refactor: aplicar arquitectura limpia al repositorio y ordenar documentacion
+952c3d0|2026-11-09|Claudio|feat: filtrar atenciones por responsable
+1a475be|2026-11-09|Claudio|feat: filtrar atenciones por rango de fechas
+6cc9c25|2026-11-06|Harold|SGR-33: impedir reactivacion por concurrencia y excluir claves TLS de imagen
+7b93a2b|2026-11-06|Harold|fix: proteger archivado concurrente y cerrar ajustes de evaluacion III
+7b99f65|2026-11-06|Harold|SGR-32: preparar despliegue AWS reproducible y documentar verificacion
+95f935f|2026-11-06|Harold|SGR-31: migrar SGR a Django con MySQL permisos y Channels
+2b5261a|2026-11-06|Harold|SGR-30: definir migracion Django segun evaluacion TI3041
+a79cb1a|2026-10-27|Harold|feat: completar CRUD Django para preevaluacion
+6295949|2026-10-27|zoroikami|fix(server): permitir escuchar en 0.0.0.0 y agregar --noreload para produccion
+c79f4ae|2026-10-27|zoroikami|feat: agregar ModelForms, ModelAdmin completo, filtros Q() y configuracion de recuperacion
+b03ee18|2026-10-27|Harold|feat: migrar backend SGR a Django
+62fc79a|2026-10-26|Harold|feat: agregar foto de perfil, validacion RUT y codigos automaticos
+150b503|2026-10-13|Harold|fix: ajustar identidad institucional, acceso y busqueda visible
+fdea53a|2026-10-13|kj|Remove SMTP Real badge from README
+13e4440|2026-10-13|zoroikami|feat(routing): servir aplicacion SGR en la raiz / y redirigir /evaluacion2 a url limpia
+9f422b9|2026-10-13|zoroikami|docs(eval2): actualizar README con matriz de cumplimiento de pauta, credenciales de prueba y servicio SMTP
+da2a9a1|2026-10-13|zoroikami|feat(smtp): configurar correo oficial <correo omitido> como emisor del sistema
+731df67|2026-10-13|kj|Revise academic program and development team information
+b297676|2026-10-13|zoroikami|feat(auth): integrar despacho real de correos de recuperacion via SMTP Gmail y soporte de variables de entorno
+1846cf5|2026-10-13|zoroikami|feat: registrar usuario KeoniPruebas (<correo omitido>) con rol superadministrador
+ec550a8|2026-10-13|zoroikami|feat: validar que el correo pertenezca a un usuario registrado en la aplicacion para recuperacion y login
+dd3538b|2026-10-13|zoroikami|feat: soporte para envio de correo real SMTP y visor de webmail institucional en recuperacion
+96104ed|2026-10-12|zoroikami|fix: prevenir doble envio en atenciones, filtrar exportacion a excel e integridad referencial en backend
+c330bb2|2026-10-12|Harold|style: refinar identidad visual, navegacion y tablas municipales
+2c6321c|2026-10-12|zoroikami|style: integrar patron continuo de lineas topograficas institucionales en el fondo
+2e66ee8|2026-10-12|zoroikami|chore: actualizar deploy_ec2 con parametros finales de despliegue
+af68b2f|2026-10-12|zoroikami|fix: corregir dependencias dnf para Amazon Linux 2023 en deploy_ec2.sh
+1efb4d4|2026-10-12|zoroikami|SGR-23: Implementacion integral de Segunda Evaluacion (Acceso, 6 CRUDs, Roles, Pruebas y Despliegue AWS)
+f7260ab|2026-09-15|zoroikami|Remove installation instructions from README
+edf45cf|2026-09-15|Equipo SGR La Serena|style: aplicar identidad visual redisenada institucional (rojo La Serena y blanco patrimonial)
+2741189|2026-09-15|Equipo SGR La Serena|feat: landing page institucional para GitHub Pages con acceso a mockup y entregables
+c89b0be|2026-09-15|Equipo SGR La Serena|docs: actualizar enlace oficial al repositorio publico en GitHub
+4d8a5d6|2026-09-15|Equipo SGR La Serena|SGR-22: Consolidación de informe técnico final, matriz de trazabilidad y README institucional
+f56e8dd|2026-09-15|Equipo SGR La Serena|SGR-18: Algoritmo dinámico de cálculo de semáforo proporcional diario y avance ponderado
+d439a2a|2026-09-15|Equipo SGR La Serena|SGR-12: Implementación de visor de evidencias con zoom y dictamen técnico de aprobación
+78344ff|2026-09-15|Equipo SGR La Serena|SGR-06: Generación automática de código correlativo único EVI-2026 para actividades
+6edab94|2026-09-15|Equipo SGR La Serena|SGR-01: Inicialización del repositorio y estructura completa del SGR La Serena

@@ -1,0 +1,5 @@
+operacion,muestras,p95,maximo,objetivo
+Registro de atención,24,0.275,0.277,2
+Registro de actividad SGR,24,0.442,0.495,2
+Consulta filtrada,24,0.343,0.371,2
+Tablero consolidado,24,0.519,0.522,5

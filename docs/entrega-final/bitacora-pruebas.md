@@ -447,3 +447,32 @@ La instancia publicó `db8e15f5e2d906c717907b50ac1eb57bd3756730` (fusión del PR
 | --- | --- |
 | Pruebas locales | `test_monitoreo_sgr` comprueba las dos insignias. Junto con `test_qa_hallazgos` y `test_client_readonly`: 18 aprobadas. |
 | Comprobación pasiva externa | `GET /api/health/` responde HTTP 200 con `db8e15f`. `/monitoreo/` sin sesión redirige (302) al ingreso. Se mantienen las cabeceras de seguridad, `/media/` 404 y TLS 1.3. [Salida](informe-fuente/pruebas/aws-2026-12-15.txt). |
+
+<a id="evidencias-5mib-15-12-2026"></a>
+## Evidencias de hasta 5 MiB · 15-12-2026
+
+El límite de las fotos de evidencia sube de 2 a 5 MiB (PR 36). `validated_photo` recibe el límite como parámetro, así que la foto de perfil mantiene 2 MiB. El navegador solo recomprime las fotos de más de 5 MiB o con lado mayor de más de 1600 px. Nginx pasa de 3 a 6 MiB por petición, para la foto, la descripción y el formato multipart.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Foto real de unos 3,5 MiB | Aceptada y guardada con su tamaño (`test_foto_de_entre_2_y_5_mib_se_acepta`). |
+| Archivo de 5 MiB + 1 o que no es imagen | Rechazado, sin evidencia creada (`test_archivo_falso_o_grande_rechazado`, CP-12). |
+| Foto indecodificable de más de 5 MiB en el teléfono | Aviso visible y enfocado, sin envío al servidor. |
+| Foto de perfil de 2 MiB + 1 | Sigue rechazada (`test_accounts`). |
+| Regresión completa en MySQL y Redis | 521 aprobadas y 9 omitidas de 530 casos, sin fallas ni errores, en 273,9 s. |
+
+[XML de la regresión](informe-fuente/pruebas/suite-2026-12-15-evidencias-5mib.xml)
+
+<a id="despliegue-aws-pr36-15-12-2026"></a>
+## Despliegue en AWS del PR 36 · 15-12-2026
+
+La instancia publicó `c6210b03b69688e3426381ef343d2a007b95d9f7` (fusión del PR 36), mediante SSM y `deploy_ec2.sh`. El despliegue no trae migraciones ni modifica los datos de demostración.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Primer intento | `verify_environment` no encontró el servidor SMTP de pruebas: `mailpit` no tiene política de reinicio y quedó apagado al reiniciarse la instancia. El fallo ocurrió antes de recrear los servicios; el sitio siguió sirviendo `db8e15f`. |
+| Segundo intento | Con `mailpit` iniciado, el despliegue terminó con código 0. Antes de migrar se respaldó MySQL; no había migraciones pendientes. Se conservaron las cuentas y contraseñas. |
+| Límites en el servidor | `nginx -T` muestra `client_max_body_size 6m`. La aplicación reporta 5 MiB para evidencias y 2 MiB para la foto de perfil. Todos los servicios están en ejecución, `mailpit` incluido. |
+| Comprobación pasiva externa | `GET /api/health/` responde HTTP 200 con `c6210b0`. `/static/sgr/evidencias.js` usa 5 MiB. Se mantienen las cabeceras de seguridad, HTTP → HTTPS 301, `/media/` 404, las rutas privadas con 302 al ingreso y TLS 1.3. [Salida](informe-fuente/pruebas/aws-2026-12-15.txt). |
+
+Integración continua: GitHub Actions sigue bloqueado por la facturación de la cuenta. La regresión de la rama se ejecutó localmente (sección anterior).

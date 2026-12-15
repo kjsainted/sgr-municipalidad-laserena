@@ -3,7 +3,7 @@
 Versión documental del 15 de diciembre de 2026. Equipo: Keoni Vergara, Claudio Romo y Harold Concha.
 Docente: Jorge Cortes. Asignatura: Proyecto Integrado. Sección: TIHI43-P2-C1.
 
-El informe incluye la actualización validada en local el 15 de diciembre, con la [matriz vigente](../trazabilidad/matriz.md). La aplicación se desplegó posteriormente en AWS con la revisión `db8e15f` (PR 30, 31 y 34). La [bitácora del despliegue](bitacora-pruebas.md#despliegue-aws-del-15-de-diciembre) documenta la restauración de la copia previa, las migraciones y las comprobaciones de la versión publicada.
+El informe incluye la actualización validada en local el 15 de diciembre, con la [matriz vigente](../trazabilidad/matriz.md). La aplicación se desplegó posteriormente en AWS con la revisión `c6210b0` (PR 30, 31, 34 y 36). La [bitácora del despliegue](bitacora-pruebas.md#despliegue-aws-del-15-de-diciembre) documenta la restauración de la copia previa, las migraciones y las comprobaciones de la versión publicada.
 
 ## Alcance verificado
 

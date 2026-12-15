@@ -336,7 +336,7 @@ OBJ = [
  ('Respaldar con evidencia revisada por el coordinador', 'Cumplido parcialmente', 'Flujo completo web + móvil; faltan PDF como evidencia y «solicitar corrección» (RF-012, RF-013).'),
  ('Calcular cumplimiento y semáforo', 'Cumplido parcialmente', 'Cálculo por ítem, funcionario, equipo y delegación. Copias auditadas y comparación de trimestres. Queda definir vigencias futuras de indicadores.'),
  ('Proteger el acceso por rol y delegación', 'Cumplido', 'Sección 6 y OWASP A01 a A08 aprobados, incluida la actualización de Django desplegada (A06).'),
- ('Desplegar en AWS y documentar', 'Cumplido', 'HTTPS 200 con db8e15f el 15-12, con migraciones, alertas, respaldo y monitoreo en operación. Falta medir carga y recuperación con volumen municipal.'),
+ ('Desplegar en AWS y documentar', 'Cumplido', 'HTTPS 200 con c6210b0 el 15-12, con migraciones, alertas, respaldo y monitoreo en operación. Falta medir carga y recuperación con volumen municipal.'),
 ]
 T['TABLA_OBJETIVOS'] = tabla(['Objetivo específico', 'Grado', 'Sustento'], [[e(a), tag(b), e(c)] for a, b, c in OBJ], '', ['38%', '18%', None])
 DEMO = [('DEMO-01', 'Instalar la PWA y adjuntar una foto a una actividad', 'Pendiente (teléfono físico)'), ('DEMO-02', 'Rechazar, reenviar y aprobar', 'Pendiente'),

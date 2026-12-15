@@ -1,6 +1,6 @@
-# 2026-12-15 04:55:53 -0300 · comprobaciones pasivas (solo GET/HEAD) contra la instancia AWS
+# 2026-12-15 05:11:32 -0300 · comprobaciones pasivas (solo GET/HEAD) contra la instancia AWS
 ## GET https://sgr-184-193-118-61.sslip.io/api/health/
-{"status": "ok", "service": "SGR Django", "commit": "a1843f8b8769b7ebc552563c44c2c47b193ffb6a"}
+{"status": "ok", "service": "SGR Django", "commit": "db8e15f5e2d906c717907b50ac1eb57bd3756730"}
 ## HEAD https://sgr-184-193-118-61.sslip.io/cuentas/login/
 HTTP/1.1 200 OK
 X-Frame-Options: DENY
@@ -8,7 +8,7 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 X-Content-Type-Options: nosniff
 Referrer-Policy: same-origin
 Cross-Origin-Opener-Policy: same-origin
-Set-Cookie: csrftoken=<omitido>; expires=Tue, 14 Dec 2027 07:55:54 GMT; Max-Age=31449600; Path=/; SameSite=Lax; Secure
+Set-Cookie: csrftoken=<omitido>; expires=Tue, 14 Dec 2027 08:11:33 GMT; Max-Age=31449600; Path=/; SameSite=Lax; Secure
 ## HEAD http://sgr-184-193-118-61.sslip.io/ (sin TLS)
 HTTP/1.1 301 Moved Permanently
 Location: https://sgr-184-193-118-61.sslip.io/
@@ -18,7 +18,9 @@ HTTP 404
 HTTP 302 -> https://sgr-184-193-118-61.sslip.io/cuentas/login/?next=/movil/
 ## GET https://sgr-184-193-118-61.sslip.io/evidencias/1/archivo/ (sin sesión)
 HTTP 302 -> https://sgr-184-193-118-61.sslip.io/cuentas/login/?next=/evidencias/1/archivo/
-## GET https://sgr-184-193-118-61.sslip.io/no-existe-32420/ (página de error sin DEBUG)
+## GET https://sgr-184-193-118-61.sslip.io/monitoreo/ (sin sesión)
+HTTP 302 -> https://sgr-184-193-118-61.sslip.io/cuentas/login/?next=/monitoreo/
+## GET https://sgr-184-193-118-61.sslip.io/no-existe-30018/ (página de error sin DEBUG)
 <title>Página no encontrada · SGR La Serena</title>
 ## TLS
 subject=CN=sgr-184-193-118-61.sslip.io
